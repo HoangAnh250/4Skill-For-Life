@@ -8,6 +8,8 @@ import {
   Crown,
   Eye,
   Moon,
+  PanelRightClose,
+  PanelRightOpen,
   PlayCircle,
   Sun,
 } from 'lucide-react'
@@ -46,8 +48,10 @@ export function LessonPlayerPage() {
   // Persistent PDF pages keyed by assetId so switching Audio Track 2 → 10 keeps PDF page intact!
   const [pdfPages, setPdfPages] = useState<Record<string, number>>({})
   const [splitPercent, setSplitPercent] = useState<number>(52)
+  const [sidePanelVisible, setSidePanelVisible] = useState<boolean>(true)
   const [mobilePane, setMobilePane] = useState<'content' | 'side'>('content')
   const [runtimeForbidden, setRuntimeForbidden] = useState<string | null>(null)
+  const autoSplitAppliedForLessonRef = useRef<string>('')
 
   const splitContainerRef = useRef<HTMLDivElement | null>(null)
   const draggingRef = useRef(false)
@@ -95,8 +99,10 @@ export function LessonPlayerPage() {
   useEffect(() => {
     setRuntimeForbidden(null)
     setSplitEnabled(false)
+    setSidePanelVisible(true)
     setPrimaryResIndex(0)
     setSecondaryResIndex(0)
+    autoSplitAppliedForLessonRef.current = ''
     stopAllMedia()
   }, [lessonId, stopAllMedia])
 
@@ -112,9 +118,25 @@ export function LessonPlayerPage() {
 
   const activities = lessonQuery.data?.activities ?? []
 
-  // Initialize primary & secondary activity when lesson loads (supports ?activityId=&page= deep links from /marks)
+  // Smart default for Listening lessons (ACT02 Audio + ACT03 PDF):
+  // Automatically open Split View with Audio compact on the LEFT (36%) and PDF wide on the RIGHT (64%)!
   useEffect(() => {
     if (activities.length === 0) return
+    if (autoSplitAppliedForLessonRef.current !== lessonId) {
+      autoSplitAppliedForLessonRef.current = lessonId
+      const audioAct = activities.find((a) => a.type === 'ACT02')
+      const pdfAct = activities.find((a) => a.type === 'ACT03')
+      if (audioAct && pdfAct && !searchParams.get('activityId')) {
+        setPrimaryActivityId(audioAct.id)
+        setPrimaryResIndex(0)
+        setSecondaryActivityId(pdfAct.id)
+        setSecondaryResIndex(0)
+        setSplitEnabled(true)
+        setSplitPercent(36)
+        return
+      }
+    }
+
     const paramActId = searchParams.get('activityId')
     const paramPage = Number(searchParams.get('page'))
     const paramResIdx = Number(searchParams.get('resourceIndex'))
@@ -138,7 +160,7 @@ export function LessonPlayerPage() {
       setSecondaryActivityId(activities[1]?.id ?? activities[0].id)
       setSecondaryResIndex(activities[1] ? 0 : Math.min(1, Math.max(0, activities[0].resources.length - 1)))
     }
-  }, [activities, primaryActivityId, secondaryActivityId, searchParams])
+  }, [activities, primaryActivityId, secondaryActivityId, searchParams, lessonId])
 
   const savePrefsMutation = useMutation({
     mutationFn: (next: Preferences) => learningService.savePreferences(next),
@@ -386,10 +408,25 @@ export function LessonPlayerPage() {
             size="sm"
             variant={splitEnabled ? 'primary' : 'outline'}
             onClick={handleToggleSplitView}
-            title="Hiển thị 2 tài nguyên song song (VD: Audio cạnh PDF)"
+            title="Hiển thị 2 tài nguyên song song (VD: Audio trái + Đề PDF phải)"
           >
             <Columns2 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Split View</span>
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setSidePanelVisible((v) => !v)}
+            title={sidePanelVisible ? 'Thu gọn cột Checklist để mở rộng Đề PDF' : 'Hiện lại cột Checklist & Ghi chú'}
+            className="hidden lg:inline-flex"
+          >
+            {sidePanelVisible ? (
+              <PanelRightClose className="h-3.5 w-3.5" />
+            ) : (
+              <PanelRightOpen className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden xl:inline">{sidePanelVisible ? 'Ẩn Checklist' : 'Hiện Checklist'}</span>
           </Button>
 
           <Button
@@ -541,6 +578,22 @@ export function LessonPlayerPage() {
                   <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
                     {splitPercent}% / {100 - splitPercent}%
                   </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      const prevPrimary = primaryActivityId
+                      const prevPrimaryRes = primaryResIndex
+                      setPrimaryActivityId(secondaryActivityId)
+                      setPrimaryResIndex(secondaryResIndex)
+                      setSecondaryActivityId(prevPrimary)
+                      setSecondaryResIndex(prevPrimaryRes)
+                    }}
+                    title="Hoán đổi khung trái và khung phải"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    Đổi bên
+                  </Button>
                 </div>
               </div>
             )}
@@ -620,12 +673,16 @@ export function LessonPlayerPage() {
             </div>
           </div>
 
-          {/* Side Panel (Checklist / Outline / Notes) */}
+          {/* Side Panel (Checklist / Outline / Notes — collapsible on desktop for extra PDF reading room) */}
           <aside
             className={cn(
-              'w-full shrink-0 border-[var(--border-default)] lg:w-[350px] xl:w-[376px] overflow-hidden',
+              'w-full shrink-0 border-[var(--border-default)] lg:w-[320px] xl:w-[348px] overflow-hidden',
               sidebarOnLeft ? 'lg:border-r' : 'lg:border-l',
-              mobilePane === 'side' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col',
+              mobilePane === 'side'
+                ? 'flex flex-col'
+                : sidePanelVisible
+                  ? 'hidden lg:flex lg:flex-col'
+                  : 'hidden',
             )}
           >
             <LessonSidePanel

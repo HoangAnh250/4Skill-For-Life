@@ -10,9 +10,12 @@ import {
   Eye,
   EyeOff,
   Keyboard,
+  Layers,
   Lightbulb,
+  ListChecks,
   Maximize2,
   Minimize2,
+  PenLine,
   RotateCcw,
   Shuffle,
   Sparkles,
@@ -23,6 +26,10 @@ import { learningService } from '@/api/service'
 import type { Card as FlashCard, ReviewInput } from '@/api/types'
 import { Badge, Button, Card, ProgressBar } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
+import {
+  FlashcardMultipleChoiceMode,
+  FlashcardWriteMode,
+} from './FlashcardPracticeModes'
 import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
 
@@ -82,6 +89,7 @@ export function FlashcardStudyPage() {
   const queryClient = useQueryClient()
   const pushToast = useUiStore((s) => s.pushToast)
 
+  const [studyMode, setStudyMode] = useState<'flip' | 'mc' | 'write'>('flip')
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [showHint, setShowHint] = useState(false)
@@ -185,8 +193,9 @@ export function FlashcardStudyPage() {
     setStarredIds((prev) => ({ ...prev, [cardId]: !prev[cardId] }))
   }
 
-  // Quizlet Keyboard Shortcuts: Space = flip, ←/→ = prev/next, 1-4 = SRS rate
+  // Quizlet Keyboard Shortcuts: Space = flip, ←/→ = prev/next, 1-4 = SRS rate (only active in Flip mode)
   useEffect(() => {
+    if (studyMode !== 'flip') return
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
@@ -209,7 +218,7 @@ export function FlashcardStudyPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [flipped, finished, currentCard, trackSrsMode, handleRate, goPrev, goNext])
+  }, [studyMode, flipped, finished, currentCard, trackSrsMode, handleRate, goPrev, goNext])
 
   if (cardsQuery.isLoading) return <PageSkeleton cards={1} />
   if (cardsQuery.isError) {
@@ -283,6 +292,64 @@ export function FlashcardStudyPage() {
         </div>
       </div>
 
+      {/* Quizlet Study Mode Switcher (Lật thẻ 3D · Trắc nghiệm · Gõ chữ / Điền chỗ trống) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] p-1 shadow-xs">
+          {(
+            [
+              { id: 'flip', label: 'Lật thẻ 3D', Icon: Layers },
+              { id: 'mc', label: 'Trắc nghiệm', Icon: ListChecks },
+              { id: 'write', label: 'Gõ chữ & Điền từ', Icon: PenLine },
+            ] as const
+          ).map((m) => {
+            const Icon = m.Icon
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setStudyMode(m.id)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                  studyMode === m.id
+                    ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {m.label}
+              </button>
+            )
+          })}
+        </div>
+
+        {studyMode !== 'write' && (
+          <Button
+            size="sm"
+            variant={swapSides ? 'secondary' : 'outline'}
+            onClick={() => {
+              setSwapSides((s) => !s)
+              setFlipped(false)
+            }}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            {swapSides ? 'Việt → Anh' : 'Anh → Việt'}
+          </Button>
+        )}
+      </div>
+
+      {studyMode === 'mc' && studyCards.length > 0 ? (
+        <FlashcardMultipleChoiceMode
+          cards={studyCards}
+          swapSides={swapSides}
+          onRateCard={(cardId, rating) => rateMutation.mutate({ cardId, rating })}
+        />
+      ) : studyMode === 'write' && studyCards.length > 0 ? (
+        <FlashcardWriteMode
+          cards={studyCards}
+          onRateCard={(cardId, rating) => rateMutation.mutate({ cardId, rating })}
+        />
+      ) : (
+        <>
       {/* Slim Top Progress Bar */}
       <ProgressBar percent={progressPercent} />
 
@@ -602,6 +669,8 @@ export function FlashcardStudyPage() {
             <p className="text-center text-xs text-[var(--text-muted)]">{lastScheduledText}</p>
           )}
         </div>
+      )}
+        </>
       )}
 
       {/* Quizlet-style "Terms in this set" List Below Deck (toggleable) */}
