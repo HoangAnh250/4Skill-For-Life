@@ -5,10 +5,13 @@ import {
   ArrowRight,
   BookMarked,
   CalendarClock,
+  Check,
+  Edit3,
   Layers,
   Plus,
   Trash2,
   Volume2,
+  X,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
@@ -69,6 +72,10 @@ export function FlashcardHubPage() {
   const [back, setBack] = useState('')
   const [example, setExample] = useState('')
   const [courseId, setCourseId] = useState('00000000-0000-4000-8000-000000000600')
+  const [editingCardId, setEditingCardId] = useState<string | null>(null)
+  const [editFront, setEditFront] = useState('')
+  const [editBack, setEditBack] = useState('')
+  const [editExample, setEditExample] = useState('')
   const queryClient = useQueryClient()
   const pushToast = useUiStore((s) => s.pushToast)
 
@@ -107,6 +114,20 @@ export function FlashcardHubPage() {
       void queryClient.invalidateQueries({ queryKey: ['personal-cards'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       pushToast({ tone: 'success', title: 'Đã thêm từ vào sổ cá nhân' })
+    },
+  })
+
+  const editCardMutation = useMutation({
+    mutationFn: (id: string) =>
+      learningService.editCard(id, {
+        front: editFront.trim(),
+        back: editBack.trim(),
+        example: editExample.trim() || undefined,
+      }),
+    onSuccess: () => {
+      setEditingCardId(null)
+      void queryClient.invalidateQueries({ queryKey: ['personal-cards'] })
+      pushToast({ tone: 'success', title: 'Đã cập nhật thẻ từ cá nhân' })
     },
   })
 
@@ -291,7 +312,44 @@ export function FlashcardHubPage() {
               </p>
             ) : (
               <div className="divide-y divide-[var(--border-default)] border-t border-[var(--border-default)] pt-2">
-                {personal.map((card) => (
+                {personal.map((card) => {
+                  const isEditing = editingCardId === card.id
+                  if (isEditing) {
+                    return (
+                      <div key={card.id} className="py-3 space-y-2">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            value={editFront}
+                            onChange={(e) => setEditFront(e.target.value)}
+                            className="h-9 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3 text-sm"
+                          />
+                          <input
+                            type="text"
+                            value={editBack}
+                            onChange={(e) => setEditBack(e.target.value)}
+                            className="h-9 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3 text-sm"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={editExample}
+                          onChange={(e) => setEditExample(e.target.value)}
+                          placeholder="Câu ví dụ"
+                          className="h-9 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs"
+                        />
+                        <div className="flex justify-end gap-1.5">
+                          <Button size="sm" variant="ghost" onClick={() => setEditingCardId(null)}>
+                            <X className="h-3.5 w-3.5" /> Hủy
+                          </Button>
+                          <Button size="sm" onClick={() => editCardMutation.mutate(card.id)}>
+                            <Check className="h-3.5 w-3.5" /> Lưu
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  }
+                  return (
                   <div key={card.id} className="flex items-start justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -318,6 +376,19 @@ export function FlashcardHubPage() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => {
+                          setEditingCardId(card.id)
+                          setEditFront(card.front)
+                          setEditBack(card.back)
+                          setEditExample(card.example ?? '')
+                        }}
+                        aria-label={`Sửa từ ${card.front}`}
+                        className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => deleteCardMutation.mutate(card.id)}
                         aria-label={`Xóa từ ${card.front}`}
                         className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)] cursor-pointer"
@@ -326,7 +397,8 @@ export function FlashcardHubPage() {
                       </button>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </Card>
@@ -390,3 +462,4 @@ export function FlashcardHubPage() {
     </div>
   )
 }
+

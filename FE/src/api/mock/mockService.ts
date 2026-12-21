@@ -1124,57 +1124,61 @@ export const mockLearningService = {
   // ================= PHASE 2: PLANNER & COURSE STATS =================
 
   async getPlanner(): Promise<Task[]> {
-    await delay(120)
+    await delay(110)
     maybeThrowNetworkOrForbidden(false)
     const db = getMockDb()
-    const now = new Date()
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
     const tasks: Task[] = []
 
-    const dayLessons = [
-      {
-        courseId: '00000000-0000-4000-8000-000000000001',
-        lessonId: '00000000-0000-4000-8000-000000000004',
-        dayOffset: 0,
-      },
-      {
-        courseId: '00000000-0000-4000-8000-000000000200',
-        lessonId: '00000000-0000-4000-8000-000000000202',
-        dayOffset: 1,
-      },
-      {
-        courseId: '00000000-0000-4000-8000-000000000300',
-        lessonId: '00000000-0000-4000-8000-000000000302',
-        dayOffset: 2,
-      },
-      {
-        courseId: '00000000-0000-4000-8000-000000000400',
-        lessonId: '00000000-0000-4000-8000-000000000402',
-        dayOffset: 3,
-      },
-      {
-        courseId: '00000000-0000-4000-8000-000000000500',
-        lessonId: '00000000-0000-4000-8000-000000000502',
-        dayOffset: 4,
-      },
-    ]
+    // Map each course's first lesson dynamically onto its Plan's weekdays & localTime
+    const courseEntries = db.courses.map((course, idx) => {
+      const outline = db.outlines[course.id]
+      const firstLesson = outline?.chapters[0]?.lessons[0]
+      return { course, firstLesson, fallbackOffset: idx }
+    })
 
-    for (const entry of dayLessons) {
-      const ls = db.lessons[entry.lessonId]
-      if (!ls) continue
-      const plan = db.plans[entry.courseId]
-      const timeStr = plan?.localTime ?? '20:00'
-      const [hh, mm] = timeStr.split(':').map((n) => Number(n) || 0)
-      const scheduled = new Date(now.getFullYear(), now.getMonth(), now.getDate() + entry.dayOffset, hh, mm)
-      tasks.push({
-        courseId: entry.courseId,
-        lessonId: entry.lessonId,
-        title: ls.title,
-        scheduledAt: scheduled.toISOString(),
-        done: ls.progress.percent === 100,
-      })
+    for (const { course, firstLesson, fallbackOffset } of courseEntries) {
+      if (!firstLesson) continue
+      const lesson = db.lessons[firstLesson.id]
+      if (!lesson) continue
+
+      const plan = db.plans[course.id]
+      if (plan && plan.weekdays.length > 0) {
+        const [hh, mm] = plan.localTime.split(':').map((n) => Number(n) || 0)
+        const planStart = new Date(`${plan.startDate}T00:00:00`)
+        // Generate scheduled sessions within the next 7 days matching the plan's weekdays
+        let scheduledCount = 0
+        for (let offset = 0; offset < 7; offset++) {
+          const candidate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, hh, mm)
+          if (candidate < planStart) continue
+          const isoWeekday = candidate.getDay() === 0 ? 7 : candidate.getDay() // Mon=1..Sun=7
+          if (plan.weekdays.includes(isoWeekday)) {
+            tasks.push({
+              courseId: course.id,
+              lessonId: lesson.id,
+              title: `${lesson.title}${scheduledCount > 0 ? ` (Ôn tập #${scheduledCount + 1})` : ''}`,
+              scheduledAt: candidate.toISOString(),
+              done: scheduledCount === 0 && lesson.progress.percent === 100,
+            })
+            scheduledCount += 1
+            if (scheduledCount >= Math.max(1, Math.min(3, plan.lessonsPerDay + 1))) break
+          }
+        }
+      } else if (fallbackOffset < 4) {
+        // Default suggested slot for courses without a custom plan yet
+        const scheduled = new Date(today.getFullYear(), today.getMonth(), today.getDate() + fallbackOffset, 20, 0)
+        tasks.push({
+          courseId: course.id,
+          lessonId: lesson.id,
+          title: lesson.title,
+          scheduledAt: scheduled.toISOString(),
+          done: lesson.progress.percent === 100,
+        })
+      }
     }
 
-    return tasks
+    return tasks.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
   },
 
   async courseStats(courseId: string, runId?: string): Promise<Stats> {
