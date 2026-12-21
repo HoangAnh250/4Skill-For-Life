@@ -722,3 +722,4 @@ export function CourseEditorPage() {
     </div>
   )
 }
+

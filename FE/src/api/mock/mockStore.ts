@@ -34,6 +34,9 @@ const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
 export const VIEWER_USER_ID = '00000000-0000-4000-8000-000000000099'
 export const SAMPLE_SUBMITTED_ATTEMPT_ID = '00000000-0000-4000-8000-000000000599'
+export const FULL_ETS_DEMO_ACTIVITY_ID = '00000000-0000-4000-8000-000000000550'
+export const FULL_ETS_DEMO_LESSON_ID = '00000000-0000-4000-8000-000000000551'
+export const FULL_ETS_DEMO_ATTEMPT_ID = '00000000-0000-4000-8000-000000000555'
 
 export interface MockDbState {
   courses: Course[]
@@ -102,6 +105,256 @@ export function createInitialMockDb(): MockDbState {
   const lessons = deepClone(rawFixtures.getLesson) as Record<string, Lesson>
   const dashboardBase = deepClone(rawFixtures.getDashboard.returning) as Tile[]
   const usage = deepClone(rawFixtures.getUsage.nearLimit) as Usage
+
+  // Add a multi-part ETS Demo lesson (Part 1, 2, 3, 5, 6, 7) inside "Luyện đề" so all TOEIC Part layouts can be tested live
+  const examCourseId = '00000000-0000-4000-8000-000000000500'
+  const examChapter = outlines[examCourseId]?.chapters[0]
+  if (examChapter) {
+    examChapter.lessons.push({
+      id: FULL_ETS_DEMO_LESSON_ID,
+      title: 'Mini Test Chuẩn ETS (Part 1, 2, 3, 5, 6, 7)',
+      status: 'published',
+      allowManual: false,
+      progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+    })
+    outlines[examCourseId].course.progress.total = examChapter.lessons.length
+    const listExamCourse = courses.find((c) => c.id === examCourseId)
+    if (listExamCourse) listExamCourse.progress.total = examChapter.lessons.length
+  }
+
+  lessons[FULL_ETS_DEMO_LESSON_ID] = {
+    id: FULL_ETS_DEMO_LESSON_ID,
+    title: 'Mini Test Chuẩn ETS (Part 1, 2, 3, 5, 6, 7)',
+    status: 'published',
+    allowManual: false,
+    progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+    courseId: examCourseId,
+    chapterId: '00000000-0000-4000-8000-000000000501',
+    runId: '00000000-0000-4000-8000-000000000504',
+    activities: [
+      {
+        id: FULL_ETS_DEMO_ACTIVITY_ID,
+        type: 'ACT14',
+        title: 'Mini Test Chuẩn ETS · Listening & Reading (10 câu mẫu đủ Part)',
+        required: true,
+        estimatedSeconds: 900,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
+
+  const etsDemoAttempt: Attempt = {
+    id: FULL_ETS_DEMO_ATTEMPT_ID,
+    activityId: FULL_ETS_DEMO_ACTIVITY_ID,
+    runId: '00000000-0000-4000-8000-000000000504',
+    startedAt: new Date().toISOString(),
+    deadline: new Date(Date.now() + 25 * 60_000).toISOString(),
+    state: 'active',
+    answers: [],
+    questions: [
+      // PART 1: 1 Photograph + 1 Audio -> 1 Question (4 options A-D, audio-only like ETS)
+      {
+        id: '00000000-0000-4000-8000-000000005101',
+        type: 'single',
+        part: 1,
+        prompt: 'Nghe 4 câu mô tả (A–D) và chọn câu mô tả đúng nhất bức ảnh.',
+        options: [
+          { key: 'A', text: 'Lựa chọn A (nghe trong audio)' },
+          { key: 'B', text: 'Lựa chọn B (nghe trong audio)' },
+          { key: 'C', text: 'Lựa chọn C (nghe trong audio)' },
+          { key: 'D', text: 'Lựa chọn D (nghe trong audio)' },
+        ],
+        resources: [
+          {
+            kind: 'image',
+            title: 'Ảnh văn phòng — Nhân viên đang trao đổi bên bàn họp',
+            assetId: '00000000-0000-4000-8000-000000005901',
+          },
+          {
+            kind: 'audio',
+            title: 'Part 1 · Question 1 Audio',
+            assetId: '00000000-0000-4000-8000-000000005902',
+            durationSeconds: 28,
+          },
+        ],
+        tags: ['part1', 'photographs'],
+      },
+      // PART 2: Audio-only -> 1 Question, ONLY 3 OPTIONS (A-C)!
+      {
+        id: '00000000-0000-4000-8000-000000005102',
+        type: 'single',
+        part: 2,
+        prompt: 'Nghe câu hỏi và 3 câu trả lời (A, B, C), chọn câu đáp phù hợp nhất.',
+        options: [
+          { key: 'A', text: 'Đáp án A (nghe trong audio)' },
+          { key: 'B', text: 'Đáp án B (nghe trong audio)' },
+          { key: 'C', text: 'Đáp án C (nghe trong audio)' },
+        ],
+        resources: [
+          {
+            kind: 'audio',
+            title: 'Part 2 · Question 2 Audio',
+            assetId: '00000000-0000-4000-8000-000000005903',
+            durationSeconds: 18,
+          },
+        ],
+        tags: ['part2', 'question-response'],
+      },
+      // PART 3: 1 Conversation Audio + Graphic -> 3 Questions in same group!
+      {
+        id: '00000000-0000-4000-8000-000000005103',
+        type: 'single',
+        part: 3,
+        group: 'p3-conv-1',
+        passage: 'Lịch phòng họp (Graphic kèm hội thoại):\n• Room A (Tầng 2): 09:00 – 10:30 · Marketing\n• Room B (Tầng 3): 11:00 – 12:00 · Product Review\n• Room C (Tầng 4): 14:00 – 15:30 · Client Briefing',
+        prompt: 'Why is the woman calling the facilities office?',
+        options: [
+          { key: 'A', text: 'To cancel a catering order' },
+          { key: 'B', text: 'To reserve a larger conference room' },
+          { key: 'C', text: 'To request a replacement projector' },
+          { key: 'D', text: 'To confirm a visitor parking pass' },
+        ],
+        resources: [
+          {
+            kind: 'audio',
+            title: 'Part 3 · Conversation 1 (Q3–Q5)',
+            assetId: '00000000-0000-4000-8000-000000005904',
+            durationSeconds: 56,
+          },
+        ],
+        tags: ['part3', 'conversation', 'graphic'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000005104',
+        type: 'single',
+        part: 3,
+        group: 'p3-conv-1',
+        passage: 'Lịch phòng họp (Graphic kèm hội thoại):\n• Room A (Tầng 2): 09:00 – 10:30 · Marketing\n• Room B (Tầng 3): 11:00 – 12:00 · Product Review\n• Room C (Tầng 4): 14:00 – 15:30 · Client Briefing',
+        prompt: 'Look at the graphic. Which room will the speakers use?',
+        options: [
+          { key: 'A', text: 'Room A' },
+          { key: 'B', text: 'Room B' },
+          { key: 'C', text: 'Room C' },
+          { key: 'D', text: 'Main Auditorium' },
+        ],
+        resources: [
+          {
+            kind: 'audio',
+            title: 'Part 3 · Conversation 1 (Q3–Q5)',
+            assetId: '00000000-0000-4000-8000-000000005904',
+            durationSeconds: 56,
+          },
+        ],
+        tags: ['part3', 'graphic'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000005105',
+        type: 'single',
+        part: 3,
+        group: 'p3-conv-1',
+        passage: 'Lịch phòng họp (Graphic kèm hội thoại):\n• Room A (Tầng 2): 09:00 – 10:30 · Marketing\n• Room B (Tầng 3): 11:00 – 12:00 · Product Review\n• Room C (Tầng 4): 14:00 – 15:30 · Client Briefing',
+        prompt: 'What does the man say he will do next?',
+        options: [
+          { key: 'A', text: 'Send an updated calendar invite' },
+          { key: 'B', text: 'Print extra handouts' },
+          { key: 'C', text: 'Meet the client in the lobby' },
+          { key: 'D', text: 'Check the microphone battery' },
+        ],
+        resources: [
+          {
+            kind: 'audio',
+            title: 'Part 3 · Conversation 1 (Q3–Q5)',
+            assetId: '00000000-0000-4000-8000-000000005904',
+            durationSeconds: 56,
+          },
+        ],
+        tags: ['part3', 'next-action'],
+      },
+      // PART 5: Standalone Incomplete Sentence (NO left passage!)
+      {
+        id: '00000000-0000-4000-8000-000000005106',
+        type: 'single',
+        part: 5,
+        prompt: 'All travel reimbursement forms must be submitted ___ the end of the month.',
+        options: [
+          { key: 'A', text: 'by' },
+          { key: 'B', text: 'until' },
+          { key: 'C', text: 'during' },
+          { key: 'D', text: 'among' },
+        ],
+        resources: [],
+        tags: ['part5', 'prepositions'],
+      },
+      // PART 6: Text Completion (1 passage with numbered blanks -> grouped questions)
+      {
+        id: '00000000-0000-4000-8000-000000005107',
+        type: 'single',
+        part: 6,
+        group: 'p6-memo-1',
+        passage: 'MEMO — Office Energy Saving Initiative\n\nStarting Monday, all staff are asked to turn off desk monitors before leaving. This simple step will [7] our monthly electricity expenses significantly. [8] Please contact Building Operations if your workstation requires overnight updates.',
+        prompt: 'Chọn từ phù hợp cho chỗ trống [7]:',
+        options: [
+          { key: 'A', text: 'reduce' },
+          { key: 'B', text: 'reduction' },
+          { key: 'C', text: 'reduced' },
+          { key: 'D', text: 'reducing' },
+        ],
+        resources: [],
+        tags: ['part6', 'word-form'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000005108',
+        type: 'single',
+        part: 6,
+        group: 'p6-memo-1',
+        passage: 'MEMO — Office Energy Saving Initiative\n\nStarting Monday, all staff are asked to turn off desk monitors before leaving. This simple step will [7] our monthly electricity expenses significantly. [8] Please contact Building Operations if your workstation requires overnight updates.',
+        prompt: 'Chọn câu phù hợp nhất điền vào vị trí [8]:',
+        options: [
+          { key: 'A', text: 'The cafeteria will open early on Friday.' },
+          { key: 'B', text: 'In addition, motion sensors have been installed in meeting rooms.' },
+          { key: 'C', text: 'Parking permits can be renewed online.' },
+          { key: 'D', text: 'We hired two new accountants last week.' },
+        ],
+        resources: [],
+        tags: ['part6', 'sentence-insertion'],
+      },
+      // PART 7: Double Passage (separated by --- so UI renders Văn bản 1 + Văn bản 2 cleanly!)
+      {
+        id: '00000000-0000-4000-8000-000000005109',
+        type: 'single',
+        part: 7,
+        group: 'p7-double-1',
+        passage: 'NOTICE: Annual Tech Workshop\nDate: Friday, May 15\nTime: 9:00 AM – 4:00 PM (Check-in begins at 8:45 AM)\nLocation: Room 4, West Wing\n---\nEMAIL: Re: Workshop Registration\nFrom: Minh Tran <minh@company.com>\nTo: Events Team\nHi team, I registered for the May 15 workshop, but my train arrives at 9:10 AM. May I still join the first session in Room 4?',
+        prompt: 'According to the notice, what happens at 8:45 AM?',
+        options: [
+          { key: 'A', text: 'The keynote speech ends' },
+          { key: 'B', text: 'Participant check-in begins' },
+          { key: 'C', text: 'Lunch is served in the West Wing' },
+          { key: 'D', text: 'Train shuttles depart' },
+        ],
+        resources: [],
+        tags: ['part7', 'double-passage'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000005110',
+        type: 'single',
+        part: 7,
+        group: 'p7-double-1',
+        passage: 'NOTICE: Annual Tech Workshop\nDate: Friday, May 15\nTime: 9:00 AM – 4:00 PM (Check-in begins at 8:45 AM)\nLocation: Room 4, West Wing\n---\nEMAIL: Re: Workshop Registration\nFrom: Minh Tran <minh@company.com>\nTo: Events Team\nHi team, I registered for the May 15 workshop, but my train arrives at 9:10 AM. May I still join the first session in Room 4?',
+        prompt: 'Why did Minh Tran write the e-mail?',
+        options: [
+          { key: 'A', text: 'To request a refund' },
+          { key: 'B', text: 'To change the workshop location' },
+          { key: 'C', text: 'To ask about arriving slightly late' },
+          { key: 'D', text: 'To volunteer as a speaker' },
+        ],
+        resources: [],
+        tags: ['part7', 'double-passage'],
+      },
+    ],
+  }
 
   const activeAttempt = deepClone(rawFixtures.getAttempt.active) as Attempt
   const submittedSample = deepClone(rawFixtures.getResult.submitted) as Result
@@ -242,12 +495,21 @@ export function createInitialMockDb(): MockDbState {
     ],
     attempts: {
       [activeAttempt.id]: activeAttempt,
+      [FULL_ETS_DEMO_ATTEMPT_ID]: etsDemoAttempt,
       [SAMPLE_SUBMITTED_ATTEMPT_ID]: submittedSample.attempt,
     },
     results: {
       [SAMPLE_SUBMITTED_ATTEMPT_ID]: submittedSample,
     },
     attemptSummaries: [
+      {
+        id: FULL_ETS_DEMO_ATTEMPT_ID,
+        activityId: FULL_ETS_DEMO_ACTIVITY_ID,
+        title: 'Mini Test Chuẩn ETS (Part 1, 2, 3, 5, 6, 7)',
+        startedAt: etsDemoAttempt.startedAt,
+        state: 'active',
+        scorePercent: null,
+      },
       {
         id: activeAttempt.id,
         activityId: activeAttempt.activityId,

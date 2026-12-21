@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -11,12 +12,18 @@ import {
   CloudOff,
   FileText,
   Flag,
+  Headphones,
+  Image as ImageIcon,
+  Lock,
+  Pause,
+  Play,
   RefreshCw,
+  RotateCcw,
   Send,
   X,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
-import { isApiError, type Answer, type Question } from '@/api/types'
+import { isApiError, type Answer, type Question, type Resource } from '@/api/types'
 import { formatClock } from '@/lib/format'
 import { DevMockToolbar } from '@/components/dev/DevMockToolbar'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
@@ -28,7 +35,52 @@ import {
   ToastViewport,
 } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
+import { useMediaStore } from '@/stores/useMediaStore'
 import { cn } from '@/lib/cn'
+
+interface PartMeta {
+  title: string
+  skill: 'listening' | 'reading'
+  hint: string
+}
+
+const TOEIC_PART_META: Record<number, PartMeta> = {
+  1: {
+    title: 'Part 1 · Photographs',
+    skill: 'listening',
+    hint: '1 ảnh + 1 audio → 1 câu (4 lựa chọn A–D, thi thật chỉ nghe không in chữ đáp án)',
+  },
+  2: {
+    title: 'Part 2 · Question–Response',
+    skill: 'listening',
+    hint: 'Chỉ nghe audio → 1 câu (chỉ có 3 lựa chọn A, B, C — không có D)',
+  },
+  3: {
+    title: 'Part 3 · Conversations',
+    skill: 'listening',
+    hint: '1 đoạn hội thoại (+ bảng/hình nếu có) → 3 câu hỏi chung nhóm',
+  },
+  4: {
+    title: 'Part 4 · Talks',
+    skill: 'listening',
+    hint: '1 bài nói ngắn (+ bảng/hình nếu có) → 3 câu hỏi chung nhóm',
+  },
+  5: {
+    title: 'Part 5 · Incomplete Sentences',
+    skill: 'reading',
+    hint: 'Câu đơn độc lập — điền từ/ngữ pháp (không có đoạn văn chung)',
+  },
+  6: {
+    title: 'Part 6 · Text Completion',
+    skill: 'reading',
+    hint: '1 đoạn văn có 4 chỗ trống → 4 câu hỏi chung nhóm',
+  },
+  7: {
+    title: 'Part 7 · Reading Comprehension',
+    skill: 'reading',
+    hint: 'Đoạn đơn (2–4 câu) hoặc đoạn đôi/ba liên kết (5 câu)',
+  },
+}
 
 export function ExamAttemptPage() {
   const { id: attemptId = '' } = useParams()
@@ -43,6 +95,9 @@ export function ExamAttemptPage() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
+  const [examStrictAudio, setExamStrictAudio] = useState(false)
+  const [playedOnceIds, setPlayedOnceIds] = useState<Record<string, boolean>>({})
+  const [activePassageTab, setActivePassageTab] = useState(0)
 
   const initializedRef = useRef(false)
 
@@ -53,7 +108,6 @@ export function ExamAttemptPage() {
     retry: false,
   })
 
-  // Hydrate draft answers once on load
   useEffect(() => {
     const attempt = attemptQuery.data
     if (!attempt || initializedRef.current) return
@@ -69,7 +123,6 @@ export function ExamAttemptPage() {
     }
   }, [attemptQuery.data, navigate])
 
-  // Countdown if deadline is present
   useEffect(() => {
     const deadline = attemptQuery.data?.deadline
     if (!deadline) {
@@ -85,6 +138,13 @@ export function ExamAttemptPage() {
     return () => window.clearInterval(timer)
   }, [attemptQuery.data?.deadline])
 
+  // Reset multi-passage tab when group changes
+  const questions: Question[] = attemptQuery.data?.questions ?? []
+  const currentQuestion = questions[activeIndex]
+  useEffect(() => {
+    setActivePassageTab(0)
+  }, [currentQuestion?.group, currentQuestion?.id])
+
   const buildAnswerPayload = (map: Record<string, string[]>): Answer[] =>
     Object.entries(map)
       .filter(([, values]) => values.length > 0)
@@ -95,7 +155,13 @@ export function ExamAttemptPage() {
       learningService.saveAnswers(attemptId, { answers: buildAnswerPayload(map) }),
     onSuccess: () => {
       setSaveError(null)
-      setLastSavedAt(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
+      setLastSavedAt(
+        new Date().toLocaleTimeString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+      )
     },
     onError: (err) => {
       setSaveError(
@@ -112,6 +178,7 @@ export function ExamAttemptPage() {
         answers: buildAnswerPayload(answersMap),
       }),
     onSuccess: (result) => {
+      useMediaStore.getState().stopAll()
       queryClient.setQueryData(['result', attemptId], result)
       void queryClient.invalidateQueries({ queryKey: ['attempts'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -131,10 +198,24 @@ export function ExamAttemptPage() {
     },
   })
 
-  const questions: Question[] = attemptQuery.data?.questions ?? []
-  const currentQuestion = questions[activeIndex]
+  // Distinct parts present in this attempt for Study4/ETS Part navigation bar
+  const partSummaries = useMemo(() => {
+    const map = new Map<number, { part: number; firstIdx: number; total: number; answered: number }>()
+    questions.forEach((q, idx) => {
+      const partNum = q.part ?? 0
+      const existing = map.get(partNum)
+      const isAns = (answersMap[q.id]?.length ?? 0) > 0
+      if (!existing) {
+        map.set(partNum, { part: partNum, firstIdx: idx, total: 1, answered: isAns ? 1 : 0 })
+      } else {
+        existing.total += 1
+        if (isAns) existing.answered += 1
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => a.part - b.part)
+  }, [questions, answersMap])
 
-  // Questions belonging to same stimulus group (e.g. Part 7 Notice shared passage)
+  // Grouped questions sharing the same `group` (Part 3/4: 3 questions, Part 6: 4 questions, Part 7: 2-5 questions)
   const sameGroupIndices = useMemo(() => {
     if (!currentQuestion?.group) return [activeIndex]
     return questions
@@ -142,31 +223,51 @@ export function ExamAttemptPage() {
       .filter((idx) => idx >= 0)
   }, [questions, currentQuestion, activeIndex])
 
+  // Determine whether this question needs a left Stimulus Pane (false for Part 2 & Part 5 standalone!)
+  const stimulusAudio = currentQuestion?.resources.filter((r) => r.kind === 'audio') ?? []
+  const stimulusImages = currentQuestion?.resources.filter((r) => r.kind === 'image') ?? []
+  const passageBlocks = useMemo(() => {
+    if (!currentQuestion?.passage) return []
+    return currentQuestion.passage
+      .split(/\n---\n/)
+      .map((block) => block.trim())
+      .filter(Boolean)
+  }, [currentQuestion?.passage])
+
+  const partMeta = currentQuestion?.part ? TOEIC_PART_META[currentQuestion.part] : undefined
+  const isPart2 = currentQuestion?.part === 2
+  const isPart5 = currentQuestion?.part === 5
+  const hasLeftStimulus =
+    !isPart2 &&
+    !isPart5 &&
+    (passageBlocks.length > 0 || stimulusImages.length > 0 || stimulusAudio.length > 0)
+
   const answeredCount = questions.filter((q) => (answersMap[q.id]?.length ?? 0) > 0).length
   const unansweredCount = Math.max(0, questions.length - answeredCount)
 
   const handleSelectOption = (question: Question, optionKey: string) => {
     setAnswersMap((prev) => {
       const existing = prev[question.id] ?? []
-      let nextValues: string[]
-      if (question.type === 'multiple') {
-        nextValues = existing.includes(optionKey)
-          ? existing.filter((k) => k !== optionKey)
-          : [...existing, optionKey]
-      } else {
-        nextValues = [optionKey]
-      }
+      const nextValues =
+        question.type === 'multiple'
+          ? existing.includes(optionKey)
+            ? existing.filter((k) => k !== optionKey)
+            : [...existing, optionKey]
+          : [optionKey]
       const nextMap = { ...prev, [question.id]: nextValues }
       saveMutation.mutate(nextMap)
       return nextMap
     })
   }
 
-  const handleTextAnswer = (questionId: string, value: string) => {
-    setAnswersMap((prev) => {
-      const nextMap = { ...prev, [questionId]: value.trim() ? [value] : [] }
-      return nextMap
-    })
+  const jumpGroup = (dir: -1 | 1) => {
+    if (dir === -1) {
+      const prevIdx = Math.max(0, sameGroupIndices[0] - 1)
+      setActiveIndex(prevIdx)
+    } else {
+      const nextIdx = Math.min(questions.length - 1, sameGroupIndices[sameGroupIndices.length - 1] + 1)
+      setActiveIndex(nextIdx)
+    }
   }
 
   return (
@@ -183,18 +284,24 @@ export function ExamAttemptPage() {
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-sm font-bold text-[var(--text-primary)]">
-              Phòng làm đề · {currentQuestion?.part ? `TOEIC Part ${currentQuestion.part}` : 'Luyện tập'}
+              {partMeta ? partMeta.title : 'Phòng làm đề TOEIC'}
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
-              Đã trả lời <strong className="font-mono-num text-[var(--text-primary)]">{answeredCount}/{questions.length}</strong> câu
+              Đã trả lời{' '}
+              <strong className="font-mono-num text-[var(--text-primary)]">
+                {answeredCount}/{questions.length}
+              </strong>{' '}
+              câu
               {lastSavedAt && !saveError && ` · Lưu nháp lúc ${lastSavedAt}`}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Deadline / Untimed badge */}
-          <Badge tone={remainingSeconds !== null && remainingSeconds < 120 ? 'danger' : 'neutral'} className="font-mono-num">
+        <div className="flex items-center gap-2">
+          <Badge
+            tone={remainingSeconds !== null && remainingSeconds < 120 ? 'danger' : 'neutral'}
+            className="font-mono-num"
+          >
             <Clock className="h-3.5 w-3.5" />
             {remainingSeconds === null ? 'Không giới hạn thời gian' : formatClock(remainingSeconds)}
           </Badge>
@@ -211,7 +318,52 @@ export function ExamAttemptPage() {
         </div>
       </header>
 
-      {/* Network Draft Save Error Banner (keeps user's answers!) */}
+      {/* Study4 / ETS Part Switcher Bar */}
+      {partSummaries.length > 0 && currentQuestion && (
+        <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/75 px-4 py-2.5 lg:px-6">
+          <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chuyển nhanh theo Part TOEIC">
+              {partSummaries.map((ps) => {
+                const active = (currentQuestion.part ?? 0) === ps.part
+                const meta = TOEIC_PART_META[ps.part]
+                return (
+                  <button
+                    key={ps.part}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveIndex(ps.firstIdx)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer',
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white shadow-xs'
+                        : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {meta?.skill === 'listening' ? (
+                      <Headphones className="h-3 w-3" />
+                    ) : (
+                      <BookOpen className="h-3 w-3" />
+                    )}
+                    <span>{ps.part > 0 ? `Part ${ps.part}` : 'Tổng hợp'}</span>
+                    <span className={cn('font-mono-num text-[10px]', active ? 'text-white/85' : 'text-[var(--text-muted)]')}>
+                      ({ps.answered}/{ps.total})
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {partMeta && (
+              <p className="hidden xl:block text-xs text-[var(--text-muted)]">
+                {partMeta.hint}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Save Error Banner */}
       {saveError && (
         <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--status-danger-bg)] px-6 py-2.5 text-xs text-[var(--status-danger)]">
           <span className="inline-flex items-center gap-2 font-medium">
@@ -230,8 +382,8 @@ export function ExamAttemptPage() {
         </div>
       )}
 
-      {/* Main Body */}
-      <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 lg:p-6">
+      {/* Main Exam Body — Adaptive 2-col (Part 2 / Part 5) vs 3-col (Part 1, 3, 4, 6, 7) */}
+      <main className="mx-auto w-full max-w-[1520px] flex-1 p-4 lg:p-6">
         {attemptQuery.isLoading ? (
           <PageSkeleton cards={2} />
         ) : attemptQuery.isError ? (
@@ -258,7 +410,7 @@ export function ExamAttemptPage() {
           <EmptyState
             icon={<FileText className="h-6 w-6 text-[var(--brand-primary)]" />}
             title="Đề này chưa có câu hỏi có cấu trúc"
-            description="Theo quy ước hệ thống, với đề PDF chưa tách câu hỏi có cấu trúc, hãy mở trực tiếp trình đọc PDF trong bài học."
+            description="Với đề PDF chưa tách câu hỏi có cấu trúc, hãy mở trực tiếp trình đọc PDF trong bài học."
             action={
               <Link to="/courses">
                 <Button variant="secondary">Mở lại trong khóa học</Button>
@@ -266,40 +418,147 @@ export function ExamAttemptPage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px]">
-            {/* LEFT PANE: Shared Passage / Stimulus */}
-            <Card className="p-6 flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)] overflow-y-auto">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] pb-3">
-                <div className="flex items-center gap-2">
-                  <Badge tone="brand">
-                    {currentQuestion.part ? `Part ${currentQuestion.part}` : 'Ngữ liệu đề bài'}
-                  </Badge>
-                  {currentQuestion.group && sameGroupIndices.length > 1 && (
-                    <Badge tone="info">
-                      Đoạn văn chung cho câu {sameGroupIndices.map((i) => i + 1).join(' – ')}
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-6 items-start',
+              hasLeftStimulus
+                ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_280px]'
+                : 'lg:grid-cols-[minmax(0,1fr)_300px]',
+            )}
+          >
+            {/* LEFT STIMULUS PANE (Only shown for Part 1, 3, 4, 6, 7 — auto-sized height, never empty void!) */}
+            {hasLeftStimulus && (
+              <Card className="p-6 flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-8rem)] overflow-y-auto">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] pb-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={partMeta?.skill === 'listening' ? 'secondary' : 'brand'}>
+                      {partMeta?.skill === 'listening' ? (
+                        <>
+                          <Headphones className="h-3 w-3" /> Đoạn nghe · Part {currentQuestion.part}
+                        </>
+                      ) : (
+                        <>
+                          <BookOpen className="h-3 w-3" /> Bài đọc · Part {currentQuestion.part}
+                        </>
+                      )}
                     </Badge>
+                    {sameGroupIndices.length > 1 && (
+                      <Badge tone="info">
+                        Chung cho câu {sameGroupIndices[0] + 1} –{' '}
+                        {sameGroupIndices[sameGroupIndices.length - 1] + 1} ({sameGroupIndices.length} câu)
+                      </Badge>
+                    )}
+                  </div>
+
+                  {stimulusAudio.length > 0 && (
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={examStrictAudio}
+                        onChange={(e) => setExamStrictAudio(e.target.checked)}
+                        className="accent-[var(--brand-primary)]"
+                      />
+                      Thi thật (nghe 1 lần)
+                    </label>
                   )}
                 </div>
-                {currentQuestion.tags.length > 0 && (
-                  <span className="text-xs text-[var(--text-muted)]">
-                    #{currentQuestion.tags.join(' #')}
-                  </span>
+
+                {/* Listening Audio Player(s) */}
+                {stimulusAudio.map((res, idx) => (
+                  <ExamAudioStimulus
+                    key={res.assetId ?? idx}
+                    resource={res}
+                    strictOnce={examStrictAudio}
+                    alreadyPlayed={Boolean(playedOnceIds[res.assetId ?? `${currentQuestion.id}-${idx}`])}
+                    onFinishedOnce={() =>
+                      setPlayedOnceIds((prev) => ({
+                        ...prev,
+                        [res.assetId ?? `${currentQuestion.id}-${idx}`]: true,
+                      }))
+                    }
+                  />
+                ))}
+
+                {/* Photograph / Graphic Stimulus */}
+                {stimulusImages.map((img, idx) => (
+                  <div
+                    key={img.assetId ?? idx}
+                    className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-6 text-center space-y-2.5"
+                  >
+                    <div className="mx-auto flex h-28 w-full max-w-sm flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#6be0f4]/20 via-[#8f7bf6]/20 to-[#e88bc4]/20 border border-dashed border-[var(--brand-primary-tint)] p-4">
+                      <ImageIcon className="h-8 w-8 text-[var(--brand-primary)]" />
+                      <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
+                        {img.title}
+                      </p>
+                      <span className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        Ảnh minh họa Part {currentQuestion.part} (chế độ mô phỏng)
+                      </span>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Reading Passage(s) — supports Single, Double, Triple Passages separated by --- */}
+                {passageBlocks.length > 1 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {passageBlocks.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActivePassageTab(idx)}
+                        className={cn(
+                          'rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors',
+                          activePassageTab === idx
+                            ? 'bg-[var(--brand-primary)] text-white'
+                            : 'bg-[var(--bg-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                        )}
+                      >
+                        Văn bản {idx + 1} / {passageBlocks.length}
+                      </button>
+                    ))}
+                  </div>
                 )}
-              </div>
 
-              {currentQuestion.passage ? (
-                <div className="font-reading rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-5 text-[16px] leading-[1.78] text-[var(--text-primary)] whitespace-pre-wrap">
-                  {currentQuestion.passage}
-                </div>
-              ) : (
-                <p className="text-sm text-[var(--text-muted)]">
-                  Câu hỏi độc lập không kèm đoạn văn chung. Đọc yêu cầu ở khung câu hỏi bên cạnh.
-                </p>
-              )}
-            </Card>
+                {passageBlocks.length > 0 && (
+                  <div className="font-reading rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-5 text-[15.5px] leading-[1.78] text-[var(--text-primary)] whitespace-pre-wrap">
+                    {passageBlocks[Math.min(activePassageTab, passageBlocks.length - 1)]}
+                  </div>
+                )}
+              </Card>
+            )}
 
-            {/* CENTER PANE: Active Question (or Group Questions) */}
+            {/* CENTER QUESTION(S) COLUMN */}
             <div className="space-y-4">
+              {/* Part 2 inline audio banner right above the 3-option card */}
+              {isPart2 && stimulusAudio.length > 0 && (
+                <Card className="p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge tone="secondary">
+                      <Headphones className="h-3 w-3" /> Part 2 · Hỏi–Đáp (chỉ 3 phương án A–B–C)
+                    </Badge>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={examStrictAudio}
+                        onChange={(e) => setExamStrictAudio(e.target.checked)}
+                        className="accent-[var(--brand-primary)]"
+                      />
+                      Thi thật (nghe 1 lần)
+                    </label>
+                  </div>
+                  <ExamAudioStimulus
+                    resource={stimulusAudio[0]}
+                    strictOnce={examStrictAudio}
+                    alreadyPlayed={Boolean(playedOnceIds[stimulusAudio[0].assetId ?? currentQuestion.id])}
+                    onFinishedOnce={() =>
+                      setPlayedOnceIds((prev) => ({
+                        ...prev,
+                        [stimulusAudio[0].assetId ?? currentQuestion.id]: true,
+                      }))
+                    }
+                  />
+                </Card>
+              )}
+
               {sameGroupIndices.map((qIdx) => {
                 const q = questions[qIdx]
                 const chosen = answersMap[q.id] ?? []
@@ -316,11 +575,11 @@ export function ExamAttemptPage() {
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono-num inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[var(--brand-primary)] px-2 text-xs font-bold text-white">
+                      <div className="flex items-start gap-2.5">
+                        <span className="font-mono-num mt-0.5 inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-primary)] px-2 text-xs font-bold text-white">
                           {qIdx + 1}
                         </span>
-                        <h2 className="text-base font-bold text-[var(--text-primary)]">
+                        <h2 className="text-base font-bold leading-snug text-[var(--text-primary)]">
                           {q.prompt}
                         </h2>
                       </div>
@@ -344,7 +603,11 @@ export function ExamAttemptPage() {
                     </div>
 
                     {q.options && q.options.length > 0 ? (
-                      <div className="space-y-2.5" role="radiogroup" aria-label={`Phương án câu ${qIdx + 1}`}>
+                      <div
+                        className="space-y-2.5"
+                        role="radiogroup"
+                        aria-label={`Phương án câu ${qIdx + 1}`}
+                      >
                         {q.options.map((opt) => {
                           const checked = chosen.includes(opt.key)
                           return (
@@ -377,16 +640,19 @@ export function ExamAttemptPage() {
                         })}
                       </div>
                     ) : (
-                      <div className="space-y-2">
-                        <textarea
-                          rows={4}
-                          value={chosen[0] ?? ''}
-                          onChange={(e) => handleTextAnswer(q.id, e.target.value)}
-                          onBlur={() => saveMutation.mutate(answersMap)}
-                          placeholder="Nhập câu trả lời của bạn..."
-                          className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
-                        />
-                      </div>
+                      <textarea
+                        rows={4}
+                        value={chosen[0] ?? ''}
+                        onChange={(e) =>
+                          setAnswersMap((prev) => ({
+                            ...prev,
+                            [q.id]: e.target.value.trim() ? [e.target.value] : [],
+                          }))
+                        }
+                        onBlur={() => saveMutation.mutate(answersMap)}
+                        placeholder="Nhập câu trả lời của bạn..."
+                        className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 text-sm text-[var(--text-primary)]"
+                      />
                     )}
                   </Card>
                 )
@@ -395,68 +661,81 @@ export function ExamAttemptPage() {
               <div className="flex items-center justify-between pt-2">
                 <Button
                   variant="outline"
-                  disabled={activeIndex <= 0}
-                  onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+                  disabled={sameGroupIndices[0] <= 0}
+                  onClick={() => jumpGroup(-1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  Câu trước
+                  Nhóm / Câu trước
                 </Button>
                 <Button
                   variant="secondary"
-                  disabled={activeIndex >= questions.length - 1}
-                  onClick={() => setActiveIndex((i) => Math.min(questions.length - 1, i + 1))}
+                  disabled={sameGroupIndices[sameGroupIndices.length - 1] >= questions.length - 1}
+                  onClick={() => jumpGroup(1)}
                 >
-                  Câu tiếp
+                  Nhóm / Câu tiếp
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
 
-            {/* RIGHT PANE: Study4-inspired Question Palette */}
+            {/* RIGHT QUESTION PALETTE (Grouped cleanly by Part) */}
             <aside>
               <Card className="p-5 space-y-4 lg:sticky lg:top-20">
                 <div>
-                  <h2 className="text-sm font-bold text-[var(--text-primary)]">
-                    Bảng chuyển câu
-                  </h2>
+                  <h2 className="text-sm font-bold text-[var(--text-primary)]">Bảng chuyển câu</h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Bấm số câu để nhảy nhanh
+                    Bấm số câu để nhảy nhanh theo Part
                   </p>
                 </div>
 
-                <div className="grid grid-cols-5 gap-2">
-                  {questions.map((q, idx) => {
-                    const isAnswered = (answersMap[q.id]?.length ?? 0) > 0
-                    const isCurrent = idx === activeIndex
-                    const isFlagged = Boolean(flagged[q.id])
+                <div className="space-y-3.5 max-h-[50vh] overflow-y-auto pr-1">
+                  {partSummaries.map((ps) => {
+                    const partQuestions = questions
+                      .map((q, idx) => ({ q, idx }))
+                      .filter(({ q }) => (q.part ?? 0) === ps.part)
                     return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => setActiveIndex(idx)}
-                        aria-label={`Câu ${idx + 1}${isAnswered ? ', đã trả lời' : ', chưa trả lời'}${isFlagged ? ', đã đánh dấu' : ''}`}
-                        className={cn(
-                          'relative font-mono-num flex h-10 items-center justify-center rounded-xl border text-xs font-bold transition-all cursor-pointer',
-                          isCurrent
-                            ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white shadow-sm'
-                            : isAnswered
-                              ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)] text-[var(--status-success)]'
-                              : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)]',
+                      <div key={ps.part} className="space-y-1.5">
+                        {partSummaries.length > 1 && (
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                            {ps.part > 0 ? `Part ${ps.part}` : 'Câu hỏi'}
+                          </p>
                         )}
-                      >
-                        {idx + 1}
-                        {isFlagged && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[var(--status-warning)] ring-2 ring-[var(--bg-surface)]"
-                          />
-                        )}
-                      </button>
+                        <div className="grid grid-cols-5 gap-2">
+                          {partQuestions.map(({ q, idx }) => {
+                            const isAnswered = (answersMap[q.id]?.length ?? 0) > 0
+                            const isCurrent = idx === activeIndex
+                            const isFlagged = Boolean(flagged[q.id])
+                            return (
+                              <button
+                                key={q.id}
+                                type="button"
+                                onClick={() => setActiveIndex(idx)}
+                                aria-label={`Câu ${idx + 1}${isAnswered ? ', đã trả lời' : ', chưa trả lời'}${isFlagged ? ', đã đánh dấu' : ''}`}
+                                className={cn(
+                                  'relative font-mono-num flex h-9.5 items-center justify-center rounded-xl border text-xs font-bold transition-all cursor-pointer',
+                                  isCurrent
+                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white shadow-sm'
+                                    : isAnswered
+                                      ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                                      : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)]',
+                                )}
+                              >
+                                {idx + 1}
+                                {isFlagged && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[var(--status-warning)] ring-2 ring-[var(--bg-surface)]"
+                                  />
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
                     )
                   })}
                 </div>
 
-                {/* Legend (color + shape/text) */}
                 <div className="space-y-1.5 border-t border-[var(--border-default)] pt-3 text-xs text-[var(--text-secondary)]">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-2">
@@ -535,7 +814,9 @@ export function ExamAttemptPage() {
 
             <div className="rounded-2xl bg-[var(--bg-canvas)] p-4 text-sm space-y-1">
               <p>
-                Số câu đã trả lời: <strong className="font-mono-num text-[var(--status-success)]">{answeredCount}</strong> / {questions.length}
+                Số câu đã trả lời:{' '}
+                <strong className="font-mono-num text-[var(--status-success)]">{answeredCount}</strong> /{' '}
+                {questions.length}
               </p>
               <p>
                 Số câu còn trống:{' '}
@@ -548,11 +829,6 @@ export function ExamAttemptPage() {
                   {unansweredCount}
                 </strong>
               </p>
-              {unansweredCount > 0 && (
-                <p className="pt-1 text-xs text-[var(--status-warning)]">
-                  Bạn vẫn còn câu chưa chọn đáp án. Có thể quay lại kiểm tra hoặc nộp ngay.
-                </p>
-              )}
             </div>
 
             <div className="flex justify-end gap-2">
@@ -579,3 +855,114 @@ export function ExamAttemptPage() {
   )
 }
 
+function ExamAudioStimulus({
+  resource,
+  strictOnce,
+  alreadyPlayed,
+  onFinishedOnce,
+}: {
+  resource: Resource
+  strictOnce: boolean
+  alreadyPlayed: boolean
+  onFinishedOnce: () => void
+}) {
+  const id = resource.assetId ?? resource.title
+  const {
+    activeAudioId,
+    isPlaying,
+    currentSeconds,
+    durationSeconds,
+    selectTrack,
+    togglePlay,
+    seekTo,
+    tick,
+  } = useMediaStore()
+
+  const isCurrent = activeAudioId === id
+  const dur = resource.durationSeconds ?? 35
+
+  useEffect(() => {
+    if (!isPlaying || !isCurrent) return
+    const timer = window.setInterval(() => {
+      tick(0.5)
+    }, 500)
+    return () => window.clearInterval(timer)
+  }, [isPlaying, isCurrent, tick])
+
+  useEffect(() => {
+    if (strictOnce && isCurrent && currentSeconds >= durationSeconds && durationSeconds > 0) {
+      onFinishedOnce()
+    }
+  }, [strictOnce, isCurrent, currentSeconds, durationSeconds, onFinishedOnce])
+
+  const locked = strictOnce && alreadyPlayed
+
+  return (
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-[var(--text-primary)] truncate">{resource.title}</span>
+        <Badge tone={locked ? 'warning' : 'info'}>
+          {locked ? 'Đã nghe đủ 1 lần (Thi thật)' : 'Audio mô phỏng'}
+        </Badge>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <Button
+          size="sm"
+          disabled={locked}
+          onClick={() => {
+            if (!isCurrent) {
+              selectTrack(id, resource.title, dur, true)
+            } else {
+              togglePlay()
+            }
+          }}
+        >
+          {locked ? (
+            <>
+              <Lock className="h-3.5 w-3.5" /> Đã khóa
+            </>
+          ) : isCurrent && isPlaying ? (
+            <>
+              <Pause className="h-3.5 w-3.5" /> Tạm dừng
+            </>
+          ) : (
+            <>
+              <Play className="h-3.5 w-3.5" /> Phát audio
+            </>
+          )}
+        </Button>
+
+        {!strictOnce && (
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label="Tua lùi 5 giây"
+            onClick={() => seekTo((isCurrent ? currentSeconds : 0) - 5)}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </Button>
+        )}
+
+        <input
+          type="range"
+          min={0}
+          max={isCurrent ? durationSeconds : dur}
+          step={0.5}
+          disabled={strictOnce}
+          value={isCurrent ? currentSeconds : 0}
+          onChange={(e) => {
+            if (!isCurrent) selectTrack(id, resource.title, dur, false)
+            seekTo(Number(e.target.value))
+          }}
+          aria-label="Tiến trình audio bài thi"
+          className="flex-1 accent-[var(--brand-primary)] disabled:opacity-60 cursor-pointer"
+        />
+
+        <span className="font-mono-num text-xs text-[var(--text-muted)] shrink-0">
+          {formatClock(isCurrent ? currentSeconds : 0)} / {formatClock(isCurrent ? durationSeconds : dur)}
+        </span>
+      </div>
+    </div>
+  )
+}

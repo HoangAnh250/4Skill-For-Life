@@ -73,6 +73,8 @@ import {
   type Usage,
 } from '@/api/types'
 import {
+  FULL_ETS_DEMO_ACTIVITY_ID,
+  FULL_ETS_DEMO_ATTEMPT_ID,
   getActiveMockProfile,
   getMockDb,
   getMockScenarios,
@@ -220,9 +222,53 @@ const MOCK_ANSWER_KEYS: Record<string, { expected: string[]; explanation: string
     expected: ['B'],
     explanation: 'Địa điểm tổ chức ghi rõ trong thông báo là Room 4.',
   },
+  '00000000-0000-4000-8000-000000005101': {
+    expected: ['B'],
+    explanation: 'Part 1: Câu B mô tả chính xác nhân viên đang trao đổi tài liệu cạnh bàn họp.',
+  },
+  '00000000-0000-4000-8000-000000005102': {
+    expected: ['C'],
+    explanation: 'Part 2 (chỉ có 3 đáp án A–C): Đáp án C trả lời trực tiếp câu hỏi về thời gian giao hàng.',
+  },
+  '00000000-0000-4000-8000-000000005103': {
+    expected: ['B'],
+    explanation: 'Part 3: Người phụ nữ gọi để đổi sang phòng họp rộng hơn cho buổi briefing khách hàng.',
+  },
+  '00000000-0000-4000-8000-000000005104': {
+    expected: ['C'],
+    explanation: 'Part 3 (Graphic): Buổi Client Briefing lúc 14:00 diễn ra ở Room C (Tầng 4).',
+  },
+  '00000000-0000-4000-8000-000000005105': {
+    expected: ['A'],
+    explanation: 'Part 3: Người đàn ông nói sẽ gửi lại thư mời lịch họp đã cập nhật.',
+  },
+  '00000000-0000-4000-8000-000000005106': {
+    expected: ['A'],
+    explanation: 'Part 5: "by the end of the month" = trước/chậm nhất vào cuối tháng (hạn nộp).',
+  },
+  '00000000-0000-4000-8000-000000005107': {
+    expected: ['A'],
+    explanation: 'Part 6: Sau trợ động từ "will" cần động từ nguyên mẫu "reduce".',
+  },
+  '00000000-0000-4000-8000-000000005108': {
+    expected: ['B'],
+    explanation: 'Part 6 (Sentence insertion): Câu B bổ sung mạch ý về biện pháp tiết kiệm điện trong văn phòng.',
+  },
+  '00000000-0000-4000-8000-000000005109': {
+    expected: ['B'],
+    explanation: 'Part 7 (Văn bản 1): Notice ghi rõ "Check-in begins at 8:45 AM".',
+  },
+  '00000000-0000-4000-8000-000000005110': {
+    expected: ['C'],
+    explanation: 'Part 7 (Văn bản 2): Minh viết email hỏi có thể vào phiên đầu khi tàu đến trễ lúc 9:10 AM không.',
+  },
 }
 
 function buildQuestionsForActivity(activity: Activity): Question[] {
+  if (activity.id === FULL_ETS_DEMO_ACTIVITY_ID) {
+    const etsTemplate = getMockDb().attempts[FULL_ETS_DEMO_ATTEMPT_ID]
+    if (etsTemplate) return deepClone(etsTemplate.questions)
+  }
   if (activity.id === '00000000-0000-4000-8000-000000000503') {
     const templateAttempt = getMockDb().attempts['00000000-0000-4000-8000-000000000505']
     if (templateAttempt) return deepClone(templateAttempt.questions)

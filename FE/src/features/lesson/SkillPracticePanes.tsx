@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Headphones,
   Layers,
   Mic,
@@ -274,7 +275,15 @@ export function DictationPane({
   )
 }
 
-/** ACT11 · Speaking ghi âm (chỉ xin quyền mic khi bấm ghi, giữ đề khi từ chối mic) */
+/** ACT11 · Speaking ghi âm (chỉ xin quyền mic khi bấm ghi, giữ đề khi từ chối mic, đồng hồ 2 pha Prep → Response chuẩn ETS) */
+const ETS_SPEAKING_PRESETS = [
+  { id: 'q3-4', label: 'Q3–4 · Describe a Picture', prepSec: 45, respSec: 30 },
+  { id: 'q1-2', label: 'Q1–2 · Read a Text Aloud', prepSec: 45, respSec: 45 },
+  { id: 'q5-7', label: 'Q5–7 · Respond to Questions', prepSec: 3, respSec: 15 },
+  { id: 'q8-10', label: 'Q8–10 · Info Schedule', prepSec: 45, respSec: 30 },
+  { id: 'q11', label: 'Q11 · Express an Opinion', prepSec: 45, respSec: 60 },
+] as const
+
 export function SpeakingPane({
   activity,
   courseId,
@@ -282,6 +291,8 @@ export function SpeakingPane({
   onStartActivity,
   onCompleteActivity,
 }: SkillPaneProps) {
+  const [presetId, setPresetId] = useState<(typeof ETS_SPEAKING_PRESETS)[number]['id']>('q3-4')
+  const [prepCountdown, setPrepCountdown] = useState<number | null>(null)
   const [micStatus, setMicStatus] = useState<'idle' | 'recording' | 'recorded' | 'denied'>('idle')
   const [micError, setMicError] = useState<string | null>(null)
   const [recordSeconds, setRecordSeconds] = useState(0)
@@ -290,10 +301,30 @@ export function SpeakingPane({
   const [uploading, setUploading] = useState(false)
   const [uploadedAssetId, setUploadedAssetId] = useState<string | null>(null)
 
+  const activePreset =
+    ETS_SPEAKING_PRESETS.find((p) => p.id === presetId) ?? ETS_SPEAKING_PRESETS[0]
+
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const timerRef = useRef<number | null>(null)
   const pushToast = useUiStore((s) => s.pushToast)
+
+  useEffect(() => {
+    if (prepCountdown === null) return
+    if (prepCountdown <= 0) {
+      setPrepCountdown(null)
+      pushToast({
+        tone: 'info',
+        title: 'Hết giờ chuẩn bị (Preparation)',
+        description: `Bắt đầu nói trong ${activePreset.respSec} giây theo chuẩn ETS.`,
+      })
+      void startRecording()
+      return
+    }
+    const t = window.setTimeout(() => setPrepCountdown((s) => (s !== null ? s - 1 : null)), 1000)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prepCountdown])
 
   useEffect(() => {
     return () => {
@@ -404,11 +435,29 @@ export function SpeakingPane({
   return (
     <div className="flex h-full flex-col overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone="brand">ACT11 · Speaking ghi âm</Badge>
-          <Badge tone="info">Điểm: Chưa có điểm (chờ BE chấm)</Badge>
+          <select
+            value={presetId}
+            onChange={(e) => {
+              setPresetId(e.target.value as (typeof ETS_SPEAKING_PRESETS)[number]['id'])
+              setPrepCountdown(null)
+            }}
+            aria-label="Chọn chuẩn thời gian ETS Speaking"
+            className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)]"
+          >
+            {ETS_SPEAKING_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label} (Prep {p.prepSec}s / Nói {p.respSec}s)
+              </option>
+            ))}
+          </select>
         </div>
-        {uploadedAssetId && <Badge tone="success">Đã lưu bản ghi riêng tư</Badge>}
+        {uploadedAssetId ? (
+          <Badge tone="success">Đã lưu bản ghi riêng tư</Badge>
+        ) : (
+          <Badge tone="info">Điểm: Chưa có điểm (chờ BE chấm)</Badge>
+        )}
       </div>
 
       {/* Prompt Card (always kept visible even if mic is denied!) */}
@@ -457,20 +506,45 @@ export function SpeakingPane({
         </div>
 
         <p className="font-mono-num text-2xl font-bold text-[var(--text-primary)]">
-          {formatClock(recordSeconds)}
+          {prepCountdown !== null ? (
+            <span className="text-[var(--status-warning)]">
+              Chuẩn bị: {formatClock(prepCountdown)}
+            </span>
+          ) : (
+            <span>
+              {formatClock(recordSeconds)}{' '}
+              <span className="text-sm font-medium text-[var(--text-muted)]">
+                / {formatClock(activePreset.respSec)}
+              </span>
+            </span>
+          )}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          {micStatus === 'recording' ? (
+          {prepCountdown !== null ? (
+            <Button variant="outline" size="lg" onClick={() => setPrepCountdown(null)}>
+              Hủy đếm chuẩn bị
+            </Button>
+          ) : micStatus === 'recording' ? (
             <Button variant="danger" size="lg" onClick={stopRecording}>
               <Square className="h-4 w-4 fill-current" />
               Dừng ghi âm
             </Button>
           ) : (
-            <Button size="lg" onClick={() => void startRecording()}>
-              <Mic className="h-4 w-4" />
-              {micStatus === 'recorded' ? 'Ghi âm lại' : 'Bắt đầu ghi âm'}
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => setPrepCountdown(activePreset.prepSec)}
+              >
+                <Clock className="h-4 w-4" />
+                Chuẩn bị {activePreset.prepSec}s → Tự ghi
+              </Button>
+              <Button size="lg" onClick={() => void startRecording()}>
+                <Mic className="h-4 w-4" />
+                {micStatus === 'recorded' ? 'Ghi âm lại ngay' : 'Ghi âm ngay'}
+              </Button>
+            </>
           )}
         </div>
 
@@ -499,7 +573,13 @@ export function SpeakingPane({
   )
 }
 
-/** ACT12 · Writing (giữ đề cạnh trình soạn và trạng thái lưu) */
+/** ACT12 · Writing (giữ đề cạnh trình soạn, đồng hồ chuẩn ETS 8p / 10p / 30p và đếm từ mục tiêu) */
+const ETS_WRITING_PRESETS = [
+  { id: 'email', label: 'Q6–7 · Email Request (10 phút)', minutes: 10, targetWords: 100 },
+  { id: 'sentence', label: 'Q1–5 · Picture Sentence (8 phút)', minutes: 8, targetWords: 20 },
+  { id: 'essay', label: 'Q8 · Opinion Essay (30 phút)', minutes: 30, targetWords: 300 },
+] as const
+
 export function WritingPane({
   activity,
   courseId,
@@ -507,11 +587,28 @@ export function WritingPane({
   onStartActivity,
   onCompleteActivity,
 }: SkillPaneProps) {
+  const [presetId, setPresetId] = useState<(typeof ETS_WRITING_PRESETS)[number]['id']>('email')
+  const [timerRunning, setTimerRunning] = useState(false)
+  const [secondsLeft, setSecondsLeft] = useState(600)
   const [content, setContent] = useState('')
   const [attemptId, setAttemptId] = useState<string | null>(null)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [submitted, setSubmitted] = useState(false)
   const pushToast = useUiStore((s) => s.pushToast)
+
+  const activePreset =
+    ETS_WRITING_PRESETS.find((p) => p.id === presetId) ?? ETS_WRITING_PRESETS[0]
+
+  useEffect(() => {
+    if (!timerRunning || submitted) return
+    if (secondsLeft <= 0) {
+      setTimerRunning(false)
+      pushToast({ tone: 'warning', title: 'Hết thời gian làm bài Writing theo chuẩn ETS!' })
+      return
+    }
+    const id = window.setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000)
+    return () => window.clearInterval(id)
+  }, [timerRunning, secondsLeft, submitted, pushToast])
 
   const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0
 
@@ -553,8 +650,34 @@ export function WritingPane({
   return (
     <div className="flex h-full flex-col overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone="brand">ACT12 · Writing</Badge>
+          <select
+            value={presetId}
+            onChange={(e) => {
+              const next = ETS_WRITING_PRESETS.find((p) => p.id === e.target.value) ?? ETS_WRITING_PRESETS[0]
+              setPresetId(next.id)
+              setSecondsLeft(next.minutes * 60)
+              setTimerRunning(false)
+            }}
+            aria-label="Chọn chuẩn thời gian ETS Writing"
+            className="h-8 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)]"
+          >
+            {ETS_WRITING_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant={timerRunning ? 'secondary' : 'outline'}
+            onClick={() => setTimerRunning((v) => !v)}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            <span className="font-mono-num">{formatClock(secondsLeft)}</span>
+            <span>{timerRunning ? '· Tạm dừng' : '· Bấm giờ'}</span>
+          </Button>
           {submitted && <Badge tone="info">Đã nộp · Chưa có điểm</Badge>}
         </div>
         <span className="text-xs font-medium text-[var(--text-secondary)]">
@@ -590,7 +713,9 @@ export function WritingPane({
         <Card className="p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-[var(--text-primary)]">Trình soạn thảo</span>
-            <span className="font-mono-num text-[var(--text-muted)]">{wordCount} từ</span>
+            <span className="font-mono-num text-[var(--text-muted)]">
+              {wordCount} / ~{activePreset.targetWords} từ khuyến nghị
+            </span>
           </div>
 
           <textarea
