@@ -243,17 +243,17 @@ export function DashboardPage() {
           {showW05 && (
             <section aria-label="Tiếp tục học">
               {w05Tile && w05Tile.items.length > 0 ? (
-                <Card className="relative overflow-hidden rounded-[10px] border border-[#2a3b37] bg-[#1e2c29] p-6 text-white shadow-xs">
+                <Card className="relative overflow-hidden rounded-[10px] border border-[#4d2ba8] bg-[#3b1d8f] p-6 text-white shadow-xs dark:border-[#4d358a] dark:bg-[#241454]">
                   <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[11.5px] font-medium text-[#f9d7e1]">
-                        <PlayCircle className="h-3.5 w-3.5 text-[#f08aa8]" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-0.5 text-[11.5px] font-medium text-[#e9e0ff]">
+                        <PlayCircle className="h-3.5 w-3.5 text-[#cdbbff]" />
                         Tiếp tục học
                       </span>
                       <h2 className="text-[20px] font-semibold leading-snug text-white break-words">
                         {w05Tile.items[0].title}
                       </h2>
-                      <p className="text-[13.5px] font-normal text-white/75">
+                      <p className="text-[13.5px] font-normal text-white/80">
                         {w05Tile.items[0].detail ?? '48 ngày lấy gốc · Nhấn để quay lại đúng bài học gần nhất'}
                       </p>
                     </div>
@@ -263,19 +263,19 @@ export function DashboardPage() {
                         <Link to={resolveTargetHref(w05Tile.items[0])!}>
                           <button
                             type="button"
-                            className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[#c2365d] px-4.5 text-sm font-medium text-white hover:bg-[#a72a4d] transition-colors cursor-pointer"
+                            className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-white px-4.5 text-sm font-semibold text-[#3b1d8f] hover:bg-[#f0eaff] transition-colors cursor-pointer"
                           >
                             Vào học tiếp
-                            <ArrowRight className="h-4 w-4 text-white" />
+                            <ArrowRight className="h-4 w-4 text-[#3b1d8f]" />
                           </button>
                         </Link>
                       )}
                       <Link to="/lessons/00000000-0000-4000-8000-000000000202">
                         <button
                           type="button"
-                          className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-white/20 bg-white/8 px-4 text-sm font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
+                          className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-[#cdbbff]/40 bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/18 transition-colors cursor-pointer"
                         >
-                          <Headphones className="h-4 w-4 text-[#7ad6bc]" />
+                          <Headphones className="h-4 w-4 text-[#cdbbff]" />
                           TOEIC Part 1
                         </button>
                       </Link>
@@ -332,8 +332,8 @@ export function DashboardPage() {
                             className={cn(
                               'flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)]',
                               visual.surfaceClass,
+                              visual.iconClass,
                             )}
-                            style={{ color: visual.accentHex }}
                           >
                             <Icon className="h-4.5 w-4.5" strokeWidth={2} />
                           </div>
@@ -396,11 +396,11 @@ export function DashboardPage() {
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#c2365d]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-primary)]" />
                     Thực học
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#1b735c]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#9a7ff0]" />
                     Mục tiêu ({profile?.dailyMinutes ?? 60}p)
                   </span>
                 </div>
@@ -433,9 +433,9 @@ export function DashboardPage() {
         <aside className="space-y-6">
           {/* Floating Profile & Stats Card */}
           <Card className="relative mt-9 px-6 pb-6 pt-14 text-center overflow-visible">
-            {/* Overlapping Avatar — clean solid Rose */}
+            {/* Overlapping Avatar — clean solid Deep Purple */}
             <div className="absolute -top-9 left-1/2 -translate-x-1/2">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] bg-[#c2365d] text-2xl font-bold text-white shadow-sm">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] bg-[var(--btn-primary-bg)] text-2xl font-bold text-white shadow-sm">
                 {(profile?.fullName ?? 'M').slice(0, 1).toUpperCase()}
               </div>
             </div>
@@ -694,8 +694,8 @@ function WeeklySplineChartCard({
         >
           <defs>
             <linearGradient id="actualFill4sfl" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#c2365d" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#c2365d" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--brand-primary)" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="var(--brand-primary)" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -736,21 +736,21 @@ function WeeklySplineChartCard({
             />
           )}
 
-          {/* Target smooth reference line (Sage Forest) */}
+          {/* Target smooth reference line (Soft Lavender Violet) */}
           <path
             d={targetPath}
             fill="none"
-            stroke="#1b735c"
+            stroke="#9a7ff0"
             strokeWidth={2}
             strokeDasharray="6 6"
-            opacity="0.7"
+            opacity="0.75"
           />
 
-          {/* Primary smooth spline (Crisp Rose) */}
+          {/* Primary smooth spline (Deep Purple) */}
           <path
             d={actualPath}
             fill="none"
-            stroke="#c2365d"
+            stroke="var(--brand-primary)"
             strokeWidth={3}
             strokeLinecap="round"
           />
@@ -774,12 +774,12 @@ function WeeklySplineChartCard({
                 />
                 {isActive && (
                   <>
-                    <circle cx={pt.x} cy={pt.y} r={8} fill="#c2365d" opacity="0.18" />
+                    <circle cx={pt.x} cy={pt.y} r={8} fill="var(--brand-primary)" opacity="0.2" />
                     <circle
                       cx={pt.x}
                       cy={pt.y}
                       r={5}
-                      fill="#1e1d1b"
+                      fill="#211d2b"
                       stroke="#ffffff"
                       strokeWidth={2.5}
                     />
@@ -804,8 +804,8 @@ function WeeklySplineChartCard({
               <rect
                 width={84}
                 height={36}
-                rx={10}
-                fill="#1e1d1b"
+                rx={8}
+                fill="#211d2b"
               />
               <text
                 x={42}

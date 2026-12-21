@@ -86,8 +86,8 @@ export function AppShell() {
                   'group flex items-center gap-3 rounded-[6px] py-2 text-[13.5px] font-medium transition-all duration-150',
                   collapsed ? 'justify-center px-2' : 'px-3',
                   isActive
-                    ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-2xs border border-[var(--border-default)]'
-                    : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)] border border-transparent',
+                    ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                    : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                 )
               }
             >
@@ -122,8 +122,8 @@ export function AppShell() {
               cn(
                 'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold border border-[var(--border-default)]'
-                  : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]',
+                  ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                 collapsed && 'justify-center px-2',
               )
             }
@@ -138,10 +138,10 @@ export function AppShell() {
               title={collapsed ? 'Quản trị' : undefined}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-2xl px-3 py-2 text-[13px] font-medium transition-colors',
+                  'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                   isActive
-                    ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs'
-                    : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)]',
+                    ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                    : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                   collapsed && 'justify-center px-2',
                 )
               }
@@ -158,8 +158,8 @@ export function AppShell() {
               cn(
                 'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold border border-[var(--border-default)]'
-                  : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]',
+                  ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                 collapsed && 'justify-center px-2',
               )
             }
@@ -182,7 +182,7 @@ export function AppShell() {
               </p>
               <Link
                 to="/lessons/00000000-0000-4000-8000-000000000004"
-                className="mt-1 inline-flex items-center justify-center rounded-[6px] bg-[#c2365d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#a72a4d] transition-colors"
+                className="mt-1 inline-flex items-center justify-center rounded-[6px] bg-[var(--btn-primary-bg)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--btn-primary-hover)] transition-colors"
               >
                 Vào học ngay
               </Link>
@@ -210,7 +210,7 @@ export function AppShell() {
           )}
         >
           <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[8px] bg-[#c2365d] text-white">
+            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[8px] bg-[var(--btn-primary-bg)] text-white">
               <GraduationCap className="h-4.5 w-4.5" />
             </div>
             {!sidebarCollapsed && (
@@ -262,7 +262,7 @@ export function AppShell() {
           <aside className="relative z-10 flex w-66 flex-col rounded-r-[28px] bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] shadow-2xl border-r border-[var(--border-default)]">
             <div className="flex h-16 items-center justify-between px-5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c2365d] text-white">
+                <div className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--btn-primary-bg)] text-white">
                   <GraduationCap className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-bold text-[var(--text-primary)]">4Skill For Life</span>

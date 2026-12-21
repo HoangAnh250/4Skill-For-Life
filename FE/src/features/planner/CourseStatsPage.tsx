@@ -240,10 +240,10 @@ export function CourseStatsPage() {
             </span>
           </div>
           <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[190px]">
-            <path d={path} fill="none" stroke="#1b735c" strokeWidth={2.8} strokeLinecap="round" />
+            <path d={path} fill="none" stroke="var(--brand-primary)" strokeWidth={2.8} strokeLinecap="round" />
             {pts.map((p) => (
               <g key={p.day}>
-                <circle cx={p.x} cy={p.y} r={4.5} fill="#c2365d" stroke="#ffffff" strokeWidth={2} />
+                <circle cx={p.x} cy={p.y} r={4.5} fill="var(--brand-primary)" stroke="#ffffff" strokeWidth={2} />
                 <text x={p.x} y={p.y - 10} textAnchor="middle" fill="var(--text-secondary)" className="font-mono-num text-[10px] font-semibold">
                   {p.mins}p
                 </text>

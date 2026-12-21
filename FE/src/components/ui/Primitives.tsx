@@ -11,9 +11,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#c2365d] text-white hover:bg-[#a72a4d] border border-transparent shadow-xs active:scale-[0.98]',
+    'bg-[var(--btn-primary-bg)] text-white hover:bg-[var(--btn-primary-hover)] border border-transparent shadow-xs active:scale-[0.98]',
   secondary:
-    'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-tint)] border border-transparent active:scale-[0.98]',
+    'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-tint)]/55 border border-[var(--brand-primary-tint)]/50 active:scale-[0.98]',
   outline:
     'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)] border border-[var(--border-default)] shadow-xs',
   ghost:
@@ -54,7 +54,7 @@ type BadgeTone = 'neutral' | 'brand' | 'secondary' | 'success' | 'warning' | 'da
 
 const badgeTones: Record<BadgeTone, string> = {
   neutral: 'bg-[var(--bg-muted)] text-[var(--text-secondary)] border-transparent',
-  brand: 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] border-transparent',
+  brand: 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] border-[var(--brand-primary-tint)]/60',
   secondary: 'bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)] border-transparent',
   success: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-transparent',
   warning: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-transparent',
@@ -132,7 +132,7 @@ export function ProgressBar({
         ? 'bg-[var(--status-warning)]'
         : isComplete
           ? 'bg-[var(--status-success)]'
-          : 'bg-[var(--brand-secondary)]'
+          : 'bg-[var(--brand-primary)]'
   return (
     <div className={cn('w-full', className)}>
       {label && <div className="mb-1.5 flex items-center justify-between text-xs">{label}</div>}
@@ -141,7 +141,7 @@ export function ProgressBar({
         aria-valuenow={percent ?? 0}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--brand-primary-soft)]"
       >
         <div
           className={cn('h-full rounded-full transition-all duration-500 ease-out', fillClass)}
