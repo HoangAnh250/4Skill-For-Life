@@ -1,25 +1,32 @@
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   ClipboardCheck,
   Clock,
   FileSearch,
   History,
   PlayCircle,
+  Search,
   Sparkles,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
 import { SAMPLE_SUBMITTED_ATTEMPT_ID } from '@/api/mock/mockStore'
+import type { Course } from '@/api/types'
 import { formatDuration, formatScore } from '@/lib/format'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
+import { cn } from '@/lib/cn'
 
 interface PracticeActivityItem {
   courseId: string
   courseTitle: string
+  courseTemplate: Course['template']
+  chapterTitle: string
   lessonId: string
   lessonTitle: string
   activityId: string
@@ -28,6 +35,8 @@ interface PracticeActivityItem {
   estimatedSeconds: number
   runId: string | null
 }
+
+type SourceTab = 'all' | 'exam_bank' | 'from_courses'
 
 async function discoverPracticeActivities(): Promise<PracticeActivityItem[]> {
   const courses = await learningService.listCourses({ tab: 'all' })
@@ -44,6 +53,8 @@ async function discoverPracticeActivities(): Promise<PracticeActivityItem[]> {
               discovered.push({
                 courseId: course.id,
                 courseTitle: course.title,
+                courseTemplate: course.template,
+                chapterTitle: ch.title,
                 lessonId: lesson.id,
                 lessonTitle: lesson.title,
                 activityId: act.id,
@@ -66,6 +77,9 @@ async function discoverPracticeActivities(): Promise<PracticeActivityItem[]> {
 export function PracticeHubPage() {
   const navigate = useNavigate()
   const pushToast = useUiStore((s) => s.pushToast)
+  const [sourceTab, setSourceTab] = useState<SourceTab>('all')
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('all')
+  const [search, setSearch] = useState('')
 
   const examsQuery = useQuery({
     queryKey: ['practice-activities'],
@@ -101,6 +115,40 @@ export function PracticeHubPage() {
     },
   })
 
+  const allExams = examsQuery.data ?? []
+  const attempts = attemptsQuery.data ?? []
+
+  const examBankCount = useMemo(
+    () => allExams.filter((e) => e.courseTemplate === 'examPreparation').length,
+    [allExams],
+  )
+  const fromCoursesCount = useMemo(
+    () => allExams.filter((e) => e.courseTemplate !== 'examPreparation').length,
+    [allExams],
+  )
+
+  const courseOptions = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const item of allExams) {
+      map.set(item.courseId, item.courseTitle)
+    }
+    return Array.from(map.entries()).map(([id, title]) => ({ id, title }))
+  }, [allExams])
+
+  const filteredExams = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return allExams.filter((item) => {
+      if (sourceTab === 'exam_bank' && item.courseTemplate !== 'examPreparation') return false
+      if (sourceTab === 'from_courses' && item.courseTemplate === 'examPreparation') return false
+      if (selectedCourseId !== 'all' && item.courseId !== selectedCourseId) return false
+      if (q) {
+        const haystack = `${item.activityTitle} ${item.courseTitle} ${item.chapterTitle} ${item.lessonTitle}`.toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [allExams, sourceTab, selectedCourseId, search])
+
   if (examsQuery.isLoading || attemptsQuery.isLoading) {
     return <PageSkeleton cards={3} />
   }
@@ -118,9 +166,6 @@ export function PracticeHubPage() {
     )
   }
 
-  const exams = examsQuery.data ?? []
-  const attempts = attemptsQuery.data ?? []
-
   return (
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -129,67 +174,148 @@ export function PracticeHubPage() {
             Luyện đề & Chữa đề TOEIC
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Tổng hợp các đề thi (`ACT14`) và bài trắc nghiệm (`ACT07`) từ các khóa học bạn đang có quyền truy cập.
+            Tập trung cả đề từ <strong>Kho Luyện đề chuyên biệt</strong> lẫn các bài kiểm tra / đề thi thử <strong>trích từ từng khóa học</strong> để bạn mở luyện nhanh không bị nhầm với tài liệu bài giảng.
           </p>
         </div>
-        <Badge tone="info">API v1 · Tổng hợp theo ngữ cảnh khóa học</Badge>
+        <Badge tone="info">API v1 · Phân tách nguồn rõ ràng</Badge>
       </div>
+
+      {/* Source Tabs & Filter Controls */}
+      <Card className="p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="inline-flex flex-wrap rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] p-1">
+          {(
+            [
+              { id: 'all', label: `Tất cả đề (${allExams.length})` },
+              { id: 'exam_bank', label: `Kho Luyện đề (${examBankCount})` },
+              { id: 'from_courses', label: `Lấy từ khóa học (${fromCoursesCount})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setSourceTab(tab.id)
+                setSelectedCourseId('all')
+              }}
+              className={cn(
+                'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                sourceTab === tab.id
+                  ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm tên đề, Part, kỹ năng..."
+              className="h-9 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={selectedCourseId}
+            onChange={(e) => setSelectedCourseId(e.target.value)}
+            aria-label="Lọc theo khóa học nguồn"
+            className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-xs font-medium text-[var(--text-primary)]"
+          >
+            <option value="all">Mọi khóa học nguồn</option>
+            {courseOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                Khóa: {c.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      </Card>
 
       {/* Available Exams */}
       <section className="space-y-3.5">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-5 w-5 text-[var(--brand-primary)]" />
           <h2 className="text-lg font-bold text-[var(--text-primary)]">
-            Đề luyện tập hiện có ({exams.length})
+            Đề luyện tập hiện có ({filteredExams.length})
           </h2>
         </div>
 
-        {exams.length === 0 ? (
+        {filteredExams.length === 0 ? (
           <EmptyState
-            title="Chưa có đề thi tương tác nào"
-            description="Hãy mở khóa học có hoạt động Quiz (ACT07) hoặc Exam / Mini Test (ACT14) để bắt đầu luyện đề."
+            title="Không tìm thấy đề phù hợp bộ lọc"
+            description="Thử chuyển sang tab Tất cả đề hoặc xóa từ khóa tìm kiếm."
             action={
-              <Link to="/courses">
-                <Button variant="secondary">Về Thư viện khóa học</Button>
-              </Link>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSourceTab('all')
+                  setSelectedCourseId('all')
+                  setSearch('')
+                }}
+              >
+                Hiển thị tất cả đề
+              </Button>
             }
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {exams.map((item) => (
-              <Card key={item.activityId} interactive className="p-6 flex flex-col justify-between gap-4">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="brand">
-                      {item.type === 'ACT14' ? 'Mini Test / Exam' : 'Quiz'}
-                    </Badge>
-                    <Badge tone="neutral">{item.courseTitle}</Badge>
+            {filteredExams.map((item) => {
+              const isFromExamBank = item.courseTemplate === 'examPreparation'
+              return (
+                <Card key={item.activityId} interactive className="p-6 flex flex-col justify-between gap-4">
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={isFromExamBank ? 'brand' : 'info'}>
+                        {isFromExamBank ? 'Kho Luyện đề' : `Lấy từ khóa · ${item.courseTitle}`}
+                      </Badge>
+                      <Badge tone="neutral">
+                        {item.type === 'ACT14' ? 'Mini Test / Exam' : 'Quiz bài học'}
+                      </Badge>
+                    </div>
+                    <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                      {item.activityTitle}
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Nguồn: <strong className="text-[var(--text-primary)]">{item.courseTitle}</strong> → {item.chapterTitle} → {item.lessonTitle}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Dự kiến {formatDuration(item.estimatedSeconds)} · Tự động lưu nháp và mở chữa đề sau khi nộp.
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-[var(--text-primary)]">
-                    {item.activityTitle}
-                  </h3>
-                  <p className="text-sm text-[var(--text-secondary)]">
-                    Bài học: {item.lessonTitle} · Dự kiến {formatDuration(item.estimatedSeconds)} · Chế độ không giới hạn thời gian hoặc theo cấu hình đề.
-                  </p>
-                </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
-                  <Link
-                    to={`/lessons/${item.lessonId}`}
-                    className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
-                  >
-                    Mở trong bài học →
-                  </Link>
-                  <Button
-                    disabled={startMutation.isPending}
-                    onClick={() => startMutation.mutate(item)}
-                  >
-                    <PlayCircle className="h-4 w-4" />
-                    {startMutation.isPending ? 'Đang khởi tạo...' : 'Làm đề ngay'}
-                  </Button>
-                </div>
-              </Card>
-            ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
+                    <div className="flex items-center gap-3 text-xs">
+                      <Link
+                        to={`/courses/${item.courseId}`}
+                        className="inline-flex items-center gap-1 font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Về khóa gốc
+                      </Link>
+                      <Link
+                        to={`/lessons/${item.lessonId}`}
+                        className="font-medium text-[var(--text-muted)] hover:text-[var(--brand-primary)]"
+                      >
+                        Tài liệu bài
+                      </Link>
+                    </div>
+                    <Button
+                      disabled={startMutation.isPending}
+                      onClick={() => startMutation.mutate(item)}
+                    >
+                      <PlayCircle className="h-4 w-4" />
+                      {startMutation.isPending ? 'Đang khởi tạo...' : 'Làm đề ngay'}
+                    </Button>
+                  </div>
+                </Card>
+              )
+            })}
           </div>
         )}
       </section>
@@ -274,4 +400,3 @@ export function PracticeHubPage() {
     </div>
   )
 }
-

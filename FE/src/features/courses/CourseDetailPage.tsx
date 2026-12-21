@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowDown,
@@ -9,15 +9,19 @@ import {
   BarChart3,
   Calendar,
   CheckCircle2,
+  CheckSquare,
   Circle,
+  ClipboardCheck,
   Crown,
   Edit3,
   Eye,
   GitBranch,
+  Layers,
   LayoutGrid,
   List,
   PlayCircle,
   Share2,
+  Square,
   X,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
@@ -49,9 +53,18 @@ const WEEKDAY_LABELS = [
   { day: 7, label: 'CN' },
 ]
 
+interface LessonMeta {
+  deckIds: string[]
+  deckCardCount: number
+  examActivity?: { id: string; title: string; type: 'ACT14' | 'ACT07' }
+  runId: string | null
+}
+
 export function CourseDetailPage() {
   const { courseId = '' } = useParams()
+  const navigate = useNavigate()
   const [planModalOpen, setPlanModalOpen] = useState(false)
+  const [selectedLessonIds, setSelectedLessonIds] = useState<Record<string, boolean>>({})
   const queryClient = useQueryClient()
   const pushToast = useUiStore((s) => s.pushToast)
 
@@ -118,6 +131,72 @@ export function CourseDetailPage() {
     },
   })
 
+  const outlineLessonIds = useMemo(
+    () => (outlineQuery.data?.chapters ?? []).flatMap((ch) => ch.lessons.map((l) => l.id)),
+    [outlineQuery.data],
+  )
+  const isVocabCourseTemplate = outlineQuery.data?.course.template === 'vocabulary'
+
+  const lessonMetaQuery = useQuery({
+    queryKey: ['course-lesson-meta', courseId, outlineLessonIds.join(',')],
+    enabled: Boolean(courseId) && outlineLessonIds.length > 0,
+    queryFn: async () => {
+      const map: Record<string, LessonMeta> = {}
+      await Promise.all(
+        outlineLessonIds.map(async (lid) => {
+          try {
+            const lesson = await learningService.getLesson(lid)
+            const decks = lesson.activities.filter((a) => a.type === 'ACT08')
+            const exam = lesson.activities.find(
+              (a): a is typeof a & { type: 'ACT14' | 'ACT07' } =>
+                a.type === 'ACT14' || a.type === 'ACT07',
+            )
+            let deckCardCount = 0
+            if (isVocabCourseTemplate && decks.length > 0) {
+              const cardLists = await Promise.all(decks.map((d) => learningService.listCards(d.id)))
+              deckCardCount = cardLists.reduce((sum, list) => sum + list.length, 0)
+            }
+            map[lid] = {
+              deckIds: decks.map((d) => d.id),
+              deckCardCount,
+              examActivity: exam
+                ? { id: exam.id, title: exam.title, type: exam.type }
+                : undefined,
+              runId: lesson.runId,
+            }
+          } catch {
+            // Skip inaccessible lesson
+          }
+        }),
+      )
+      return map
+    },
+  })
+
+  const startExamMutation = useMutation({
+    mutationFn: async ({ activityId, runId }: { activityId: string; runId: string | null }) => {
+      let activeRunId = runId
+      if (!activeRunId) {
+        const run = await learningService.startRun(courseId, {
+          kind: 'course',
+          targetId: courseId,
+        })
+        activeRunId = run.id
+      }
+      return learningService.startAttempt(activityId, { runId: activeRunId })
+    },
+    onSuccess: (attempt) => {
+      navigate(`/attempts/${attempt.id}`)
+    },
+    onError: (err) => {
+      pushToast({
+        tone: 'danger',
+        title: 'Không thể bắt đầu làm đề',
+        description: err instanceof Error ? err.message : 'Vui lòng thử lại.',
+      })
+    },
+  })
+
   if (outlineQuery.isLoading) {
     return <PageSkeleton cards={3} />
   }
@@ -168,6 +247,60 @@ export function CourseDetailPage() {
     allLessons[0]?.lesson
 
   const isDayBased = course.template === 'dayBased'
+  const isVocabCourse = course.template === 'vocabulary'
+  const isExamCourse = course.template === 'examPreparation'
+  const lessonMetaMap = lessonMetaQuery.data ?? {}
+
+  const allVocabLessonIds = allLessons
+    .filter(({ lesson }) => (lessonMetaMap[lesson.id]?.deckIds.length ?? 0) > 0)
+    .map(({ lesson }) => lesson.id)
+
+  const selectedVocabLessonIds = allVocabLessonIds.filter((id) => selectedLessonIds[id])
+  const selectedDeckIds = Array.from(
+    new Set(selectedVocabLessonIds.flatMap((id) => lessonMetaMap[id]?.deckIds ?? [])),
+  )
+  const selectedCardTotal = selectedVocabLessonIds.reduce(
+    (sum, id) => sum + (lessonMetaMap[id]?.deckCardCount ?? 0),
+    0,
+  )
+  const allCourseDeckIds = Array.from(
+    new Set(allVocabLessonIds.flatMap((id) => lessonMetaMap[id]?.deckIds ?? [])),
+  )
+
+  const launchFlashcards = (deckIds: string[], titleLabel?: string) => {
+    if (deckIds.length === 0) {
+      pushToast({ tone: 'warning', title: 'Phần bạn chọn chưa có thẻ Flashcard' })
+      return
+    }
+    if (deckIds.length === 1) {
+      navigate(`/flashcards/${deckIds[0]}?fromCourse=${encodeURIComponent(course.id)}`)
+      return
+    }
+    const params = new URLSearchParams({
+      decks: deckIds.join(','),
+      fromCourse: course.id,
+    })
+    if (titleLabel) params.set('title', titleLabel)
+    navigate(`/flashcards/multi?${params.toString()}`)
+  }
+
+  const toggleLessonSelect = (lessonId: string) => {
+    setSelectedLessonIds((prev) => ({ ...prev, [lessonId]: !prev[lessonId] }))
+  }
+
+  const toggleChapterSelect = (chapterLessons: LessonSummary[]) => {
+    const validIds = chapterLessons
+      .map((l) => l.id)
+      .filter((id) => (lessonMetaMap[id]?.deckIds.length ?? 0) > 0)
+    if (validIds.length === 0) return
+    const allChecked = validIds.every((id) => selectedLessonIds[id])
+    setSelectedLessonIds((prev) => {
+      const next = { ...prev }
+      for (const id of validIds) next[id] = !allChecked
+      return next
+    })
+  }
+
   const currentView: Preferences['dayView'] =
     isDayBased ? (prefsQuery.data?.dayView ?? 'grid') : 'list'
 
@@ -250,14 +383,31 @@ export function CourseDetailPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {firstOpenLesson && (
+              {isVocabCourse && allCourseDeckIds.length > 0 ? (
+                <Button
+                  size="lg"
+                  onClick={() =>
+                    launchFlashcards(
+                      selectedDeckIds.length > 0 ? selectedDeckIds : allCourseDeckIds,
+                      selectedDeckIds.length > 0
+                        ? `${course.title} · ${selectedVocabLessonIds.length} phần đã chọn`
+                        : `${course.title} · Toàn bộ khóa`,
+                    )
+                  }
+                >
+                  <Layers className="h-4 w-4" />
+                  {selectedDeckIds.length > 0
+                    ? `Học ${selectedVocabLessonIds.length} phần trên Flashcard`
+                    : 'Học toàn bộ trên Flashcard'}
+                </Button>
+              ) : firstOpenLesson ? (
                 <Link to={`/lessons/${firstOpenLesson.id}`}>
                   <Button size="lg">
                     <PlayCircle className="h-4 w-4" />
                     {course.progress.done > 0 ? 'Tiếp tục học' : 'Bắt đầu học'}
                   </Button>
                 </Link>
-              )}
+              ) : null}
               <Button size="lg" variant="outline" onClick={() => setPlanModalOpen(true)}>
                 <Calendar className="h-4 w-4" />
                 {planQuery.data ? 'Chỉnh kế hoạch' : 'Lập kế hoạch'}
@@ -317,6 +467,82 @@ export function CourseDetailPage() {
           </div>
         )}
       </Card>
+
+      {/* Exam Bank Bridge Banner */}
+      {isExamCourse && (
+        <Card className="border-[var(--brand-primary-tint)] bg-[var(--brand-primary-soft)]/50 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-primary)] text-white">
+              <ClipboardCheck className="h-4.5 w-4.5" />
+            </div>
+            <div className="text-xs space-y-0.5">
+              <p className="font-bold text-[var(--text-primary)]">
+                Kho Luyện đề chuyên biệt — mở thẳng phòng thi hoặc quản lý tài liệu đề
+              </p>
+              <p className="text-[var(--text-secondary)]">
+                Bạn có thể bấm <strong>Làm đề ngay</strong> trên từng dòng bên dưới, hoặc sang trang <strong>Luyện đề</strong> để luyện tập trung cả đề của khóa này lẫn đề từ các khóa kỹ năng khác.
+              </p>
+            </div>
+          </div>
+          <Link to="/practice">
+            <Button size="sm" variant="secondary">
+              Mở trang Luyện đề
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+        </Card>
+      )}
+
+      {/* Vocabulary / Flashcard Multi-Part Selector Bar */}
+      {isVocabCourse && allVocabLessonIds.length > 0 && (
+        <Card className="border-[var(--brand-primary-tint)] bg-[var(--brand-primary-soft)]/55 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Layers className="h-4 w-4 text-[var(--brand-primary)]" />
+              Chọn các phần từ vựng muốn ôn để chuyển thẳng sang Flashcard
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Quản lý chủ đề theo Chương & Bài tại đây — tick chọn 1 phần, nhiều phần hoặc cả chương để học Lật thẻ 3D, Trắc nghiệm & Gõ chữ.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const allSelected = selectedVocabLessonIds.length === allVocabLessonIds.length
+                const next: Record<string, boolean> = {}
+                if (!allSelected) {
+                  for (const id of allVocabLessonIds) next[id] = true
+                }
+                setSelectedLessonIds(next)
+              }}
+            >
+              {selectedVocabLessonIds.length === allVocabLessonIds.length
+                ? 'Bỏ chọn tất cả'
+                : `Chọn tất cả (${allVocabLessonIds.length})`}
+            </Button>
+
+            <Button
+              size="sm"
+              disabled={selectedDeckIds.length === 0}
+              onClick={() =>
+                launchFlashcards(
+                  selectedDeckIds,
+                  `${course.title} · ${selectedVocabLessonIds.length} phần đã chọn`,
+                )
+              }
+            >
+              <Layers className="h-3.5 w-3.5" />
+              {selectedDeckIds.length > 0
+                ? `Học ${selectedVocabLessonIds.length} phần (${selectedCardTotal} thẻ)`
+                : 'Chọn phần để học Flashcard'}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {/* View Switcher for Day-based Course */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -452,87 +678,259 @@ export function CourseDetailPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {chapters.map((chapter, chIdx) => (
-            <Card key={chapter.id} className="overflow-hidden">
-              <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-muted)]/50 px-6 py-4">
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-bold text-[var(--text-primary)]">
-                    {chapter.title}
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {chapter.lessons.length} bài học
-                  </p>
-                </div>
-                {canReorder && (
-                  <div className="flex items-center gap-1">
-                    <Badge tone="brand" className="mr-1">Quyền chủ khóa</Badge>
-                    {chapters.length > 1 && (
-                      <>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          disabled={chIdx === 0}
-                          onClick={() => moveChapterMutation.mutate({ chapterId: chapter.id, index: chIdx - 1 })}
-                          aria-label="Đưa chương lên trên"
-                        >
-                          <ArrowUp className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          disabled={chIdx === chapters.length - 1}
-                          onClick={() => moveChapterMutation.mutate({ chapterId: chapter.id, index: chIdx + 1 })}
-                          aria-label="Đưa chương xuống dưới"
-                        >
-                          <ArrowDown className="h-4 w-4" />
-                        </Button>
-                      </>
+          {chapters.map((chapter, chIdx) => {
+            const chapterVocabIds = chapter.lessons
+              .map((l) => l.id)
+              .filter((id) => (lessonMetaMap[id]?.deckIds.length ?? 0) > 0)
+            const chapterAllChecked =
+              chapterVocabIds.length > 0 && chapterVocabIds.every((id) => selectedLessonIds[id])
+            const chapterDeckIds = Array.from(
+              new Set(chapterVocabIds.flatMap((id) => lessonMetaMap[id]?.deckIds ?? [])),
+            )
+
+            return (
+              <Card key={chapter.id} className="overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-muted)]/50 px-6 py-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {isVocabCourse && chapterVocabIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleChapterSelect(chapter.lessons)}
+                        aria-label={`Chọn cả chương ${chapter.title}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:opacity-80 cursor-pointer shrink-0"
+                      >
+                        {chapterAllChecked ? (
+                          <CheckSquare className="h-4.5 w-4.5" />
+                        ) : (
+                          <Square className="h-4.5 w-4.5 text-[var(--text-muted)]" />
+                        )}
+                      </button>
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-bold text-[var(--text-primary)]">
+                        {chapter.title}
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {chapter.lessons.length} bài học
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {isVocabCourse && chapterDeckIds.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          launchFlashcards(chapterDeckIds, `${course.title} · ${chapter.title}`)
+                        }
+                      >
+                        <Layers className="h-3.5 w-3.5" />
+                        Học cả chương
+                      </Button>
+                    )}
+                    {canReorder && (
+                      <div className="flex items-center gap-1">
+                        <Badge tone="brand" className="mr-1">Quyền chủ khóa</Badge>
+                        {chapters.length > 1 && (
+                          <>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={chIdx === 0}
+                              onClick={() =>
+                                moveChapterMutation.mutate({ chapterId: chapter.id, index: chIdx - 1 })
+                              }
+                              aria-label="Đưa chương lên trên"
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={chIdx === chapters.length - 1}
+                              onClick={() =>
+                                moveChapterMutation.mutate({ chapterId: chapter.id, index: chIdx + 1 })
+                              }
+                              aria-label="Đưa chương xuống dưới"
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
+                </div>
 
-              <div className="divide-y divide-[var(--border-default)]">
-                {chapter.lessons.map((lesson) => {
-                  const done = lesson.progress.percent === 100
-                  return (
-                    <Link
-                      key={lesson.id}
-                      to={`/lessons/${lesson.id}`}
-                      className="group flex items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[var(--bg-muted)]/45"
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        {done ? (
-                          <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--status-success)]" />
-                        ) : (
-                          <Circle className="h-5 w-5 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--brand-primary)] transition-colors" />
-                        )}
-                        <div className="min-w-0">
-                          <p
-                            className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
-                            title={lesson.title}
-                          >
-                            {lesson.title}
-                          </p>
-                          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                            {lesson.progress.done}/{lesson.progress.total} hoạt động
-                            {' · '}
-                            {formatPercent(lesson.progress.percent)}
-                            {lesson.allowManual ? ' · Cho phép tự đánh dấu hoàn thành' : ''}
-                          </p>
+                <div className="divide-y divide-[var(--border-default)]">
+                  {chapter.lessons.map((lesson) => {
+                    const done = lesson.progress.percent === 100
+                    const meta = lessonMetaMap[lesson.id]
+                    const hasDecks = (meta?.deckIds.length ?? 0) > 0
+                    const hasExam = Boolean(meta?.examActivity)
+                    const isChecked = Boolean(selectedLessonIds[lesson.id])
+
+                    if (isVocabCourse && hasDecks) {
+                      return (
+                        <div
+                          key={lesson.id}
+                          className={cn(
+                            'flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors',
+                            isChecked
+                              ? 'bg-[var(--brand-primary-soft)]/55'
+                              : 'hover:bg-[var(--bg-muted)]/45',
+                          )}
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleLessonSelect(lesson.id)}
+                              aria-label={`Chọn ${lesson.title} để ôn gộp`}
+                              className="shrink-0 text-[var(--brand-primary)] cursor-pointer"
+                            >
+                              {isChecked ? (
+                                <CheckSquare className="h-5 w-5" />
+                              ) : (
+                                <Square className="h-5 w-5 text-[var(--text-muted)] hover:text-[var(--brand-primary)]" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => launchFlashcards(meta!.deckIds, lesson.title)}
+                              className="min-w-0 text-left group cursor-pointer"
+                            >
+                              <p
+                                className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
+                                title={lesson.title}
+                              >
+                                {lesson.title}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                                <strong className="font-mono-num text-[var(--brand-primary)]">
+                                  {meta!.deckCardCount} thẻ
+                                </strong>
+                                {' · '}
+                                {formatPercent(lesson.progress.percent)}
+                              </p>
+                            </button>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Link
+                              to={`/lessons/${lesson.id}`}
+                              className="rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+                            >
+                              Chi tiết bài
+                            </Link>
+                            <Button
+                              size="sm"
+                              onClick={() => launchFlashcards(meta!.deckIds, lesson.title)}
+                            >
+                              <Layers className="h-3.5 w-3.5" />
+                              Học Flashcard
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </div>
-                      </div>
+                      )
+                    }
 
-                      <Button size="sm" variant="secondary" tabIndex={-1}>
-                        Vào học
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Button>
-                    </Link>
-                  )
-                })}
-              </div>
-            </Card>
-          ))}
+                    if (hasExam && meta?.examActivity) {
+                      return (
+                        <div
+                          key={lesson.id}
+                          className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[var(--bg-muted)]/45"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                            {done ? (
+                              <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--status-success)]" />
+                            ) : (
+                              <ClipboardCheck className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Link
+                                  to={`/lessons/${lesson.id}`}
+                                  className="truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors"
+                                  title={lesson.title}
+                                >
+                                  {lesson.title}
+                                </Link>
+                                <Badge tone="brand">
+                                  {meta.examActivity.type === 'ACT14' ? 'Đề thi tương tác' : 'Quiz'}
+                                </Badge>
+                              </div>
+                              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                                {lesson.progress.done}/{lesson.progress.total} hoạt động
+                                {' · '}
+                                {formatPercent(lesson.progress.percent)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Link to={`/lessons/${lesson.id}`}>
+                              <Button size="sm" variant="outline">
+                                Tài liệu bài
+                              </Button>
+                            </Link>
+                            <Button
+                              size="sm"
+                              disabled={startExamMutation.isPending}
+                              onClick={() =>
+                                startExamMutation.mutate({
+                                  activityId: meta.examActivity!.id,
+                                  runId: meta.runId,
+                                })
+                              }
+                            >
+                              <PlayCircle className="h-3.5 w-3.5" />
+                              Làm đề ngay
+                            </Button>
+                          </div>
+                        </div>
+                      )
+                    }
+
+                    return (
+                      <Link
+                        key={lesson.id}
+                        to={`/lessons/${lesson.id}`}
+                        className="group flex items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-[var(--bg-muted)]/45"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          {done ? (
+                            <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--status-success)]" />
+                          ) : (
+                            <Circle className="h-5 w-5 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--brand-primary)] transition-colors" />
+                          )}
+                          <div className="min-w-0">
+                            <p
+                              className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
+                              title={lesson.title}
+                            >
+                              {lesson.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                              {lesson.progress.done}/{lesson.progress.total} hoạt động
+                              {' · '}
+                              {formatPercent(lesson.progress.percent)}
+                              {lesson.allowManual ? ' · Cho phép tự đánh dấu hoàn thành' : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <Button size="sm" variant="secondary" tabIndex={-1}>
+                          Vào học
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Button>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </Card>
+            )
+          })}
         </div>
       )}
 

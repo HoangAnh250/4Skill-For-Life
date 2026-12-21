@@ -28,7 +28,7 @@ import type {
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v5'
+const STORAGE_KEY = '4sfl_mock_state_v6'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
@@ -45,6 +45,12 @@ export const SW_WRITING_LESSON_ID = '00000000-0000-4000-8000-000000000420'
 export const SW_EXAM_LESSON_ID = '00000000-0000-4000-8000-000000000430'
 export const SW_EXAM_ACTIVITY_ID = '00000000-0000-4000-8000-000000000431'
 export const SW_EXAM_ATTEMPT_ID = '00000000-0000-4000-8000-000000000435'
+export const VOCAB_DAY02_LESSON_ID = '00000000-0000-4000-8000-000000000620'
+export const VOCAB_DAY02_DECK_ID = '00000000-0000-4000-8000-000000000621'
+export const VOCAB_DAY03_LESSON_ID = '00000000-0000-4000-8000-000000000630'
+export const VOCAB_DAY03_DECK_ID = '00000000-0000-4000-8000-000000000631'
+export const VOCAB_DAY04_LESSON_ID = '00000000-0000-4000-8000-000000000640'
+export const VOCAB_DAY04_DECK_ID = '00000000-0000-4000-8000-000000000641'
 
 export interface MockDbState {
   courses: Course[]
@@ -679,6 +685,200 @@ export function createInitialMockDb(): MockDbState {
   submittedSample.attempt.id = SAMPLE_SUBMITTED_ATTEMPT_ID
 
   const decks = deepClone(rawFixtures.listCards) as Record<string, Card[]>
+
+  // Enrich "Từ vựng Flashcard" (00000000-0000-4000-8000-000000000600) with multiple chapters & day decks
+  // so learners can organize vocabulary by topic in Course Detail and pick subsets to launch straight into Flashcard Study!
+  const vocabCourseId = '00000000-0000-4000-8000-000000000600'
+  if (outlines[vocabCourseId]) {
+    const ch1 = outlines[vocabCourseId].chapters[0]
+    if (ch1) {
+      ch1.title = 'Chủ đề 1 · Office & Workplace'
+      ch1.lessons.push({
+        id: VOCAB_DAY02_LESSON_ID,
+        title: 'Day 02 · Meetings & Deadlines',
+        status: 'published',
+        allowManual: true,
+        progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+      })
+    }
+    outlines[vocabCourseId].chapters.push({
+      id: '00000000-0000-4000-8000-000000000629',
+      title: 'Chủ đề 2 · Travel & Contracts',
+      lessons: [
+        {
+          id: VOCAB_DAY03_LESSON_ID,
+          title: 'Day 03 · Business Travel',
+          status: 'published',
+          allowManual: true,
+          progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+        },
+        {
+          id: VOCAB_DAY04_LESSON_ID,
+          title: 'Day 04 · Contracts & Negotiations',
+          status: 'published',
+          allowManual: true,
+          progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+        },
+      ],
+    })
+    const totalVocabLessons = outlines[vocabCourseId].chapters.reduce(
+      (sum, c) => sum + c.lessons.length,
+      0,
+    )
+    outlines[vocabCourseId].course.progress.total = totalVocabLessons
+    const listVocabCourse = courses.find((c) => c.id === vocabCourseId)
+    if (listVocabCourse) listVocabCourse.progress.total = totalVocabLessons
+  }
+
+  lessons[VOCAB_DAY02_LESSON_ID] = {
+    id: VOCAB_DAY02_LESSON_ID,
+    title: 'Day 02 · Meetings & Deadlines',
+    status: 'published',
+    allowManual: true,
+    progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+    courseId: vocabCourseId,
+    chapterId: '00000000-0000-4000-8000-000000000601',
+    runId: null,
+    activities: [
+      {
+        id: VOCAB_DAY02_DECK_ID,
+        type: 'ACT08',
+        title: 'Day 02 · Meetings & Deadlines',
+        required: true,
+        estimatedSeconds: 300,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
+
+  lessons[VOCAB_DAY03_LESSON_ID] = {
+    id: VOCAB_DAY03_LESSON_ID,
+    title: 'Day 03 · Business Travel',
+    status: 'published',
+    allowManual: true,
+    progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+    courseId: vocabCourseId,
+    chapterId: '00000000-0000-4000-8000-000000000629',
+    runId: null,
+    activities: [
+      {
+        id: VOCAB_DAY03_DECK_ID,
+        type: 'ACT08',
+        title: 'Day 03 · Business Travel',
+        required: true,
+        estimatedSeconds: 300,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
+
+  lessons[VOCAB_DAY04_LESSON_ID] = {
+    id: VOCAB_DAY04_LESSON_ID,
+    title: 'Day 04 · Contracts & Negotiations',
+    status: 'published',
+    allowManual: true,
+    progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+    courseId: vocabCourseId,
+    chapterId: '00000000-0000-4000-8000-000000000629',
+    runId: null,
+    activities: [
+      {
+        id: VOCAB_DAY04_DECK_ID,
+        type: 'ACT08',
+        title: 'Day 04 · Contracts & Negotiations',
+        required: true,
+        estimatedSeconds: 300,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
+
+  decks[VOCAB_DAY02_DECK_ID] = [
+    {
+      id: '00000000-0000-4000-8000-000000006201',
+      front: 'reschedule',
+      back: 'đổi lịch, sắp xếp lại thời gian',
+      example: 'We had to reschedule the quarterly review to Tuesday.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006202',
+      front: 'mandatory',
+      back: 'bắt buộc',
+      example: 'Attendance at the safety briefing is mandatory for all staff.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006203',
+      front: 'postpone',
+      back: 'trì hoãn, dời lại',
+      example: 'The launch event was postponed due to severe weather.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006204',
+      front: 'minutes',
+      back: 'biên bản cuộc họp',
+      example: 'Please distribute the meeting minutes before 5 P.M.',
+    },
+  ]
+
+  decks[VOCAB_DAY03_DECK_ID] = [
+    {
+      id: '00000000-0000-4000-8000-000000006301',
+      front: 'itinerary',
+      back: 'lịch trình chuyến đi',
+      example: 'The travel agency sent the updated flight itinerary by email.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006302',
+      front: 'reimburse',
+      back: 'hoàn trả chi phí',
+      example: 'The company will reimburse all reasonable travel expenses.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006303',
+      front: 'accommodations',
+      back: 'chỗ ở, khách sạn',
+      example: 'Hotel accommodations near the convention center fill up quickly.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006304',
+      front: 'departure',
+      back: 'giờ khởi hành',
+      example: 'Passengers should arrive two hours prior to departure.',
+    },
+  ]
+
+  decks[VOCAB_DAY04_DECK_ID] = [
+    {
+      id: '00000000-0000-4000-8000-000000006401',
+      front: 'clause',
+      back: 'điều khoản (trong hợp đồng)',
+      example: 'Please review the confidentiality clause carefully before signing.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006402',
+      front: 'mutual',
+      back: 'lẫn nhau, song phương',
+      example: 'Both parties reached a mutual agreement on the delivery schedule.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006403',
+      front: 'amendment',
+      back: 'bản sửa đổi, phụ lục điều chỉnh',
+      example: 'Any amendment to the contract must be approved in writing.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006404',
+      front: 'terminate',
+      back: 'chấm dứt (hợp đồng/dịch vụ)',
+      example: 'Either side may terminate the lease with thirty days notice.',
+    },
+  ]
 
   const now = Date.now()
   const dayMs = 86_400_000

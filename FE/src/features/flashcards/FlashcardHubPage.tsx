@@ -1,14 +1,18 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRight,
   BookMarked,
+  BookOpen,
   CalendarClock,
   Check,
+  CheckSquare,
   Edit3,
   Layers,
   Plus,
+  Search,
+  Square,
   Trash2,
   Volume2,
   X,
@@ -17,10 +21,12 @@ import { learningService } from '@/api/service'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
+import { cn } from '@/lib/cn'
 
 interface DeckActivityItem {
   courseId: string
   courseTitle: string
+  chapterTitle: string
   lessonId: string
   activityId: string
   title: string
@@ -42,6 +48,7 @@ async function discoverDecks(): Promise<DeckActivityItem[]> {
               found.push({
                 courseId: course.id,
                 courseTitle: course.title,
+                chapterTitle: ch.title,
                 lessonId: lesson.id,
                 activityId: act.id,
                 title: act.title,
@@ -68,6 +75,7 @@ function speakEnglish(text: string) {
 }
 
 export function FlashcardHubPage() {
+  const navigate = useNavigate()
   const [front, setFront] = useState('')
   const [back, setBack] = useState('')
   const [example, setExample] = useState('')
@@ -76,6 +84,9 @@ export function FlashcardHubPage() {
   const [editFront, setEditFront] = useState('')
   const [editBack, setEditBack] = useState('')
   const [editExample, setEditExample] = useState('')
+  const [deckSearch, setDeckSearch] = useState('')
+  const [selectedDecks, setSelectedDecks] = useState<Record<string, boolean>>({})
+
   const queryClient = useQueryClient()
   const pushToast = useUiStore((s) => s.pushToast)
 
@@ -149,6 +160,50 @@ export function FlashcardHubPage() {
     },
   })
 
+  const decks = decksQuery.data ?? []
+  const personal = personalQuery.data ?? []
+  const cardReviews = (reviewsQuery.data ?? []).filter((r) => r.kind === 'card')
+
+  const filteredDecks = useMemo(() => {
+    const q = deckSearch.trim().toLowerCase()
+    if (!q) return decks
+    return decks.filter((d) =>
+      `${d.title} ${d.chapterTitle} ${d.courseTitle}`.toLowerCase().includes(q),
+    )
+  }, [decks, deckSearch])
+
+  const groupedByCourse = useMemo(() => {
+    const map = new Map<
+      string,
+      { courseId: string; courseTitle: string; items: DeckActivityItem[] }
+    >()
+    for (const d of filteredDecks) {
+      const existing = map.get(d.courseId)
+      if (!existing) {
+        map.set(d.courseId, { courseId: d.courseId, courseTitle: d.courseTitle, items: [d] })
+      } else {
+        existing.items.push(d)
+      }
+    }
+    return Array.from(map.values())
+  }, [filteredDecks])
+
+  const selectedDeckItems = decks.filter((d) => selectedDecks[d.activityId])
+  const selectedTotalCards = selectedDeckItems.reduce((sum, d) => sum + d.cardCount, 0)
+
+  const handleStudySelected = () => {
+    if (selectedDeckItems.length === 0) return
+    if (selectedDeckItems.length === 1) {
+      navigate(`/flashcards/${selectedDeckItems[0].activityId}`)
+      return
+    }
+    const params = new URLSearchParams({
+      decks: selectedDeckItems.map((d) => d.activityId).join(','),
+      title: `Ôn gộp ${selectedDeckItems.length} học phần (${selectedTotalCards} thẻ)`,
+    })
+    navigate(`/flashcards/multi?${params.toString()}`)
+  }
+
   if (decksQuery.isLoading || personalQuery.isLoading || reviewsQuery.isLoading) {
     return <PageSkeleton cards={3} />
   }
@@ -166,10 +221,6 @@ export function FlashcardHubPage() {
     )
   }
 
-  const decks = decksQuery.data ?? []
-  const personal = personalQuery.data ?? []
-  const cardReviews = (reviewsQuery.data ?? []).filter((r) => r.kind === 'card')
-
   return (
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -178,7 +229,7 @@ export function FlashcardHubPage() {
             Flashcard & Ôn từ vựng cách quãng
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Lật thẻ bằng phím Space, tự đánh giá 4 mức độ nhớ và quản lý sổ từ vựng cá nhân.
+            Học Lật thẻ 3D, Trắc nghiệm & Gõ chữ — chọn nhanh bộ thẻ hoặc mở <strong>Khóa học Flashcard</strong> để quản lý theo Chương / Chủ đề và chọn gộp nhiều phần.
           </p>
         </div>
         {personal.length > 0 && (
@@ -191,57 +242,129 @@ export function FlashcardHubPage() {
         )}
       </div>
 
-      {/* Course Decks */}
-      <section className="space-y-3.5">
-        <div className="flex items-center gap-2">
-          <Layers className="h-5 w-5 text-[var(--brand-primary)]" />
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">
-            Bộ thẻ từ vựng ({decks.length})
-          </h2>
+      {/* Course Decks — Grouped by Course & Chapter with Multi-Select */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Layers className="h-5 w-5 text-[var(--brand-primary)]" />
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">
+              Bộ thẻ từ vựng theo khóa học ({filteredDecks.length})
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="search"
+                value={deckSearch}
+                onChange={(e) => setDeckSearch(e.target.value)}
+                placeholder="Tìm chủ đề, Day..."
+                className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+              />
+            </div>
+
+            {selectedDeckItems.length > 0 && (
+              <Button size="sm" onClick={handleStudySelected}>
+                <Layers className="h-3.5 w-3.5" />
+                Ôn gộp {selectedDeckItems.length} bộ ({selectedTotalCards} thẻ)
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
 
-        {decks.length === 0 ? (
+        {groupedByCourse.length === 0 ? (
           <EmptyState
-            title="Chưa có bộ thẻ nào"
-            description="Bộ thẻ từ vựng trong các khóa học của bạn sẽ hiển thị tại đây."
+            title="Chưa tìm thấy bộ thẻ phù hợp"
+            description="Bộ thẻ từ vựng trong các khóa học của bạn sẽ hiển thị theo từng khóa tại đây."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {decks.map((deck) => (
-              <Card
-                key={deck.activityId}
-                interactive
-                className="overflow-hidden flex flex-col justify-between"
-              >
-                <div
-                  className="p-5 text-white"
-                  style={{
-                    background: 'linear-gradient(135deg, #98a9fc 0%, #c084f5 50%, #f08cb8 100%)',
-                  }}
-                >
-                  <span className="inline-block rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-medium">
-                    {deck.courseTitle}
-                  </span>
-                  <h3 className="mt-3 text-lg font-bold">{deck.title}</h3>
-                  <p className="mt-1 font-mono-num text-xs text-white/90">
-                    {deck.cardCount} thẻ từ vựng
-                  </p>
-                </div>
-                <div className="p-4 flex items-center justify-between gap-2">
+          <div className="space-y-5">
+            {groupedByCourse.map((group) => (
+              <div key={group.courseId} className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Badge tone="brand">{group.courseTitle}</Badge>
+                    <span className="text-xs text-[var(--text-muted)]">
+                      {group.items.length} học phần
+                    </span>
+                  </div>
                   <Link
-                    to={`/lessons/${deck.lessonId}`}
-                    className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
+                    to={`/courses/${group.courseId}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
                   >
-                    Xem bài học
-                  </Link>
-                  <Link to={`/flashcards/${deck.activityId}`}>
-                    <Button size="sm">
-                      Bắt đầu ôn
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Quản lý & chọn phần trong Khóa học →
                   </Link>
                 </div>
-              </Card>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {group.items.map((deck) => {
+                    const checked = Boolean(selectedDecks[deck.activityId])
+                    return (
+                      <Card
+                        key={deck.activityId}
+                        interactive
+                        className={cn(
+                          'overflow-hidden flex flex-col justify-between',
+                          checked && 'ring-2 ring-[var(--brand-primary)] border-transparent',
+                        )}
+                      >
+                        <div
+                          className="p-5 text-white relative"
+                          style={{
+                            background:
+                              'linear-gradient(135deg, #6355e8 0%, #8f7bf6 52%, #56ccf2 100%)',
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="inline-block rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-medium">
+                              {deck.chapterTitle}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedDecks((prev) => ({
+                                  ...prev,
+                                  [deck.activityId]: !prev[deck.activityId],
+                                }))
+                              }
+                              aria-label={`Chọn bộ thẻ ${deck.title} để ôn gộp`}
+                              title="Tick để ôn gộp nhiều bộ thẻ"
+                              className="rounded-lg bg-black/20 p-1 text-white hover:bg-black/35 cursor-pointer"
+                            >
+                              {checked ? (
+                                <CheckSquare className="h-4 w-4" />
+                              ) : (
+                                <Square className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                          <h3 className="mt-3 text-base font-bold leading-snug">{deck.title}</h3>
+                          <p className="mt-1 font-mono-num text-xs text-white/90">
+                            {deck.cardCount} thẻ từ vựng
+                          </p>
+                        </div>
+                        <div className="p-4 flex items-center justify-between gap-2">
+                          <Link
+                            to={`/courses/${deck.courseId}`}
+                            className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
+                          >
+                            Mở trong khóa
+                          </Link>
+                          <Link to={`/flashcards/${deck.activityId}`}>
+                            <Button size="sm">
+                              Bắt đầu ôn
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Button>
+                          </Link>
+                        </div>
+                      </Card>
+                    )
+                  })}
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -350,53 +473,53 @@ export function FlashcardHubPage() {
                     )
                   }
                   return (
-                  <div key={card.id} className="flex items-start justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-[var(--text-primary)]">{card.front}</span>
-                        <span className="text-[var(--text-muted)]">—</span>
-                        <span className="text-sm text-[var(--brand-primary)] font-medium">
-                          {card.back}
-                        </span>
+                    <div key={card.id} className="flex items-start justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[var(--text-primary)]">{card.front}</span>
+                          <span className="text-[var(--text-muted)]">—</span>
+                          <span className="text-sm text-[var(--brand-primary)] font-medium">
+                            {card.back}
+                          </span>
+                        </div>
+                        {card.example && (
+                          <p className="mt-0.5 text-xs italic text-[var(--text-secondary)]">
+                            “{card.example}”
+                          </p>
+                        )}
                       </div>
-                      {card.example && (
-                        <p className="mt-0.5 text-xs italic text-[var(--text-secondary)]">
-                          “{card.example}”
-                        </p>
-                      )}
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => speakEnglish(card.front)}
+                          aria-label={`Nghe phát âm ${card.front}`}
+                          className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] cursor-pointer"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCardId(card.id)
+                            setEditFront(card.front)
+                            setEditBack(card.back)
+                            setEditExample(card.example ?? '')
+                          }}
+                          aria-label={`Sửa từ ${card.front}`}
+                          className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteCardMutation.mutate(card.id)}
+                          aria-label={`Xóa từ ${card.front}`}
+                          className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)] cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => speakEnglish(card.front)}
-                        aria-label={`Nghe phát âm ${card.front}`}
-                        className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] cursor-pointer"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingCardId(card.id)
-                          setEditFront(card.front)
-                          setEditBack(card.back)
-                          setEditExample(card.example ?? '')
-                        }}
-                        aria-label={`Sửa từ ${card.front}`}
-                        className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteCardMutation.mutate(card.id)}
-                        aria-label={`Xóa từ ${card.front}`}
-                        className="rounded-full p-1.5 text-[var(--text-muted)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)] cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
                   )
                 })}
               </div>
@@ -462,4 +585,3 @@ export function FlashcardHubPage() {
     </div>
   )
 }
-

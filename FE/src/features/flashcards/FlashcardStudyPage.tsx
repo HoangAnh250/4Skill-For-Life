@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -85,7 +85,21 @@ function speakEnglish(text: string) {
 
 export function FlashcardStudyPage() {
   const { activityId = '' } = useParams()
+  const [searchParams] = useSearchParams()
   const isPersonal = activityId === 'personal'
+  const isMulti = activityId === 'multi'
+  const decksParam = searchParams.get('decks') ?? ''
+  const fromCourseId = searchParams.get('fromCourse')
+  const customTitle = searchParams.get('title')
+  const multiDeckIds = useMemo(
+    () =>
+      decksParam
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [decksParam],
+  )
+
   const queryClient = useQueryClient()
   const pushToast = useUiStore((s) => s.pushToast)
 
@@ -104,9 +118,22 @@ export function FlashcardStudyPage() {
   const [lastScheduledText, setLastScheduledText] = useState<string | null>(null)
 
   const cardsQuery = useQuery({
-    queryKey: ['flashcards', activityId],
-    queryFn: () =>
-      isPersonal ? learningService.personalCards() : learningService.listCards(activityId),
+    queryKey: ['flashcards', activityId, decksParam],
+    queryFn: async () => {
+      if (isPersonal) return learningService.personalCards()
+      if (isMulti) {
+        if (multiDeckIds.length === 0) return []
+        const lists = await Promise.all(multiDeckIds.map((id) => learningService.listCards(id)))
+        const dedup = new Map<string, FlashCard>()
+        for (const list of lists) {
+          for (const card of list) {
+            if (!dedup.has(card.id)) dedup.set(card.id, card)
+          }
+        }
+        return Array.from(dedup.values())
+      }
+      return learningService.listCards(activityId)
+    },
     enabled: Boolean(activityId),
   })
 
@@ -254,15 +281,30 @@ export function FlashcardStudyPage() {
     <div className={cn('mx-auto space-y-6', focusMode ? 'max-w-4xl' : 'max-w-3xl')}>
       {/* Quizlet-style Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/flashcards"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Quay về Flashcard
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to={fromCourseId ? `/courses/${fromCourseId}` : '/flashcards'}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {fromCourseId ? 'Quay về khóa học Flashcard' : 'Quay về Flashcard'}
+          </Link>
+          {fromCourseId && (
+            <Link
+              to="/flashcards"
+              className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--brand-primary)]"
+            >
+              · Trang Flashcard
+            </Link>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {(isMulti || customTitle) && (
+            <Badge tone="brand">
+              {customTitle || `Ôn gộp ${multiDeckIds.length} phần`}
+            </Badge>
+          )}
           <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
             {studyCards.length === 0 ? '0 / 0' : `${Math.min(index + 1, studyCards.length)} / ${studyCards.length}`}
           </span>
