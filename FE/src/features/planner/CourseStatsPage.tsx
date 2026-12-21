@@ -240,16 +240,10 @@ export function CourseStatsPage() {
             </span>
           </div>
           <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[190px]">
-            <defs>
-              <linearGradient id="statsStroke4sfl" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#e588a8" />
-                <stop offset="100%" stopColor="#b83864" />
-              </linearGradient>
-            </defs>
-            <path d={path} fill="none" stroke="url(#statsStroke4sfl)" strokeWidth={3} strokeLinecap="round" />
+            <path d={path} fill="none" stroke="#1b735c" strokeWidth={2.8} strokeLinecap="round" />
             {pts.map((p) => (
               <g key={p.day}>
-                <circle cx={p.x} cy={p.y} r={4.5} fill="#c43c6a" stroke="#ffffff" strokeWidth={2} />
+                <circle cx={p.x} cy={p.y} r={4.5} fill="#c2365d" stroke="#ffffff" strokeWidth={2} />
                 <text x={p.x} y={p.y - 10} textAnchor="middle" fill="var(--text-secondary)" className="font-mono-num text-[10px] font-semibold">
                   {p.mins}p
                 </text>

@@ -11,66 +11,79 @@ import {
 import type { Course } from '@/api/types'
 
 export interface CourseVisualTheme {
-  gradient: string
-  iconBg: string
-  Icon: LucideIcon
+  /** Solid flat editorial surface class (supports both Light & Dark cleanly — zero AI gradients!) */
+  surfaceClass: string
+  /** Solid accent color for icon container & course badge */
   accentHex: string
+  /** Soft pill background & text classes matching this course's skill color */
+  badgeClass: string
+  /** Kept for backwards compatibility with small icon badges */
+  gradient: string
+  Icon: LucideIcon
 }
 
 /**
- * Minimalist Sakura & Dusty Rose monochrome-tonal palette — calm, airy,
- * and eye-friendly for extended study sessions (no loud rainbow gradients).
+ * Editorial Paper + Rose & Sage multi-color skill coding:
+ * Each learning category gets a calm, natural, distinct stationery hue
+ * (Rose, Sage Forest, Deep Teal, Academic Slate, Honey Amber) with ZERO glossy gradients.
  */
 export function getCourseVisualTheme(template?: Course['template']): CourseVisualTheme {
   switch (template) {
     case 'dayBased':
       return {
-        gradient: 'linear-gradient(135deg, #f3bfd1 0%, #d87a9b 100%)',
-        iconBg: 'linear-gradient(135deg, #e79ab5 0%, #c8527b 100%)',
+        surfaceClass: 'bg-[#fceef2] dark:bg-[#2d1d23]',
+        accentHex: '#c2365d',
+        badgeClass: 'bg-[#f8dce4] text-[#9d2447] dark:bg-[#472632] dark:text-[#f6a6bc]',
+        gradient: '#c2365d',
         Icon: CalendarRange,
-        accentHex: '#c43c6a',
       }
     case 'skillBased':
       return {
-        gradient: 'linear-gradient(135deg, #e9b4c9 0%, #b96285 100%)',
-        iconBg: 'linear-gradient(135deg, #db94b0 0%, #a4496f 100%)',
+        surfaceClass: 'bg-[#eaf4f0] dark:bg-[#192823]',
+        accentHex: '#1b735c',
+        badgeClass: 'bg-[#d7ebe3] text-[#145846] dark:bg-[#1e3d33] dark:text-[#7ad6bc]',
+        gradient: '#1b735c',
         Icon: Headphones,
-        accentHex: '#a4496f',
       }
     case 'practice':
       return {
-        gradient: 'linear-gradient(135deg, #f6c9d2 0%, #d48397 100%)',
-        iconBg: 'linear-gradient(135deg, #eca7b6 0%, #c2627b 100%)',
+        surfaceClass: 'bg-[#eaf3f6] dark:bg-[#18262b]',
+        accentHex: '#1f687a',
+        badgeClass: 'bg-[#d5e8ee] text-[#17505e] dark:bg-[#1e3840] dark:text-[#84cedf]',
+        gradient: '#1f687a',
         Icon: Target,
-        accentHex: '#c2627b',
       }
     case 'examPreparation':
       return {
-        gradient: 'linear-gradient(135deg, #dfb4c8 0%, #9e5476 100%)',
-        iconBg: 'linear-gradient(135deg, #cd92ae 0%, #8a3f62 100%)',
+        surfaceClass: 'bg-[#edf2fa] dark:bg-[#1b2230]',
+        accentHex: '#35548f',
+        badgeClass: 'bg-[#dce5f5] text-[#284172] dark:bg-[#24324c] dark:text-[#9cbcf6]',
+        gradient: '#35548f',
         Icon: ClipboardList,
-        accentHex: '#8a3f62',
       }
     case 'vocabulary':
       return {
-        gradient: 'linear-gradient(135deg, #f0bfd5 0%, #c9688f 100%)',
-        iconBg: 'linear-gradient(135deg, #e49cbd 0%, #b54d77 100%)',
+        surfaceClass: 'bg-[#fdf4e6] dark:bg-[#2b2318]',
+        accentHex: '#b4690e',
+        badgeClass: 'bg-[#f8e5c6] text-[#8a4d08] dark:bg-[#44331d] dark:text-[#f5c77c]',
+        gradient: '#b4690e',
         Icon: Layers,
-        accentHex: '#b54d77',
       }
     case 'custom':
       return {
-        gradient: 'linear-gradient(135deg, #f4c6cf 0%, #cf7b91 100%)',
-        iconBg: 'linear-gradient(135deg, #e7a3b2 0%, #bc5e78 100%)',
+        surfaceClass: 'bg-[#f2f0eb] dark:bg-[#252420]',
+        accentHex: '#57534a',
+        badgeClass: 'bg-[#e4e1d9] text-[#3d3a34] dark:bg-[#37352f] dark:text-[#d5d2c8]',
+        gradient: '#57534a',
         Icon: Sparkles,
-        accentHex: '#bc5e78',
       }
     default:
       return {
-        gradient: 'linear-gradient(135deg, #f1bdd0 0%, #cc6c8e 100%)',
-        iconBg: 'linear-gradient(135deg, #e39bb5 0%, #b84b73 100%)',
+        surfaceClass: 'bg-[#f2f0eb] dark:bg-[#252420]',
+        accentHex: '#c2365d',
+        badgeClass: 'bg-[#fceef2] text-[#9d2447] dark:bg-[#472632] dark:text-[#f6a6bc]',
+        gradient: '#c2365d',
         Icon: BookOpen,
-        accentHex: '#c43c6a',
       }
   }
 }

@@ -243,32 +243,17 @@ export function DashboardPage() {
           {showW05 && (
             <section aria-label="Tiếp tục học">
               {w05Tile && w05Tile.items.length > 0 ? (
-                <Card
-                  className="relative overflow-hidden border-0 rounded-[28px] p-6 text-white shadow-[0_18px_42px_-16px_rgba(164,54,94,0.34)]"
-                  style={{
-                    background:
-                      'linear-gradient(125deg, #522337 0%, #8c3557 56%, #c6547c 100%)',
-                  }}
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#f7b2c8]/25 blur-2xl"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#e889aa]/22 blur-2xl"
-                  />
-
+                <Card className="relative overflow-hidden rounded-[22px] border border-[#2a3b37] bg-[#1e2c29] p-6 text-white shadow-sm">
                   <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/16 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                        <PlayCircle className="h-3.5 w-3.5 text-[#ffd1e1]" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#f9d7e1]">
+                        <PlayCircle className="h-3.5 w-3.5 text-[#f08aa8]" />
                         Tiếp tục học
                       </span>
                       <h2 className="text-xl font-bold leading-snug text-white break-words">
                         {w05Tile.items[0].title}
                       </h2>
-                      <p className="text-sm text-white/80">
+                      <p className="text-sm text-white/78">
                         {w05Tile.items[0].detail ?? '48 ngày lấy gốc · Nhấn để quay lại đúng bài học gần nhất'}
                       </p>
                     </div>
@@ -278,19 +263,19 @@ export function DashboardPage() {
                         <Link to={resolveTargetHref(w05Tile.items[0])!}>
                           <button
                             type="button"
-                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5.5 text-sm font-semibold text-[#471f31] shadow-md hover:bg-white/95 hover:-translate-y-0.5 transition-all cursor-pointer"
+                            className="inline-flex h-10.5 items-center gap-2 rounded-full bg-[#c2365d] px-5 text-sm font-semibold text-white shadow-xs hover:bg-[#a72a4d] transition-colors cursor-pointer"
                           >
                             Vào học tiếp
-                            <ArrowRight className="h-4 w-4 text-[#c43c6a]" />
+                            <ArrowRight className="h-4 w-4 text-white" />
                           </button>
                         </Link>
                       )}
                       <Link to="/lessons/00000000-0000-4000-8000-000000000202">
                         <button
                           type="button"
-                          className="inline-flex h-11 items-center gap-2 rounded-full border border-white/30 bg-white/12 px-4 text-sm font-medium text-white backdrop-blur-sm hover:bg-white/20 transition-all cursor-pointer"
+                          className="inline-flex h-10.5 items-center gap-2 rounded-full border border-white/20 bg-white/8 px-4 text-sm font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
                         >
-                          <Headphones className="h-4 w-4" />
+                          <Headphones className="h-4 w-4 text-[#7ad6bc]" />
                           TOEIC Part 1
                         </button>
                       </Link>
@@ -336,24 +321,17 @@ export function DashboardPage() {
                   const visual = getCourseVisualTheme(course.template)
                   const Icon = visual.Icon
                   return (
-                    <div
+                    <Card
                       key={course.id}
-                      className="group relative flex h-[178px] flex-col justify-between overflow-hidden rounded-[24px] p-5 text-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)]"
-                      style={{ background: visual.gradient }}
+                      interactive
+                      className="group flex flex-col justify-between overflow-hidden"
                     >
-                      {/* Soft decorative orb + bottom dark scrim for crisp WCAG AA white-text contrast */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -bottom-10 -right-8 h-32 w-32 rounded-full bg-white/18 blur-xl transition-transform duration-300 group-hover:scale-110"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#19152e]/85 via-[#19152e]/42 to-transparent"
-                      />
-
-                      <div className="relative flex items-start justify-between gap-2">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#19152e]/25 backdrop-blur-md shadow-xs transition-transform duration-200 group-hover:scale-105">
-                          <Icon className="h-6 w-6 text-white" strokeWidth={2} />
+                      <div className={cn('flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)]', visual.surfaceClass)}>
+                        <div
+                          className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs transition-transform duration-200 group-hover:scale-105"
+                          style={{ backgroundColor: visual.accentHex }}
+                        >
+                          <Icon className="h-5 w-5" strokeWidth={2} />
                         </div>
 
                         <button
@@ -363,26 +341,38 @@ export function DashboardPage() {
                             favoriteMutation.mutate(course)
                           }}
                           aria-label={course.favorite ? 'Bỏ yêu thích khóa học' : 'Yêu thích khóa học'}
-                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#19152e]/28 text-white backdrop-blur-md hover:bg-[#19152e]/45 transition-colors cursor-pointer"
+                          className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--bg-surface)]/85 text-[var(--text-secondary)] border border-[var(--border-default)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
                         >
                           <Heart
-                            className={cn('h-4 w-4', course.favorite && 'fill-white text-white')}
+                            className={cn(
+                              'h-4 w-4',
+                              course.favorite && 'fill-[var(--brand-primary)] text-[var(--brand-primary)]',
+                            )}
                           />
                         </button>
                       </div>
 
-                      <Link to={`/courses/${course.id}`} className="relative block space-y-1">
-                        <span className="inline-block rounded-full bg-[#19152e]/55 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
-                          {course.category} · {formatPercent(course.progress.percent)}
-                        </span>
-                        <h3
-                          className="line-clamp-2 text-[16px] font-bold leading-snug text-white drop-shadow-sm"
-                          title={course.title}
-                        >
-                          {course.title}
-                        </h3>
+                      <Link to={`/courses/${course.id}`} className="flex flex-1 flex-col justify-between p-5 space-y-3">
+                        <div className="space-y-2">
+                          <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold', visual.badgeClass)}>
+                            {course.category} · {formatPercent(course.progress.percent)}
+                          </span>
+                          <h3
+                            className="line-clamp-2 text-[16px] font-bold leading-snug text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
+                            title={course.title}
+                          >
+                            {course.title}
+                          </h3>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1">
+                          <span>{course.progress.done}/{course.progress.total} bài</span>
+                          <span className="font-semibold text-[var(--brand-primary)] inline-flex items-center gap-1">
+                            Mở khóa <ArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
                       </Link>
-                    </div>
+                    </Card>
                   )
                 })}
               </div>
@@ -403,11 +393,11 @@ export function DashboardPage() {
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#c43c6a]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#c2365d]" />
                     Thực học
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#dfa0b6]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#1b735c]" />
                     Mục tiêu ({profile?.dailyMinutes ?? 60}p)
                   </span>
                 </div>
@@ -440,14 +430,9 @@ export function DashboardPage() {
         <aside className="space-y-6">
           {/* Floating Profile & Stats Card */}
           <Card className="relative mt-9 px-6 pb-6 pt-14 text-center overflow-visible">
-            {/* Overlapping Avatar */}
+            {/* Overlapping Avatar — clean solid Rose */}
             <div className="absolute -top-9 left-1/2 -translate-x-1/2">
-              <div
-                className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] text-2xl font-bold text-white shadow-lg"
-                style={{
-                  background: 'linear-gradient(135deg, #e78aab 0%, #c43c6a 100%)',
-                }}
-              >
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] bg-[#c2365d] text-2xl font-bold text-white shadow-sm">
                 {(profile?.fullName ?? 'M').slice(0, 1).toUpperCase()}
               </div>
             </div>
@@ -513,9 +498,18 @@ export function DashboardPage() {
                 ]).map((item, idx) => {
                   const href = resolveTargetHref(item) ?? '/courses'
                   const palettes = [
-                    { bg: 'linear-gradient(135deg, #ea9bb6 0%, #c43c6a 100%)', Icon: Headphones },
-                    { bg: 'linear-gradient(135deg, #dfa2be 0%, #9b4870 100%)', Icon: Layers },
-                    { bg: 'linear-gradient(135deg, #f0aeb8 0%, #c75a78 100%)', Icon: ClipboardCheck },
+                    {
+                      cls: 'bg-[#e9f5f1] text-[#1b735c] dark:bg-[#192f28] dark:text-[#7ad6bc]',
+                      Icon: Headphones,
+                    },
+                    {
+                      cls: 'bg-[#fdf4e6] text-[#b4690e] dark:bg-[#332717] dark:text-[#f5c77c]',
+                      Icon: Layers,
+                    },
+                    {
+                      cls: 'bg-[#edf2fa] text-[#35548f] dark:bg-[#1e2940] dark:text-[#9cbcf6]',
+                      Icon: ClipboardCheck,
+                    },
                   ]
                   const pal = palettes[idx % palettes.length]
                   const Icon = pal.Icon
@@ -524,11 +518,13 @@ export function DashboardPage() {
                     <Link key={`${item.title}-${idx}`} to={href} className="block group">
                       <Card
                         interactive
-                        className="flex items-center gap-3.5 p-3.5 hover:translate-x-1"
+                        className="flex items-center gap-3.5 p-3.5 hover:translate-x-0.5"
                       >
                         <div
-                          className="flex h-13 w-13 shrink-0 items-center justify-center rounded-[16px] text-white shadow-sm transition-transform duration-200 group-hover:scale-105"
-                          style={{ background: pal.bg }}
+                          className={cn(
+                            'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105',
+                            pal.cls,
+                          )}
                         >
                           <Icon className="h-5 w-5" />
                         </div>
@@ -694,14 +690,9 @@ function WeeklySplineChartCard({
           aria-label="Biểu đồ thời lượng học 7 ngày gần nhất"
         >
           <defs>
-            <linearGradient id="actualStroke4sfl" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#e588a8" />
-              <stop offset="55%" stopColor="#d14b78" />
-              <stop offset="100%" stopColor="#b0305d" />
-            </linearGradient>
             <linearGradient id="actualFill4sfl" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#d14b78" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#d14b78" stopOpacity="0" />
+              <stop offset="0%" stopColor="#c2365d" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#c2365d" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -742,22 +733,22 @@ function WeeklySplineChartCard({
             />
           )}
 
-          {/* Target smooth reference line (Soft Dusty Sakura) */}
+          {/* Target smooth reference line (Sage Forest) */}
           <path
             d={targetPath}
             fill="none"
-            stroke="#dca0b6"
-            strokeWidth={2.2}
+            stroke="#1b735c"
+            strokeWidth={2}
             strokeDasharray="6 6"
-            opacity="0.85"
+            opacity="0.7"
           />
 
-          {/* Primary smooth spline */}
+          {/* Primary smooth spline (Crisp Rose) */}
           <path
             d={actualPath}
             fill="none"
-            stroke="url(#actualStroke4sfl)"
-            strokeWidth={3.2}
+            stroke="#c2365d"
+            strokeWidth={3}
             strokeLinecap="round"
           />
 
@@ -780,12 +771,12 @@ function WeeklySplineChartCard({
                 />
                 {isActive && (
                   <>
-                    <circle cx={pt.x} cy={pt.y} r={8} fill="#d14b78" opacity="0.22" />
+                    <circle cx={pt.x} cy={pt.y} r={8} fill="#c2365d" opacity="0.18" />
                     <circle
                       cx={pt.x}
                       cy={pt.y}
                       r={5}
-                      fill="#381d2a"
+                      fill="#1e1d1b"
                       stroke="#ffffff"
                       strokeWidth={2.5}
                     />
@@ -810,8 +801,8 @@ function WeeklySplineChartCard({
               <rect
                 width={84}
                 height={36}
-                rx={12}
-                fill="#381d2a"
+                rx={10}
+                fill="#1e1d1b"
               />
               <text
                 x={42}

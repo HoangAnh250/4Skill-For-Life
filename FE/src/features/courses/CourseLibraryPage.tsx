@@ -286,37 +286,39 @@ function CourseCard({
 
   return (
     <Card interactive className="group flex flex-col justify-between overflow-hidden">
-      {/* Figma-inspired Luminous Gradient Thumbnail Header */}
+      {/* Flat Editorial Tinted Header (multi-color skill coding, zero AI gradients) */}
       <div>
         <div
-          className="relative flex h-32 flex-col justify-between overflow-hidden p-4 text-white"
-          style={{ background: visual.gradient }}
+          className={cn(
+            'relative flex h-28 flex-col justify-between border-b border-[var(--border-default)] p-4',
+            visual.surfaceClass,
+          )}
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-8 -right-6 h-28 w-28 rounded-full bg-white/20 blur-xl transition-transform duration-300 group-hover:scale-125"
-          />
-
           <div className="relative flex items-start justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
+              <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', visual.badgeClass)}>
                 {course.category}
               </span>
-              <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
+              <span className="rounded-full bg-[var(--bg-surface)]/85 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] border border-[var(--border-default)]">
                 {formatTemplateLabel(course.template)}
               </span>
             </div>
 
-            {/* Frosted Glass Action Buttons (Heart + Archive) */}
+            {/* Clean Flat Action Buttons (Heart + Archive) */}
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={onToggleFavorite}
                 aria-label={course.favorite ? 'Bỏ yêu thích khóa học' : 'Đánh dấu yêu thích khóa học'}
                 title={course.favorite ? 'Bỏ yêu thích' : 'Yêu thích'}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/28 text-white backdrop-blur-md hover:bg-white/45 transition-colors cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-surface)]/90 text-[var(--text-secondary)] border border-[var(--border-default)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
               >
-                <Heart className={cn('h-4 w-4', course.favorite && 'fill-white')} />
+                <Heart
+                  className={cn(
+                    'h-4 w-4',
+                    course.favorite && 'fill-[var(--brand-primary)] text-[var(--brand-primary)]',
+                  )}
+                />
               </button>
               <button
                 type="button"
@@ -324,10 +326,10 @@ function CourseCard({
                 aria-label={course.archived ? 'Bỏ lưu trữ khóa học' : 'Lưu trữ khóa học'}
                 title={course.archived ? 'Bỏ lưu trữ' : 'Lưu trữ'}
                 className={cn(
-                  'flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer',
+                  'flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] transition-colors cursor-pointer',
                   course.archived
-                    ? 'bg-black/40 text-white'
-                    : 'bg-white/28 text-white hover:bg-white/45',
+                    ? 'bg-[var(--text-primary)] text-[var(--bg-surface)]'
+                    : 'bg-[var(--bg-surface)]/90 text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 )}
               >
                 <Archive className="h-3.5 w-3.5" />
@@ -336,16 +338,19 @@ function CourseCard({
           </div>
 
           <div className="relative flex items-end justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/25 backdrop-blur-md shadow-xs transition-transform duration-200 group-hover:scale-105">
-              <VisualIcon className="h-5 w-5 text-white" strokeWidth={2} />
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs transition-transform duration-200 group-hover:scale-105"
+              style={{ backgroundColor: visual.accentHex }}
+            >
+              <VisualIcon className="h-5 w-5" strokeWidth={2} />
             </div>
             {isOwner ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#b83662]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] border border-[var(--border-default)]">
                 <Crown className="h-3 w-3" />
                 Chủ khóa
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#3b2831]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] border border-[var(--border-default)]">
                 <Eye className="h-3 w-3" />
                 Viewer
               </span>

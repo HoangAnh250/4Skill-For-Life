@@ -21,10 +21,7 @@ function AuthShell({
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md p-7 sm:p-8 space-y-6">
         <div className="text-center space-y-2">
-          <div
-            className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-md"
-            style={{ background: 'linear-gradient(135deg, #e06d95 0%, #b83864 100%)' }}
-          >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#c2365d] text-white shadow-xs">
             <GraduationCap className="h-6 w-6" />
           </div>
           <h1 className="text-xl font-bold text-[var(--text-primary)]">{title}</h1>

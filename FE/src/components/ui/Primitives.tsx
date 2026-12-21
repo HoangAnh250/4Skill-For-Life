@@ -11,7 +11,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-[#c43c6a] to-[#d95a85] text-white hover:opacity-95 border border-transparent shadow-[0_8px_20px_-6px_rgba(196,60,106,0.42)] hover:shadow-[0_12px_24px_-6px_rgba(196,60,106,0.5)] active:scale-[0.98]',
+    'bg-[#c2365d] text-white hover:bg-[#a72a4d] border border-transparent shadow-xs active:scale-[0.98]',
   secondary:
     'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-tint)] border border-transparent active:scale-[0.98]',
   outline:
@@ -91,9 +91,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[26px] shadow-[var(--shadow-card)] transition-all duration-200',
+        'bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[20px] shadow-[var(--shadow-card)] transition-all duration-200',
         interactive &&
-          'hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] hover:border-[var(--brand-primary-tint)]',
+          'hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] hover:border-[var(--border-strong)]',
         className,
       )}
       {...props}
@@ -132,7 +132,7 @@ export function ProgressBar({
         ? 'bg-[var(--status-warning)]'
         : isComplete
           ? 'bg-[var(--status-success)]'
-          : 'bg-gradient-to-r from-[#e588a8] to-[#c43c6a]'
+          : 'bg-[var(--brand-primary)]'
   return (
     <div className={cn('w-full', className)}>
       {label && <div className="mb-1.5 flex items-center justify-between text-xs">{label}</div>}
@@ -191,20 +191,13 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={safe === 100 ? 'var(--status-success)' : 'url(#ringGrad4sfl)'}
+          stroke={safe === 100 ? 'var(--status-success)' : 'var(--brand-primary)'}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           className="transition-all duration-500 ease-out"
         />
-        <defs>
-          <linearGradient id="ringGrad4sfl" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#f09bb7" />
-            <stop offset="55%" stopColor="#d14d78" />
-            <stop offset="100%" stopColor="#9c2e56" />
-          </linearGradient>
-        </defs>
       </svg>
       <span className="font-mono-num absolute text-xs font-bold text-[var(--text-primary)]">
         {label ?? (percent === null || percent === undefined ? '—' : `${Math.round(percent)}%`)}

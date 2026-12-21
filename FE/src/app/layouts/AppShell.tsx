@@ -182,7 +182,7 @@ export function AppShell() {
               </p>
               <Link
                 to="/lessons/00000000-0000-4000-8000-000000000004"
-                className="mt-1 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#b5305e] to-[#cf4e7a] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:opacity-95 transition-opacity"
+                className="mt-1 inline-flex items-center justify-center rounded-full bg-[#c2365d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#a72a4d] transition-colors"
               >
                 Vào học ngay
               </Link>
@@ -210,12 +210,7 @@ export function AppShell() {
           )}
         >
           <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-              style={{
-                background: 'linear-gradient(135deg, #d85a84 0%, #b83864 100%)',
-              }}
-            >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c2365d] text-white shadow-xs">
               <GraduationCap className="h-5 w-5" />
             </div>
             {!sidebarCollapsed && (
@@ -267,12 +262,7 @@ export function AppShell() {
           <aside className="relative z-10 flex w-66 flex-col rounded-r-[28px] bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] shadow-2xl border-r border-[var(--border-default)]">
             <div className="flex h-16 items-center justify-between px-5">
               <div className="flex items-center gap-2.5">
-                <div
-                  className="flex h-9 w-9 items-center justify-center rounded-2xl text-white"
-                  style={{
-                    background: 'linear-gradient(135deg, #d85a84 0%, #b83864 100%)',
-                  }}
-                >
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c2365d] text-white">
                   <GraduationCap className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-bold text-[var(--text-primary)]">4Skill For Life</span>

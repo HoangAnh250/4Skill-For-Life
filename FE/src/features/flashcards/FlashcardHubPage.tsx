@@ -326,15 +326,9 @@ export function FlashcardHubPage() {
                           checked && 'ring-2 ring-[var(--brand-primary)] border-transparent',
                         )}
                       >
-                        <div
-                          className="p-5 text-white relative"
-                          style={{
-                            background:
-                              'linear-gradient(135deg, #b53a65 0%, #d46289 100%)',
-                          }}
-                        >
+                        <div className="relative border-b border-[var(--border-default)] bg-[#fdf4e6] dark:bg-[#2b2318] p-5">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="inline-block rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-medium">
+                            <span className="inline-block rounded-full bg-[#f8e5c6] text-[#8a4d08] dark:bg-[#44331d] dark:text-[#f5c77c] px-2.5 py-0.5 text-[11px] font-semibold">
                               {deck.chapterTitle}
                             </span>
                             <button
@@ -347,17 +341,19 @@ export function FlashcardHubPage() {
                               }
                               aria-label={`Chọn bộ thẻ ${deck.title} để ôn gộp`}
                               title="Tick để ôn gộp nhiều bộ thẻ"
-                              className="rounded-lg bg-black/20 p-1 text-white hover:bg-black/35 cursor-pointer"
+                              className="rounded-lg bg-[var(--bg-surface)]/80 p-1 text-[#8a4d08] dark:text-[#f5c77c] border border-[var(--border-default)] hover:bg-[var(--bg-surface)] cursor-pointer"
                             >
                               {checked ? (
-                                <CheckSquare className="h-4 w-4" />
+                                <CheckSquare className="h-4 w-4 text-[var(--brand-primary)]" />
                               ) : (
                                 <Square className="h-4 w-4" />
                               )}
                             </button>
                           </div>
-                          <h3 className="mt-3 text-base font-bold leading-snug">{deck.title}</h3>
-                          <p className="mt-1 font-mono-num text-xs text-white/90">
+                          <h3 className="mt-3 text-base font-bold leading-snug text-[var(--text-primary)]">
+                            {deck.title}
+                          </h3>
+                          <p className="mt-1 font-mono-num text-xs text-[var(--text-secondary)]">
                             {deck.cardCount} thẻ từ vựng
                           </p>
                         </div>
