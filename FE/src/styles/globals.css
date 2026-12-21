@@ -22,26 +22,26 @@
   --border-strong: rgba(63, 39, 102, 0.15);
 
   --text-primary: #242730;
-  --text-secondary: #62687a;
-  --text-muted: #959ba5;
+  --text-secondary: #53596b;
+  --text-muted: #636978;
 
-  /* Refined Brand Palette: Indigo-Violet Primary + Sky-Aqua Secondary */
-  --brand-primary: #6355e8;
-  --brand-primary-hover: #5244d6;
+  /* Refined Brand Palette: Indigo-Violet Primary + Sky-Aqua Secondary (WCAG AA >= 4.5:1) */
+  --brand-primary: #5b4ce0;
+  --brand-primary-hover: #4a3cc9;
   --brand-primary-soft: #f1effe;
   --brand-primary-tint: #dcd8fc;
   --brand-on-primary: #ffffff;
 
-  --brand-secondary: #2cb5d8;
+  --brand-secondary: #0e7c9b;
   --brand-secondary-soft: #eaf9fd;
 
-  --status-success: #16805c;
+  --status-success: #11704f;
   --status-success-bg: #e2f7ef;
-  --status-warning: #c26d15;
+  --status-warning: #9a5209;
   --status-warning-bg: #fef3e2;
-  --status-danger: #c92a54;
+  --status-danger: #c4234e;
   --status-danger-bg: #fdebf0;
-  --status-info: #227fb5;
+  --status-info: #146696;
   --status-info-bg: #e8f5fc;
 
   /* Soft violet-tinted ambient shadows (matching Figma #3F27661A) */
@@ -74,8 +74,8 @@
   --border-strong: rgba(180, 175, 224, 0.22);
 
   --text-primary: #f3f4fa;
-  --text-secondary: #a5a8bd;
-  --text-muted: #7c8098;
+  --text-secondary: #b2b5ca;
+  --text-muted: #969ab5;
 
   --brand-primary: #8b7ef8;
   --brand-primary-hover: #a095fa;

@@ -419,6 +419,7 @@ export function CourseEditorPage() {
                 type="text"
                 value={newChapterTitle}
                 onChange={(e) => setNewChapterTitle(e.target.value)}
+                aria-label="Tên chương mới"
                 placeholder="Tên chương mới (VD: Tuần 2 · Thì hiện tại)..."
                 className="h-9.5 flex-1 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-xs"
               />
@@ -533,6 +534,7 @@ export function CourseEditorPage() {
                         type="text"
                         value={newLessonTitle}
                         onChange={(e) => setNewLessonTitle(e.target.value)}
+                        aria-label="Tên bài nháp mới"
                         placeholder="Thêm bài nháp mới vào chương này..."
                         className="h-8.5 flex-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs"
                       />

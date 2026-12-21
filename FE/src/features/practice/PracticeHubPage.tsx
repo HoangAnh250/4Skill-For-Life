@@ -40,21 +40,34 @@ type SourceTab = 'all' | 'exam_bank' | 'from_courses'
 
 async function discoverPracticeActivities(): Promise<PracticeActivityItem[]> {
   const courses = await learningService.listCourses({ tab: 'all' })
-  const discovered: PracticeActivityItem[] = []
-
-  for (const course of courses) {
-    try {
-      const outline = await learningService.getOutline(course.id)
-      for (const ch of outline.chapters) {
-        for (const ls of ch.lessons) {
-          const lesson = await learningService.getLesson(ls.id)
+  const perCourse = await Promise.all(
+    courses.map(async (course) => {
+      try {
+        const outline = await learningService.getOutline(course.id)
+        const lessonRefs = outline.chapters.flatMap((ch) =>
+          ch.lessons.map((ls) => ({ chapterTitle: ch.title, lessonId: ls.id })),
+        )
+        const lessons = await Promise.all(
+          lessonRefs.map(async (ref) => {
+            try {
+              const lesson = await learningService.getLesson(ref.lessonId)
+              return { chapterTitle: ref.chapterTitle, lesson }
+            } catch {
+              return null
+            }
+          }),
+        )
+        const items: PracticeActivityItem[] = []
+        for (const entry of lessons) {
+          if (!entry) continue
+          const { chapterTitle, lesson } = entry
           for (const act of lesson.activities) {
             if (act.type === 'ACT14' || act.type === 'ACT07') {
-              discovered.push({
+              items.push({
                 courseId: course.id,
                 courseTitle: course.title,
                 courseTemplate: course.template,
-                chapterTitle: ch.title,
+                chapterTitle,
                 lessonId: lesson.id,
                 lessonTitle: lesson.title,
                 activityId: act.id,
@@ -66,12 +79,13 @@ async function discoverPracticeActivities(): Promise<PracticeActivityItem[]> {
             }
           }
         }
+        return items
+      } catch {
+        return [] as PracticeActivityItem[]
       }
-    } catch {
-      // Skip courses without outline permission
-    }
-  }
-  return discovered
+    }),
+  )
+  return perCourse.flat()
 }
 
 export function PracticeHubPage() {
@@ -216,6 +230,7 @@ export function PracticeHubPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Tìm tên đề, Part hoặc kỹ năng"
               placeholder="Tìm tên đề, Part, kỹ năng..."
               className="h-9 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
             />

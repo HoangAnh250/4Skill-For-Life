@@ -137,7 +137,7 @@ export function ResourceViewer({
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]">
           <FileText className="h-6 w-6" />
         </div>
-        <h3 className="text-base font-semibold text-[var(--text-primary)]">{activity.title}</h3>
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">{activity.title}</h2>
         {activity.text ? (
           <p className="font-reading mt-3 max-w-xl rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-primary)]">
             {activity.text}
@@ -229,9 +229,9 @@ function DriveOrVideoPane({
           <Badge tone="info">Chế độ mô phỏng</Badge>
         </div>
 
-        <h3 className="mt-3 text-lg font-bold text-[var(--text-primary)]">
+        <h2 className="mt-3 text-lg font-bold text-[var(--text-primary)]">
           {activity.title} — {resource.title}
-        </h3>
+        </h2>
 
         <p className="mt-2 max-w-lg text-sm text-[var(--text-secondary)]">
           {isDrive
@@ -579,9 +579,9 @@ function PdfViewerPane({
             </div>
 
             <div className="font-reading mt-6 space-y-4">
-              <h4 className="text-lg font-bold">
+              <h2 className="text-lg font-bold">
                 {resource.title} — Trang {page}
-              </h4>
+              </h2>
 
               {badgeInfo.tone === 'success' ? (
                 <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
@@ -703,9 +703,9 @@ function AudioPlaylistPane({
           <Badge tone="info">Chế độ mô phỏng · 1 audio / thời điểm</Badge>
         </div>
 
-        <h3 className="mt-2 text-base font-bold text-[var(--text-primary)]">
+        <h2 className="mt-2 text-base font-bold text-[var(--text-primary)]">
           {current?.title ?? 'Chọn track để nghe'}
-        </h3>
+        </h2>
 
         {/* Scrub bar */}
         <div className="mt-4 space-y-2">

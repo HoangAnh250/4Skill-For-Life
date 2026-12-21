@@ -35,34 +35,48 @@ interface DeckActivityItem {
 
 async function discoverDecks(): Promise<DeckActivityItem[]> {
   const courses = await learningService.listCourses({ tab: 'all' })
-  const found: DeckActivityItem[] = []
-  for (const course of courses) {
-    try {
-      const outline = await learningService.getOutline(course.id)
-      for (const ch of outline.chapters) {
-        for (const ls of ch.lessons) {
-          const lesson = await learningService.getLesson(ls.id)
-          for (const act of lesson.activities) {
-            if (act.type === 'ACT08') {
-              const cards = await learningService.listCards(act.id)
-              found.push({
-                courseId: course.id,
-                courseTitle: course.title,
-                chapterTitle: ch.title,
-                lessonId: lesson.id,
-                activityId: act.id,
-                title: act.title,
-                cardCount: cards.length,
-              })
+  const perCourse = await Promise.all(
+    courses.map(async (course) => {
+      try {
+        const outline = await learningService.getOutline(course.id)
+        const lessonRefs = outline.chapters.flatMap((ch) =>
+          ch.lessons.map((ls) => ({ chapterTitle: ch.title, lessonId: ls.id })),
+        )
+        const lessons = await Promise.all(
+          lessonRefs.map(async (ref) => {
+            try {
+              const lesson = await learningService.getLesson(ref.lessonId)
+              return { chapterTitle: ref.chapterTitle, lesson }
+            } catch {
+              return null
             }
-          }
-        }
+          }),
+        )
+        const deckActs = lessons.flatMap((entry) => {
+          if (!entry) return []
+          return entry.lesson.activities
+            .filter((act) => act.type === 'ACT08')
+            .map((act) => ({
+              courseId: course.id,
+              courseTitle: course.title,
+              chapterTitle: entry.chapterTitle,
+              lessonId: entry.lesson.id,
+              activityId: act.id,
+              title: act.title,
+            }))
+        })
+        return await Promise.all(
+          deckActs.map(async (item) => {
+            const cards = await learningService.listCards(item.activityId)
+            return { ...item, cardCount: cards.length }
+          }),
+        )
+      } catch {
+        return [] as DeckActivityItem[]
       }
-    } catch {
-      // skip
-    }
-  }
-  return found
+    }),
+  )
+  return perCourse.flat()
 }
 
 function speakEnglish(text: string) {
@@ -259,6 +273,7 @@ export function FlashcardHubPage() {
                 type="search"
                 value={deckSearch}
                 onChange={(e) => setDeckSearch(e.target.value)}
+                aria-label="Tìm kiếm chủ đề hoặc bộ thẻ"
                 placeholder="Tìm chủ đề, Day..."
                 className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
               />
@@ -390,6 +405,7 @@ export function FlashcardHubPage() {
                 type="text"
                 value={front}
                 onChange={(e) => setFront(e.target.value)}
+                aria-label="Từ tiếng Anh"
                 placeholder="Từ tiếng Anh (VD: itinerary)"
                 required
                 className="h-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
@@ -398,6 +414,7 @@ export function FlashcardHubPage() {
                 type="text"
                 value={back}
                 onChange={(e) => setBack(e.target.value)}
+                aria-label="Nghĩa tiếng Việt"
                 placeholder="Nghĩa tiếng Việt (VD: lịch trình)"
                 required
                 className="h-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
@@ -406,6 +423,7 @@ export function FlashcardHubPage() {
                 type="text"
                 value={example}
                 onChange={(e) => setExample(e.target.value)}
+                aria-label="Câu ví dụ"
                 placeholder="Câu ví dụ (tùy chọn)"
                 className="h-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] sm:col-span-2 focus:border-[var(--brand-primary)] focus:outline-none"
               />

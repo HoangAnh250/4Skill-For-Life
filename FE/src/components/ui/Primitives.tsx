@@ -115,14 +115,24 @@ export function Skeleton({ className }: { className?: string }) {
 export function ProgressBar({
   percent,
   label,
+  tone = 'default',
   className,
 }: {
   percent: number | null | undefined
   label?: ReactNode
+  tone?: 'default' | 'warning' | 'danger'
   className?: string
 }) {
   const safe = percent === null || percent === undefined ? 0 : Math.max(0, Math.min(100, percent))
   const isComplete = percent === 100
+  const fillClass =
+    tone === 'danger'
+      ? 'bg-[var(--status-danger)]'
+      : tone === 'warning'
+        ? 'bg-[var(--status-warning)]'
+        : isComplete
+          ? 'bg-[var(--status-success)]'
+          : 'bg-gradient-to-r from-[#56ccf2] via-[#7c6af2] to-[#c775e8]'
   return (
     <div className={cn('w-full', className)}>
       {label && <div className="mb-1.5 flex items-center justify-between text-xs">{label}</div>}
@@ -134,12 +144,7 @@ export function ProgressBar({
         className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]"
       >
         <div
-          className={cn(
-            'h-full rounded-full transition-all duration-500 ease-out',
-            isComplete
-              ? 'bg-[var(--status-success)]'
-              : 'bg-gradient-to-r from-[#56ccf2] via-[#7c6af2] to-[#c775e8]',
-          )}
+          className={cn('h-full rounded-full transition-all duration-500 ease-out', fillClass)}
           style={{ width: `${safe}%` }}
         />
       </div>

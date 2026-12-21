@@ -172,7 +172,7 @@ export function LessonSidePanel({
                             ? `Bỏ đánh dấu hoàn thành ${act.title}`
                             : `Đánh dấu hoàn thành ${act.title}`
                         }
-                        className="mt-0.5 shrink-0 cursor-pointer"
+                        className="inline-flex h-8 w-8 -ml-1.5 -mt-1 shrink-0 items-center justify-center rounded-full hover:bg-[var(--bg-muted)] cursor-pointer"
                       >
                         {act.completed ? (
                           <CheckCircle2 className="h-4.5 w-4.5 text-[var(--status-success)]" />

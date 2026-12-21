@@ -115,7 +115,7 @@ export function DictationPane({
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto p-5 space-y-4">
+    <div className="@container flex h-full flex-col overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Badge tone="brand">ACT09 · Nghe điền từ</Badge>
@@ -433,7 +433,7 @@ export function SpeakingPane({
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto p-5 space-y-4">
+    <div className="@container flex h-full flex-col overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="brand">ACT11 · Speaking ghi âm</Badge>
@@ -573,12 +573,59 @@ export function SpeakingPane({
   )
 }
 
-/** ACT12 · Writing (giữ đề cạnh trình soạn, đồng hồ chuẩn ETS 8p / 10p / 30p và đếm từ mục tiêu) */
+/** ACT12 · Writing (giữ đề cạnh trình soạn, tự nhận dạng bài ETS 8p / 10p / 30p và dùng container query cho Split View) */
 const ETS_WRITING_PRESETS = [
-  { id: 'email', label: 'Q6–7 · Email Request (10 phút)', minutes: 10, targetWords: 100 },
-  { id: 'sentence', label: 'Q1–5 · Picture Sentence (8 phút)', minutes: 8, targetWords: 20 },
-  { id: 'essay', label: 'Q8 · Opinion Essay (30 phút)', minutes: 30, targetWords: 300 },
+  {
+    id: 'email',
+    label: 'Q6–7 · Email Request (10 phút)',
+    minutes: 10,
+    targetWords: 100,
+    placeholder: 'Dear Ms. Linh,\n\nThank you for letting me know about the schedule change...',
+    criteriaTitle: 'Tiêu chí TOEIC Writing Email (Q6–7):',
+    criteria: [
+      'Lời chào & xác nhận yêu cầu đổi lịch lịch sự',
+      'Đề xuất rõ ràng 2 khung giờ thay thế cụ thể',
+      'Kết thư chuyên nghiệp (khuyến nghị 60–120 từ)',
+    ],
+  },
+  {
+    id: 'sentence',
+    label: 'Q1–5 · Picture Sentence (8 phút)',
+    minutes: 8,
+    targetWords: 20,
+    placeholder: 'Two colleagues are reviewing presentation slides on a laptop...',
+    criteriaTitle: 'Tiêu chí TOEIC Writing Picture Sentence (Q1–5):',
+    criteria: [
+      'Viết đúng 1 câu hoàn chỉnh về ngữ pháp',
+      'Sử dụng đủ cả 2 từ khóa cho trước (được chia thì/đổi thứ tự)',
+      'Mô tả chính xác nội dung hình ảnh',
+    ],
+  },
+  {
+    id: 'essay',
+    label: 'Q8 · Opinion Essay (30 phút)',
+    minutes: 30,
+    targetWords: 300,
+    placeholder: 'In my opinion, allowing employees to work remotely two days a week significantly improves productivity...',
+    criteriaTitle: 'Tiêu chí TOEIC Writing Opinion Essay (Q8):',
+    criteria: [
+      'Nêu rõ quan điểm đồng ý / không đồng ý ngay phần mở bài',
+      'Triển khai 2–3 luận điểm kèm lý do & ví dụ thực tế cụ thể',
+      'Kết bài tóm gọn rõ ràng (khuyến nghị tối thiểu 300 từ)',
+    ],
+  },
 ] as const
+
+function detectWritingPreset(activity: Activity): (typeof ETS_WRITING_PRESETS)[number]['id'] {
+  const src = `${activity.title} ${activity.text ?? ''}`.toLowerCase()
+  if (src.includes('essay') || src.includes('q8') || src.includes('opinion') || src.includes('agree or disagree')) {
+    return 'essay'
+  }
+  if (src.includes('picture') || src.includes('q1–5') || src.includes('q1-5')) {
+    return 'sentence'
+  }
+  return 'email'
+}
 
 export function WritingPane({
   activity,
@@ -587,14 +634,27 @@ export function WritingPane({
   onStartActivity,
   onCompleteActivity,
 }: SkillPaneProps) {
-  const [presetId, setPresetId] = useState<(typeof ETS_WRITING_PRESETS)[number]['id']>('email')
+  const detectedPresetId = detectWritingPreset(activity)
+  const initialPreset =
+    ETS_WRITING_PRESETS.find((p) => p.id === detectedPresetId) ?? ETS_WRITING_PRESETS[0]
+
+  const [presetId, setPresetId] =
+    useState<(typeof ETS_WRITING_PRESETS)[number]['id']>(detectedPresetId)
   const [timerRunning, setTimerRunning] = useState(false)
-  const [secondsLeft, setSecondsLeft] = useState(600)
+  const [secondsLeft, setSecondsLeft] = useState<number>(initialPreset.minutes * 60)
   const [content, setContent] = useState('')
   const [attemptId, setAttemptId] = useState<string | null>(null)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [submitted, setSubmitted] = useState(false)
   const pushToast = useUiStore((s) => s.pushToast)
+
+  useEffect(() => {
+    const nextId = detectWritingPreset(activity)
+    const nextPreset = ETS_WRITING_PRESETS.find((p) => p.id === nextId) ?? ETS_WRITING_PRESETS[0]
+    setPresetId(nextId)
+    setSecondsLeft(nextPreset.minutes * 60)
+    setTimerRunning(false)
+  }, [activity.id, activity.title, activity.text])
 
   const activePreset =
     ETS_WRITING_PRESETS.find((p) => p.id === presetId) ?? ETS_WRITING_PRESETS[0]
@@ -648,7 +708,7 @@ export function WritingPane({
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto p-5 space-y-4">
+    <div className="@container flex h-full flex-col overflow-y-auto p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="brand">ACT12 · Writing</Badge>
@@ -691,8 +751,8 @@ export function WritingPane({
         </span>
       </div>
 
-      {/* Side-by-side Prompt + Editor */}
-      <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+      {/* Adaptive Prompt + Editor: stacks cleanly in Split View, side-by-side when wide (@3xl) */}
+      <div className="grid flex-1 grid-cols-1 gap-4 @3xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <Card className="p-5 space-y-3">
           <p className="text-xs font-bold uppercase tracking-wide text-[var(--brand-primary)]">
             Yêu cầu bài viết
@@ -701,24 +761,27 @@ export function WritingPane({
             {activity.text || 'A client asks to move a meeting. Suggest two available times.'}
           </p>
           <div className="rounded-2xl bg-[var(--bg-canvas)] p-3.5 text-xs text-[var(--text-secondary)] space-y-1">
-            <p className="font-semibold text-[var(--text-primary)]">Tiêu chí TOEIC Writing Email:</p>
+            <p className="font-semibold text-[var(--text-primary)]">{activePreset.criteriaTitle}</p>
             <ul className="list-disc pl-4 space-y-0.5">
-              <li>Lời chào & xác nhận yêu cầu đổi lịch lịch sự</li>
-              <li>Đề xuất rõ ràng 2 khung giờ thay thế cụ thể</li>
-              <li>Kết thư chuyên nghiệp (khuyến nghị 60–120 từ)</li>
+              {activePreset.criteria.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
             </ul>
           </div>
         </Card>
 
         <Card className="p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-[var(--text-primary)]">Trình soạn thảo</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <label htmlFor={`writing-editor-${activity.id}`} className="font-bold text-[var(--text-primary)]">
+              Trình soạn thảo
+            </label>
             <span className="font-mono-num text-[var(--text-muted)]">
               {wordCount} / ~{activePreset.targetWords} từ khuyến nghị
             </span>
           </div>
 
           <textarea
+            id={`writing-editor-${activity.id}`}
             rows={10}
             value={content}
             disabled={submitted}
@@ -726,11 +789,11 @@ export function WritingPane({
             onBlur={() => {
               if (content.trim() && !submitted) void persistDraft(false)
             }}
-            placeholder="Dear Ms. Linh,&#10;&#10;Thank you for letting me know about the schedule change..."
-            className="font-reading flex-1 w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 text-[15px] leading-relaxed text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none disabled:opacity-70"
+            placeholder={activePreset.placeholder}
+            className="font-reading flex-1 min-h-[220px] w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 text-[15px] leading-relaxed text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none disabled:opacity-70"
           />
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
             <Button
               variant="outline"
               size="sm"

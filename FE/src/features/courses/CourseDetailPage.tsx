@@ -326,9 +326,9 @@ export function CourseDetailPage() {
         </span>
       </div>
 
-      {/* Course Hero Card with Gradient Accent Icon & Progress Ring */}
-      <Card className="p-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      {/* Course Hero Card with Gradient Accent Icon, Progress Ring & Clean 2-Tier Action Row */}
+      <Card className="p-6 space-y-5">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-4">
             <div
               className="hidden sm:flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] text-white shadow-md"
@@ -355,7 +355,7 @@ export function CourseDetailPage() {
                 )}
               </div>
 
-              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] break-words">
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
                 {course.title}
               </h1>
 
@@ -368,77 +368,76 @@ export function CourseDetailPage() {
             </div>
           </div>
 
-          {/* Right Progress Ring + CTA Buttons */}
-          <div className="flex shrink-0 flex-wrap items-center gap-5 border-t border-[var(--border-default)] pt-4 lg:border-t-0 lg:pt-0">
-            <div className="flex items-center gap-3">
-              <ProgressRing percent={course.progress.percent} size={68} strokeWidth={6} />
-              <div className="text-xs">
-                <p className="font-semibold text-[var(--text-primary)]">
-                  {course.progress.done}/{course.progress.total} bài
-                </p>
-                <p className="text-[var(--text-muted)]">
-                  {formatPercent(course.progress.percent)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {isVocabCourse && allCourseDeckIds.length > 0 ? (
-                <Button
-                  size="lg"
-                  onClick={() =>
-                    launchFlashcards(
-                      selectedDeckIds.length > 0 ? selectedDeckIds : allCourseDeckIds,
-                      selectedDeckIds.length > 0
-                        ? `${course.title} · ${selectedVocabLessonIds.length} phần đã chọn`
-                        : `${course.title} · Toàn bộ khóa`,
-                    )
-                  }
-                >
-                  <Layers className="h-4 w-4" />
-                  {selectedDeckIds.length > 0
-                    ? `Học ${selectedVocabLessonIds.length} phần trên Flashcard`
-                    : 'Học toàn bộ trên Flashcard'}
-                </Button>
-              ) : firstOpenLesson ? (
-                <Link to={`/lessons/${firstOpenLesson.id}`}>
-                  <Button size="lg">
-                    <PlayCircle className="h-4 w-4" />
-                    {course.progress.done > 0 ? 'Tiếp tục học' : 'Bắt đầu học'}
-                  </Button>
-                </Link>
-              ) : null}
-              <Button size="lg" variant="outline" onClick={() => setPlanModalOpen(true)}>
-                <Calendar className="h-4 w-4" />
-                {planQuery.data ? 'Chỉnh kế hoạch' : 'Lập kế hoạch'}
-              </Button>
-              <Link to={`/courses/${course.id}/stats`}>
-                <Button size="lg" variant="secondary">
-                  <BarChart3 className="h-4 w-4" />
-                  Thống kê
-                </Button>
-              </Link>
-              {canEdit && (
-                <Link to={`/courses/${course.id}/edit`}>
-                  <Button size="lg" variant="outline">
-                    <Edit3 className="h-4 w-4" />
-                    Biên soạn
-                  </Button>
-                </Link>
-              )}
-              <Link to={`/courses/${course.id}/sharing`}>
-                <Button size="lg" variant="outline">
-                  <Share2 className="h-4 w-4" />
-                  Chia sẻ
-                </Button>
-              </Link>
+          {/* Right Progress Ring */}
+          <div className="flex shrink-0 items-center gap-3 self-start rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)]/70 px-4 py-2.5">
+            <ProgressRing percent={course.progress.percent} size={58} strokeWidth={5.5} />
+            <div className="text-xs">
+              <p className="font-semibold text-[var(--text-primary)]">
+                {course.progress.done}/{course.progress.total} bài
+              </p>
+              <p className="text-[var(--text-muted)]">
+                {formatPercent(course.progress.percent)}
+              </p>
             </div>
           </div>
         </div>
 
+        {/* Bottom CTA Action Strip — full width so title is never squeezed */}
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-[var(--border-default)] pt-4">
+          {isVocabCourse && allCourseDeckIds.length > 0 ? (
+            <Button
+              size="md"
+              onClick={() =>
+                launchFlashcards(
+                  selectedDeckIds.length > 0 ? selectedDeckIds : allCourseDeckIds,
+                  selectedDeckIds.length > 0
+                    ? `${course.title} · ${selectedVocabLessonIds.length} phần đã chọn`
+                    : `${course.title} · Toàn bộ khóa`,
+                )
+              }
+            >
+              <Layers className="h-4 w-4" />
+              {selectedDeckIds.length > 0
+                ? `Học ${selectedVocabLessonIds.length} phần trên Flashcard`
+                : 'Học toàn bộ trên Flashcard'}
+            </Button>
+          ) : firstOpenLesson ? (
+            <Link to={`/lessons/${firstOpenLesson.id}`}>
+              <Button size="md">
+                <PlayCircle className="h-4 w-4" />
+                {course.progress.done > 0 ? 'Tiếp tục học' : 'Bắt đầu học'}
+              </Button>
+            </Link>
+          ) : null}
+          <Button size="md" variant="outline" onClick={() => setPlanModalOpen(true)}>
+            <Calendar className="h-4 w-4" />
+            {planQuery.data ? 'Chỉnh kế hoạch' : 'Lập kế hoạch'}
+          </Button>
+          <Link to={`/courses/${course.id}/stats`}>
+            <Button size="md" variant="secondary">
+              <BarChart3 className="h-4 w-4" />
+              Thống kê
+            </Button>
+          </Link>
+          {canEdit && (
+            <Link to={`/courses/${course.id}/edit`}>
+              <Button size="md" variant="outline">
+                <Edit3 className="h-4 w-4" />
+                Biên soạn
+              </Button>
+            </Link>
+          )}
+          <Link to={`/courses/${course.id}/sharing`}>
+            <Button size="md" variant="outline">
+              <Share2 className="h-4 w-4" />
+              Chia sẻ
+            </Button>
+          </Link>
+        </div>
+
         {/* Study Plan Summary Banner */}
         {planQuery.data && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--brand-primary-tint)] bg-[var(--brand-primary-soft)] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--brand-primary-tint)] bg-[var(--brand-primary-soft)] px-4 py-3 text-xs">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-primary)]">
               <span className="font-semibold text-[var(--brand-primary)]">
                 Kế hoạch đang áp dụng
@@ -697,7 +696,7 @@ export function CourseDetailPage() {
                         type="button"
                         onClick={() => toggleChapterSelect(chapter.lessons)}
                         aria-label={`Chọn cả chương ${chapter.title}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:opacity-80 cursor-pointer shrink-0"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[var(--brand-primary)] hover:bg-[var(--bg-surface)] cursor-pointer shrink-0"
                       >
                         {chapterAllChecked ? (
                           <CheckSquare className="h-4.5 w-4.5" />
@@ -786,7 +785,7 @@ export function CourseDetailPage() {
                               type="button"
                               onClick={() => toggleLessonSelect(lesson.id)}
                               aria-label={`Chọn ${lesson.title} để ôn gộp`}
-                              className="shrink-0 text-[var(--brand-primary)] cursor-pointer"
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--brand-primary)] hover:bg-[var(--bg-muted)] cursor-pointer"
                             >
                               {isChecked ? (
                                 <CheckSquare className="h-5 w-5" />

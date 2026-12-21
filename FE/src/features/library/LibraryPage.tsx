@@ -287,6 +287,7 @@ export function LibraryPage() {
             </div>
             <ProgressBar
               percent={personalPct}
+              tone={personalPct >= 90 ? 'danger' : personalPct >= 80 ? 'warning' : 'default'}
               label={
                 <>
                   <span className="font-mono-num text-[var(--text-secondary)]">
@@ -308,6 +309,7 @@ export function LibraryPage() {
             </div>
             <ProgressBar
               percent={systemPct}
+              tone={systemPct >= 90 ? 'danger' : systemPct >= 80 ? 'warning' : 'default'}
               label={
                 <>
                   <span className="font-mono-num text-[var(--text-secondary)]">
@@ -347,6 +349,7 @@ export function LibraryPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Tìm tên file hoặc đường dẫn"
                 placeholder="Tìm tên file hoặc đường dẫn..."
                 className="h-10 rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-4 text-sm"
               />
@@ -365,6 +368,7 @@ export function LibraryPage() {
               type="text"
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
+              aria-label="Tên thư mục con mới"
               placeholder="Tạo thư mục con..."
               className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-xs"
             />

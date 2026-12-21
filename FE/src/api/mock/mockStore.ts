@@ -28,7 +28,7 @@ import type {
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v6'
+const STORAGE_KEY = '4sfl_mock_state_v7'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
@@ -802,9 +802,9 @@ export function createInitialMockDb(): MockDbState {
   decks[VOCAB_DAY02_DECK_ID] = [
     {
       id: '00000000-0000-4000-8000-000000006201',
-      front: 'reschedule',
-      back: 'đổi lịch, sắp xếp lại thời gian',
-      example: 'We had to reschedule the quarterly review to Tuesday.',
+      front: 'delegate',
+      back: 'ủy quyền, phân công việc',
+      example: 'A good manager knows how to delegate routine tasks effectively.',
     },
     {
       id: '00000000-0000-4000-8000-000000006202',

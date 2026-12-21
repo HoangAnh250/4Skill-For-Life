@@ -279,6 +279,14 @@ export function FlashcardStudyPage() {
 
   return (
     <div className={cn('mx-auto space-y-6', focusMode ? 'max-w-4xl' : 'max-w-3xl')}>
+      <h1 className="sr-only">
+        {customTitle
+          ? `Ôn tập Flashcard — ${customTitle}`
+          : isPersonal
+            ? 'Ôn tập Flashcard — Sổ từ cá nhân'
+            : 'Ôn tập Flashcard'}
+      </h1>
+
       {/* Quizlet-style Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -349,7 +357,13 @@ export function FlashcardStudyPage() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setStudyMode(m.id)}
+                onClick={() => {
+                  setStudyMode(m.id)
+                  // Auto-hide terms list in quiz modes (MC & Write) so answers aren't spoiled below!
+                  if (m.id !== 'flip') {
+                    setShowTermsList(false)
+                  }
+                }}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer',
                   studyMode === m.id
@@ -723,11 +737,15 @@ export function FlashcardStudyPage() {
               <h2 className="text-lg font-bold text-[var(--text-primary)]">
                 Thuật ngữ trong học phần này ({rawCards.length})
               </h2>
-              {showTermsList && (
+              {showTermsList ? (
                 <p className="text-xs text-[var(--text-muted)]">
                   Bấm vào từ để nhảy thẳng tới thẻ đó
                 </p>
-              )}
+              ) : studyMode !== 'flip' ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Tự động ẩn trong chế độ kiểm tra để tránh lộ đáp án
+                </p>
+              ) : null}
             </div>
             <Button
               size="sm"
