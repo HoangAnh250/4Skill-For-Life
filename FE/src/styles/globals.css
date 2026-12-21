@@ -2,16 +2,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* FeV2 Palette: Pure White + Cool Lavender Mist + Deep Purple (#3B1D8F) & Soft Lavender (#CDBBFF) */
+  /* Sovereign Purple — Daylight Mode (Pure White + Lavender Mist + Deep Purple -> Violet Luminous Gradient) */
   --bg-backdrop: #f8f7fc;
 
   --bg-canvas: #f8f7fc;
+  --bg-canvas-glow: radial-gradient(ellipse 75% 42% at 86% 0%, rgba(205, 187, 255, 0.26), transparent 68%);
   --bg-surface: #ffffff;
   --bg-surface-glass: rgba(255, 255, 255, 0.94);
-  --bg-muted: #f2f0f8;
+  --bg-muted: #f3effc;
   --bg-subtle: #e8e5ef;
 
-  /* Pure White Sidebar with Deep Purple active accents */
+  /* Pure White Sidebar with Soft Lavender active highlight */
   --sidebar-bg: #ffffff;
   --sidebar-bg-elevated: #f8f7fc;
   --sidebar-text: #211d2b;
@@ -19,13 +20,13 @@
   --sidebar-divider: #e8e5ef;
 
   --border-default: #e8e5ef;
-  --border-strong: #d5cfe3;
+  --border-strong: #cdbbff;
 
   --text-primary: #211d2b;
-  --text-secondary: #686274;
+  --text-secondary: #5c566b;
   --text-muted: #706a7b;
 
-  /* Brand Palette: Deep Purple Primary + Soft Lavender Accent (WCAG AA >= 4.5:1) */
+  /* Sovereign Purple Brand Tokens (WCAG AA >= 4.5:1) */
   --brand-primary: #3b1d8f;
   --brand-primary-hover: #4d2ba8;
   --brand-primary-soft: #f0eaff;
@@ -34,6 +35,15 @@
 
   --btn-primary-bg: #3b1d8f;
   --btn-primary-hover: #4d2ba8;
+  --btn-primary-gradient: linear-gradient(90deg, #3b1d8f 0%, #4d2ba8 52%, #7c3aed 100%);
+  --btn-primary-shadow: 0 4px 14px -4px rgba(109, 40, 217, 0.42);
+
+  --active-nav-bg: #f0eaff;
+  --progress-gradient: linear-gradient(90deg, #3b1d8f 0%, #7c3aed 100%);
+  --hero-gradient: linear-gradient(125deg, #240f5e 0%, #3b1d8f 54%, #6d28d9 100%);
+  --hero-border: rgba(205, 187, 255, 0.55);
+  --hero-shadow: 0 14px 34px -12px rgba(59, 29, 143, 0.4);
+  --shadow-featured: 0 10px 28px -10px rgba(59, 29, 143, 0.22);
 
   --brand-secondary: #5e3fd3;
   --brand-secondary-soft: #f0eaff;
@@ -47,10 +57,10 @@
   --status-info: #35548f;
   --status-info-bg: #edf2fa;
 
-  /* Whisper-light flat editorial shadows */
+  /* Whisper-light editorial shadows */
   --shadow-shell: 0 8px 24px -14px rgba(33, 29, 43, 0.06);
   --shadow-card: 0 1px 2px rgba(33, 29, 43, 0.035);
-  --shadow-card-hover: 0 6px 18px -6px rgba(59, 29, 143, 0.1);
+  --shadow-card-hover: 0 8px 22px -8px rgba(59, 29, 143, 0.14);
   --shadow-pill: 0 1px 2px rgba(33, 29, 43, 0.04);
 
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
@@ -59,38 +69,50 @@
 }
 
 .dark {
-  --bg-backdrop: #110f18;
+  /* Sovereign Purple — Midnight Mode (VNPT AI luminous depth translated to Deep Cosmic Violet + Soft Lavender) */
+  --bg-backdrop: #09041a;
 
-  --bg-canvas: #110f18;
-  --bg-surface: #181523;
-  --bg-surface-glass: rgba(24, 21, 35, 0.94);
-  --bg-muted: #221e31;
-  --bg-subtle: #2e2842;
+  --bg-canvas: #09041a;
+  --bg-canvas-glow: radial-gradient(ellipse 78% 46% at 76% 0%, rgba(109, 40, 217, 0.26), transparent 70%),
+                    radial-gradient(ellipse 52% 40% at 10% 100%, rgba(168, 85, 247, 0.13), transparent 70%);
+  --bg-surface: #150b33;
+  --bg-surface-glass: rgba(21, 11, 51, 0.92);
+  --bg-muted: #21124a;
+  --bg-subtle: #2e1a61;
 
-  --sidebar-bg: #14111d;
-  --sidebar-bg-elevated: #1e1a2b;
-  --sidebar-text: #f3f1f9;
-  --sidebar-text-muted: #a8a1b8;
-  --sidebar-divider: rgba(205, 187, 255, 0.12);
+  --sidebar-bg: #10082b;
+  --sidebar-bg-elevated: #180d3a;
+  --sidebar-text: #faf8ff;
+  --sidebar-text-muted: #a699c2;
+  --sidebar-divider: rgba(167, 139, 250, 0.18);
 
-  --border-default: rgba(205, 187, 255, 0.11);
-  --border-strong: rgba(205, 187, 255, 0.24);
+  --border-default: rgba(167, 139, 250, 0.22);
+  --border-strong: rgba(205, 187, 255, 0.58);
 
-  --text-primary: #f5f3fa;
-  --text-secondary: #c4bdd4;
-  --text-muted: #a199b3;
+  --text-primary: #faf8ff;
+  --text-secondary: #d4cce8;
+  --text-muted: #a699c2;
 
   --brand-primary: #cdbbff;
-  --brand-primary-hover: #dfd3ff;
-  --brand-primary-soft: rgba(205, 187, 255, 0.14);
-  --brand-primary-tint: rgba(205, 187, 255, 0.32);
+  --brand-primary-hover: #e9ddff;
+  --brand-primary-soft: rgba(168, 85, 247, 0.17);
+  --brand-primary-tint: rgba(205, 187, 255, 0.45);
   --brand-on-primary: #ffffff;
 
   --btn-primary-bg: #5e3fd3;
-  --btn-primary-hover: #6e4fe4;
+  --btn-primary-hover: #7c3aed;
+  --btn-primary-gradient: linear-gradient(90deg, #3b1d8f 0%, #6d28d9 48%, #9333ea 100%);
+  --btn-primary-shadow: 0 4px 16px -4px rgba(147, 51, 234, 0.48);
 
-  --brand-secondary: #a88bfa;
-  --brand-secondary-soft: rgba(168, 139, 250, 0.15);
+  --active-nav-bg: linear-gradient(90deg, rgba(91, 33, 182, 0.48), rgba(168, 85, 247, 0.18));
+  --progress-gradient: linear-gradient(90deg, #6d28d9 0%, #cdbbff 100%);
+  --hero-gradient: linear-gradient(125deg, #1d0a4d 0%, #3b1d8f 50%, #6d28d9 100%);
+  --hero-border: rgba(205, 187, 255, 0.5);
+  --hero-shadow: 0 14px 36px -12px rgba(109, 40, 217, 0.45);
+  --shadow-featured: 0 0 28px -6px rgba(168, 85, 247, 0.34);
+
+  --brand-secondary: #c084fc;
+  --brand-secondary-soft: rgba(192, 132, 252, 0.16);
 
   --status-success: #4bc4a3;
   --status-success-bg: rgba(75, 196, 163, 0.14);
@@ -101,10 +123,10 @@
   --status-info: #8bb4f8;
   --status-info-bg: rgba(139, 180, 248, 0.14);
 
-  --shadow-shell: 0 18px 48px -16px rgba(0, 0, 0, 0.55);
-  --shadow-card: 0 2px 10px -2px rgba(0, 0, 0, 0.36);
-  --shadow-card-hover: 0 12px 28px -10px rgba(0, 0, 0, 0.52);
-  --shadow-pill: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+  --shadow-shell: 0 18px 48px -16px rgba(0, 0, 0, 0.6);
+  --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.38);
+  --shadow-card-hover: 0 12px 30px -10px rgba(109, 40, 217, 0.35);
+  --shadow-pill: 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -121,7 +143,9 @@ body {
   margin: 0;
   padding: 0;
   font-family: var(--font-sans);
-  background: var(--bg-canvas);
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-canvas-glow);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-size: 15px;
   line-height: 1.6;

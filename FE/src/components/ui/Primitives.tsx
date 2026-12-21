@@ -11,9 +11,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--btn-primary-bg)] text-white hover:bg-[var(--btn-primary-hover)] border border-transparent shadow-xs active:scale-[0.98]',
+    '[background:var(--btn-primary-gradient)] text-white hover:brightness-110 border border-transparent shadow-[var(--btn-primary-shadow)] active:scale-[0.98]',
   secondary:
-    'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-tint)]/55 border border-[var(--brand-primary-tint)]/50 active:scale-[0.98]',
+    'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:bg-[var(--brand-primary-tint)]/45 border border-[var(--brand-primary-tint)]/55 active:scale-[0.98]',
   outline:
     'bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)] border border-[var(--border-default)] shadow-xs',
   ghost:
@@ -93,7 +93,7 @@ export function Card({
       className={cn(
         'bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[10px] shadow-[var(--shadow-card)] transition-all duration-150',
         interactive &&
-          'hover:shadow-[var(--shadow-card-hover)] hover:border-[var(--border-strong)]',
+          'hover:shadow-[var(--shadow-card-hover)] hover:border-[var(--border-strong)] hover:-translate-y-[1px]',
         className,
       )}
       {...props}
@@ -132,7 +132,7 @@ export function ProgressBar({
         ? 'bg-[var(--status-warning)]'
         : isComplete
           ? 'bg-[var(--status-success)]'
-          : 'bg-[var(--brand-primary)]'
+          : '[background:var(--progress-gradient)]'
   return (
     <div className={cn('w-full', className)}>
       {label && <div className="mb-1.5 flex items-center justify-between text-xs">{label}</div>}

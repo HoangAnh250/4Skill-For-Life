@@ -86,7 +86,7 @@ export function AppShell() {
                   'group flex items-center gap-3 rounded-[6px] py-2 text-[13.5px] font-medium transition-all duration-150',
                   collapsed ? 'justify-center px-2' : 'px-3',
                   isActive
-                    ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                    ? '[background:var(--active-nav-bg)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/70'
                     : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                 )
               }
@@ -122,7 +122,7 @@ export function AppShell() {
               cn(
                 'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                  ? '[background:var(--active-nav-bg)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/70'
                   : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                 collapsed && 'justify-center px-2',
               )
@@ -140,7 +140,7 @@ export function AppShell() {
                 cn(
                   'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                   isActive
-                    ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                    ? '[background:var(--active-nav-bg)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/70'
                     : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                   collapsed && 'justify-center px-2',
                 )
@@ -158,7 +158,7 @@ export function AppShell() {
               cn(
                 'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/60'
+                  ? '[background:var(--active-nav-bg)] text-[var(--brand-primary)] font-semibold border border-[var(--brand-primary-tint)]/70'
                   : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] border border-transparent',
                 collapsed && 'justify-center px-2',
               )
@@ -182,7 +182,7 @@ export function AppShell() {
               </p>
               <Link
                 to="/lessons/00000000-0000-4000-8000-000000000004"
-                className="mt-1 inline-flex items-center justify-center rounded-[6px] bg-[var(--btn-primary-bg)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--btn-primary-hover)] transition-colors"
+                className="mt-1 inline-flex items-center justify-center rounded-[6px] [background:var(--btn-primary-gradient)] shadow-[var(--btn-primary-shadow)] px-3.5 py-1.5 text-xs font-medium text-white hover:brightness-110 transition-all"
               >
                 Vào học ngay
               </Link>
@@ -194,8 +194,8 @@ export function AppShell() {
   )
 
   return (
-    /* Full-bleed edge-to-edge Minimalist Sakura desktop & mobile workspace shell */
-    <div className="flex min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    /* Full-bleed edge-to-edge Sovereign Purple workspace shell */
+    <div className="flex min-h-screen w-full overflow-x-clip bg-transparent text-[var(--text-primary)]">
       {/* Desktop Light Sakura Sidebar flush to left viewport edge */}
       <aside
         className={cn(
@@ -210,7 +210,7 @@ export function AppShell() {
           )}
         >
           <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[8px] bg-[var(--btn-primary-bg)] text-white">
+            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[8px] [background:var(--btn-primary-gradient)] shadow-[var(--btn-primary-shadow)] text-white">
               <GraduationCap className="h-4.5 w-4.5" />
             </div>
             {!sidebarCollapsed && (
@@ -262,7 +262,7 @@ export function AppShell() {
           <aside className="relative z-10 flex w-66 flex-col rounded-r-[28px] bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] shadow-2xl border-r border-[var(--border-default)]">
             <div className="flex h-16 items-center justify-between px-5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[var(--btn-primary-bg)] text-white">
+                <div className="flex h-9 w-9 items-center justify-center rounded-[8px] [background:var(--btn-primary-gradient)] shadow-[var(--btn-primary-shadow)] text-white">
                   <GraduationCap className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-bold text-[var(--text-primary)]">4Skill For Life</span>

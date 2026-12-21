@@ -243,10 +243,22 @@ export function DashboardPage() {
           {showW05 && (
             <section aria-label="Tiếp tục học">
               {w05Tile && w05Tile.items.length > 0 ? (
-                <Card className="relative overflow-hidden rounded-[10px] border border-[#4d2ba8] bg-[#3b1d8f] p-6 text-white shadow-xs dark:border-[#4d358a] dark:bg-[#241454]">
+                <Card
+                  className="relative overflow-hidden rounded-[10px] p-6 text-white"
+                  style={{
+                    background: 'var(--hero-gradient)',
+                    borderColor: 'var(--hero-border)',
+                    boxShadow: 'var(--hero-shadow)',
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full blur-3xl opacity-30"
+                    style={{ background: '#cdbbff' }}
+                  />
                   <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-0.5 text-[11.5px] font-medium text-[#e9e0ff]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#cdbbff]/50 bg-white/12 px-2.5 py-0.5 text-[11.5px] font-medium text-[#f0eaff]">
                         <PlayCircle className="h-3.5 w-3.5 text-[#cdbbff]" />
                         Tiếp tục học
                       </span>
@@ -273,7 +285,7 @@ export function DashboardPage() {
                       <Link to="/lessons/00000000-0000-4000-8000-000000000202">
                         <button
                           type="button"
-                          className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-[#cdbbff]/40 bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/18 transition-colors cursor-pointer"
+                          className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-[#cdbbff]/50 bg-[#12072e]/35 px-4 text-sm font-medium text-white hover:bg-[#12072e]/60 transition-colors cursor-pointer"
                         >
                           <Headphones className="h-4 w-4 text-[#cdbbff]" />
                           TOEIC Part 1
@@ -433,9 +445,9 @@ export function DashboardPage() {
         <aside className="space-y-6">
           {/* Floating Profile & Stats Card */}
           <Card className="relative mt-9 px-6 pb-6 pt-14 text-center overflow-visible">
-            {/* Overlapping Avatar — clean solid Deep Purple */}
+            {/* Overlapping Avatar — Sovereign Purple Gradient */}
             <div className="absolute -top-9 left-1/2 -translate-x-1/2">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] bg-[var(--btn-primary-bg)] text-2xl font-bold text-white shadow-sm">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] [background:var(--btn-primary-gradient)] text-2xl font-bold text-white shadow-[var(--btn-primary-shadow)]">
                 {(profile?.fullName ?? 'M').slice(0, 1).toUpperCase()}
               </div>
             </div>
@@ -805,7 +817,9 @@ function WeeklySplineChartCard({
                 width={84}
                 height={36}
                 rx={8}
-                fill="#211d2b"
+                fill="#12072e"
+                stroke="#cdbbff"
+                strokeOpacity="0.55"
               />
               <text
                 x={42}

@@ -219,7 +219,8 @@ export function CourseLibraryPage() {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-1 bottom-0 h-[2px] rounded-t-full bg-[var(--brand-primary)]"
+                    className="absolute inset-x-1 bottom-0 h-[2px] rounded-t-full"
+                    style={{ background: 'linear-gradient(90deg, #3b1d8f, #cdbbff)' }}
                   />
                 )}
               </button>
@@ -314,11 +315,16 @@ function CourseCard({
       interactive
       className={cn(
         'group flex h-full flex-col justify-between overflow-hidden',
-        isFeatured && 'border-[var(--brand-primary-tint)] ring-1 ring-[var(--brand-primary-tint)]/70',
+        isFeatured && 'border-[var(--border-strong)] shadow-[var(--shadow-featured)]',
       )}
     >
-      {/* Subtle 3px top accent hairline ONLY on featured course for instant visual anchor */}
-      {isFeatured && <div className="h-[3px] w-full bg-[var(--brand-primary)]" />}
+      {/* Subtle 3px luminous gradient hairline ONLY on featured course for instant visual anchor */}
+      {isFeatured && (
+        <div
+          className="h-[3px] w-full"
+          style={{ background: 'linear-gradient(90deg, #3b1d8f, #9333ea, #cdbbff)' }}
+        />
+      )}
 
       <div className="flex flex-1 flex-col justify-between p-5">
         <div className="space-y-3.5">
