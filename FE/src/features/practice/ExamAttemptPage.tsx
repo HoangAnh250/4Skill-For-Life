@@ -1183,7 +1183,7 @@ function ExamImageStimulus({
 
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-6 text-center space-y-2.5">
-      <div className="mx-auto flex h-28 w-full max-w-sm flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#6be0f4]/20 via-[#8f7bf6]/20 to-[#e88bc4]/20 border border-dashed border-[var(--brand-primary-tint)] p-4">
+      <div className="mx-auto flex h-28 w-full max-w-sm flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#fcecf2] via-[#f9e1eb] to-[#f4d4e1] dark:from-[#36222c] dark:via-[#2c1c25] dark:to-[#24171f] border border-dashed border-[var(--brand-primary-tint)] p-4">
         <ImageIcon className="h-8 w-8 text-[var(--brand-primary)]" />
         <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">{resource.title}</p>
         <span className="mt-1 text-[11px] text-[var(--text-muted)]">

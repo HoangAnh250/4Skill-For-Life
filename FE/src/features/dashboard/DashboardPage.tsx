@@ -244,25 +244,25 @@ export function DashboardPage() {
             <section aria-label="Tiếp tục học">
               {w05Tile && w05Tile.items.length > 0 ? (
                 <Card
-                  className="relative overflow-hidden border-0 rounded-[28px] p-6 text-white shadow-[0_20px_50px_-14px_rgba(99,85,232,0.38)]"
+                  className="relative overflow-hidden border-0 rounded-[28px] p-6 text-white shadow-[0_18px_42px_-16px_rgba(164,54,94,0.34)]"
                   style={{
                     background:
-                      'linear-gradient(125deg, #352f4a 0%, #56478d 52%, #5a74d8 100%)',
+                      'linear-gradient(125deg, #522337 0%, #8c3557 56%, #c6547c 100%)',
                   }}
                 >
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#6be0f4]/25 blur-2xl"
+                    className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#f7b2c8]/25 blur-2xl"
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#e583c0]/25 blur-2xl"
+                    className="pointer-events-none absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-[#e889aa]/22 blur-2xl"
                   />
 
                   <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                        <PlayCircle className="h-3.5 w-3.5 text-[#6be0f4]" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/16 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                        <PlayCircle className="h-3.5 w-3.5 text-[#ffd1e1]" />
                         Tiếp tục học
                       </span>
                       <h2 className="text-xl font-bold leading-snug text-white break-words">
@@ -278,10 +278,10 @@ export function DashboardPage() {
                         <Link to={resolveTargetHref(w05Tile.items[0])!}>
                           <button
                             type="button"
-                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5.5 text-sm font-semibold text-[#352f4a] shadow-md hover:bg-white/95 hover:-translate-y-0.5 transition-all cursor-pointer"
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5.5 text-sm font-semibold text-[#471f31] shadow-md hover:bg-white/95 hover:-translate-y-0.5 transition-all cursor-pointer"
                           >
                             Vào học tiếp
-                            <ArrowRight className="h-4 w-4 text-[#6355e8]" />
+                            <ArrowRight className="h-4 w-4 text-[#c43c6a]" />
                           </button>
                         </Link>
                       )}
@@ -403,11 +403,11 @@ export function DashboardPage() {
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#b468e8]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#c43c6a]" />
                     Thực học
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#56ccf2]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#dfa0b6]" />
                     Mục tiêu ({profile?.dailyMinutes ?? 60}p)
                   </span>
                 </div>
@@ -445,7 +445,7 @@ export function DashboardPage() {
               <div
                 className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-[var(--bg-surface)] text-2xl font-bold text-white shadow-lg"
                 style={{
-                  background: 'linear-gradient(135deg, #6be0f4 0%, #8670f8 55%, #e88bc4 100%)',
+                  background: 'linear-gradient(135deg, #e78aab 0%, #c43c6a 100%)',
                 }}
               >
                 {(profile?.fullName ?? 'M').slice(0, 1).toUpperCase()}
@@ -513,9 +513,9 @@ export function DashboardPage() {
                 ]).map((item, idx) => {
                   const href = resolveTargetHref(item) ?? '/courses'
                   const palettes = [
-                    { bg: 'linear-gradient(135deg, #6be0f4 0%, #a594f9 100%)', Icon: Headphones },
-                    { bg: 'linear-gradient(135deg, #f39ac0 0%, #8f7bf6 100%)', Icon: Layers },
-                    { bg: 'linear-gradient(135deg, #74e0d8 0%, #87a6f9 100%)', Icon: ClipboardCheck },
+                    { bg: 'linear-gradient(135deg, #ea9bb6 0%, #c43c6a 100%)', Icon: Headphones },
+                    { bg: 'linear-gradient(135deg, #dfa2be 0%, #9b4870 100%)', Icon: Layers },
+                    { bg: 'linear-gradient(135deg, #f0aeb8 0%, #c75a78 100%)', Icon: ClipboardCheck },
                   ]
                   const pal = palettes[idx % palettes.length]
                   const Icon = pal.Icon
@@ -695,13 +695,13 @@ function WeeklySplineChartCard({
         >
           <defs>
             <linearGradient id="actualStroke4sfl" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#d87dd8" />
-              <stop offset="52%" stopColor="#8d6af5" />
-              <stop offset="100%" stopColor="#6355e8" />
+              <stop offset="0%" stopColor="#e588a8" />
+              <stop offset="55%" stopColor="#d14b78" />
+              <stop offset="100%" stopColor="#b0305d" />
             </linearGradient>
             <linearGradient id="actualFill4sfl" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#a77bf3" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#a77bf3" stopOpacity="0" />
+              <stop offset="0%" stopColor="#d14b78" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#d14b78" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -742,14 +742,14 @@ function WeeklySplineChartCard({
             />
           )}
 
-          {/* Target smooth reference line (Aqua like Figma) */}
+          {/* Target smooth reference line (Soft Dusty Sakura) */}
           <path
             d={targetPath}
             fill="none"
-            stroke="#56ccf2"
+            stroke="#dca0b6"
             strokeWidth={2.2}
             strokeDasharray="6 6"
-            opacity="0.75"
+            opacity="0.85"
           />
 
           {/* Primary smooth spline */}
@@ -780,12 +780,12 @@ function WeeklySplineChartCard({
                 />
                 {isActive && (
                   <>
-                    <circle cx={pt.x} cy={pt.y} r={8} fill="#8d6af5" opacity="0.22" />
+                    <circle cx={pt.x} cy={pt.y} r={8} fill="#d14b78" opacity="0.22" />
                     <circle
                       cx={pt.x}
                       cy={pt.y}
                       r={5}
-                      fill="#242730"
+                      fill="#381d2a"
                       stroke="#ffffff"
                       strokeWidth={2.5}
                     />
@@ -811,7 +811,7 @@ function WeeklySplineChartCard({
                 width={84}
                 height={36}
                 rx={12}
-                fill="#242730"
+                fill="#381d2a"
               />
               <text
                 x={42}

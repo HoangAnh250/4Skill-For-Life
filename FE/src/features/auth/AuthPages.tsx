@@ -23,7 +23,7 @@ function AuthShell({
         <div className="text-center space-y-2">
           <div
             className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-md"
-            style={{ background: 'linear-gradient(135deg, #6be0f4 0%, #6355e8 60%, #e583c0 100%)' }}
+            style={{ background: 'linear-gradient(135deg, #e06d95 0%, #b83864 100%)' }}
           >
             <GraduationCap className="h-6 w-6" />
           </div>

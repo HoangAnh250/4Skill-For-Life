@@ -340,12 +340,12 @@ function CourseCard({
               <VisualIcon className="h-5 w-5 text-white" strokeWidth={2} />
             </div>
             {isOwner ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#6355e8]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#b83662]">
                 <Crown className="h-3 w-3" />
                 Chủ khóa
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#352f4a]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#3b2831]">
                 <Eye className="h-3 w-3" />
                 Viewer
               </span>

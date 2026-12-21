@@ -70,9 +70,9 @@ export function AppShell() {
     navigate(q ? `/courses?q=${encodeURIComponent(q)}` : '/courses')
   }
 
-  const renderDarkNav = (collapsed: boolean) => (
+  const renderNav = (collapsed: boolean) => (
     <div className="flex flex-1 flex-col justify-between overflow-y-auto py-4">
-      <nav aria-label="Điều hướng chính" className={cn('space-y-1', collapsed ? 'px-2.5' : 'pl-5 pr-0')}>
+      <nav aria-label="Điều hướng chính" className={cn('space-y-1', collapsed ? 'px-2.5' : 'px-3')}>
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon
           return (
@@ -83,20 +83,11 @@ export function AppShell() {
               title={collapsed ? item.label : undefined}
               className={({ isActive }) =>
                 cn(
-                  'group flex items-center gap-3 py-2.5 text-[13.5px] font-medium transition-all duration-200',
-                  collapsed
-                    ? cn(
-                        'justify-center rounded-2xl px-2',
-                        isActive
-                          ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-sm'
-                          : 'text-[var(--sidebar-text)] hover:bg-white/10 hover:text-white',
-                      )
-                    : cn(
-                        'pl-4 pr-4',
-                        isActive
-                          ? 'sidebar-active-pill font-semibold'
-                          : 'rounded-l-full text-[var(--sidebar-text)] hover:bg-white/8 hover:text-white',
-                      ),
+                  'group flex items-center gap-3 rounded-2xl py-2.5 text-[13.5px] font-medium transition-all duration-150',
+                  collapsed ? 'justify-center px-2' : 'px-3.5',
+                  isActive
+                    ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs border border-[var(--border-default)]'
+                    : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)] border border-transparent',
                 )
               }
             >
@@ -104,28 +95,14 @@ export function AppShell() {
                 <>
                   <Icon
                     className={cn(
-                      'h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105',
-                      isActive ? 'text-[var(--brand-primary)]' : 'text-[var(--sidebar-text-muted)] group-hover:text-white',
+                      'h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105',
+                      isActive
+                        ? 'text-[var(--brand-primary)]'
+                        : 'text-[var(--sidebar-text-muted)] group-hover:text-[var(--brand-primary)]',
                     )}
                     strokeWidth={1.9}
                   />
-                  {!collapsed && (
-                    <span className="flex flex-1 items-center justify-between truncate">
-                      <span className="truncate">{item.label}</span>
-                      {item.phase > 1 && (
-                        <span
-                          className={cn(
-                            'text-[10px] font-medium px-1.5 py-0.5 rounded-full',
-                            isActive
-                              ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]'
-                              : 'bg-white/10 text-[var(--sidebar-text-muted)]',
-                          )}
-                        >
-                          Đ{item.phase}
-                        </span>
-                      )}
-                    </span>
-                  )}
+                  {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                 </>
               )}
             </NavLink>
@@ -133,8 +110,8 @@ export function AppShell() {
         })}
       </nav>
 
-      {/* Bottom utility links + Soft Glass Study Goal card */}
-      <div className={cn('mt-6 space-y-4', collapsed ? 'px-2.5' : 'px-5')}>
+      {/* Bottom utility links + Soft Minimalist Sakura Goal Card */}
+      <div className={cn('mt-6 space-y-4', collapsed ? 'px-2.5' : 'px-3.5')}>
         <div className="h-px bg-[var(--sidebar-divider)]" />
 
         <div className="space-y-1">
@@ -145,8 +122,8 @@ export function AppShell() {
               cn(
                 'flex items-center gap-3 rounded-2xl px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-[var(--sidebar-text)] hover:bg-white/8 hover:text-white',
+                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)]',
                 collapsed && 'justify-center px-2',
               )
             }
@@ -163,13 +140,13 @@ export function AppShell() {
                 cn(
                   'flex items-center gap-3 rounded-2xl px-3 py-2 text-[13px] font-medium transition-colors',
                   isActive
-                    ? 'bg-white/15 text-white'
-                    : 'text-[var(--sidebar-text)] hover:bg-white/8 hover:text-white',
+                    ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs'
+                    : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)]',
                   collapsed && 'justify-center px-2',
                 )
               }
             >
-              <ShieldCheck className="h-[17px] w-[17px] shrink-0 text-[#6be0f4]" />
+              <ShieldCheck className="h-[17px] w-[17px] shrink-0 text-[var(--brand-primary)]" />
               {!collapsed && <span className="truncate">Quản trị</span>}
             </NavLink>
           )}
@@ -181,8 +158,8 @@ export function AppShell() {
               cn(
                 'flex items-center gap-3 rounded-2xl px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-[var(--sidebar-text)] hover:bg-white/8 hover:text-white',
+                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)]',
                 collapsed && 'justify-center px-2',
               )
             }
@@ -192,16 +169,12 @@ export function AppShell() {
           </NavLink>
         </div>
 
-        {/* Soft Glass Goal Card (Figma sidebar bottom card motif) */}
+        {/* Minimalist Sakura Daily Goal Card */}
         {!collapsed && (
-          <div className="relative overflow-hidden rounded-[22px] bg-[var(--sidebar-bg-elevated)] p-4 border border-white/10">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-gradient-to-br from-[#df89d6]/40 to-[#6be0f4]/35 blur-xl"
-            />
+          <div className="relative overflow-hidden rounded-[20px] bg-[var(--sidebar-bg-elevated)] p-4 border border-[var(--border-default)] shadow-xs">
             <div className="relative space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                <Sparkles className="h-3.5 w-3.5 text-[#f093c7]" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                <Sparkles className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                 <span>Mục tiêu hôm nay</span>
               </div>
               <p className="text-[11.5px] leading-relaxed text-[var(--sidebar-text-muted)]">
@@ -209,10 +182,7 @@ export function AppShell() {
               </p>
               <Link
                 to="/lessons/00000000-0000-4000-8000-000000000004"
-                className="mt-1 inline-flex items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
-                style={{
-                  background: 'linear-gradient(135deg, #df89d6 0%, #8670f8 100%)',
-                }}
+                className="mt-1 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#b5305e] to-[#cf4e7a] px-4 py-1.5 text-xs font-semibold text-white shadow-xs hover:opacity-95 transition-opacity"
               >
                 Vào học ngay
               </Link>
@@ -224,102 +194,102 @@ export function AppShell() {
   )
 
   return (
-    /* Full-bleed edge-to-edge desktop & mobile workspace shell */
+    /* Full-bleed edge-to-edge Minimalist Sakura desktop & mobile workspace shell */
     <div className="flex min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Desktop Anchored Dark Plum Sidebar flush to left viewport edge */}
+      {/* Desktop Light Sakura Sidebar flush to left viewport edge */}
       <aside
         className={cn(
-          'hidden lg:flex lg:flex-col lg:shrink-0 bg-[var(--sidebar-bg)] text-white transition-[width] duration-200 sticky top-0 h-screen z-20',
+          'hidden lg:flex lg:flex-col lg:shrink-0 bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] border-r border-[var(--border-default)] transition-[width] duration-200 sticky top-0 h-screen z-20',
           sidebarCollapsed ? 'w-[78px]' : 'w-[248px]',
         )}
       >
-          <div
-            className={cn(
-              'flex h-17 items-center px-5',
-              sidebarCollapsed ? 'justify-center px-2' : 'justify-between',
-            )}
-          >
-            <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
-                style={{
-                  background: 'linear-gradient(135deg, #6be0f4 0%, #7a68f6 60%, #e583c0 100%)',
-                }}
-              >
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              {!sidebarCollapsed && (
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold tracking-tight text-white">
-                    4Skill For Life
-                  </p>
-                  <p className="truncate text-[10.5px] text-[var(--sidebar-text-muted)]">
-                    TOEIC & Practical English
-                  </p>
-                </div>
-              )}
-            </NavLink>
-            {!sidebarCollapsed && (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label="Thu gọn thanh bên"
-                className="rounded-full p-1.5 text-[var(--sidebar-text-muted)] hover:bg-white/10 hover:text-white cursor-pointer"
-              >
-                <PanelLeftClose className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          {sidebarCollapsed && (
-            <div className="flex justify-center pb-1">
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label="Mở rộng thanh bên"
-                className="rounded-full p-1.5 text-[var(--sidebar-text-muted)] hover:bg-white/10 hover:text-white cursor-pointer"
-              >
-                <PanelLeftOpen className="h-4 w-4" />
-              </button>
-            </div>
+        <div
+          className={cn(
+            'flex h-17 items-center px-4',
+            sidebarCollapsed ? 'justify-center px-2' : 'justify-between',
           )}
-
-          {renderDarkNav(sidebarCollapsed)}
-        </aside>
-
-        {/* Mobile Drawer */}
-        {mobileDrawerOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+        >
+          <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
             <div
-              className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
-              onClick={() => setMobileDrawerOpen(false)}
-            />
-            <aside className="relative z-10 flex w-66 flex-col rounded-r-[28px] bg-[var(--sidebar-bg)] text-white shadow-2xl">
-              <div className="flex h-16 items-center justify-between px-5">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="flex h-9 w-9 items-center justify-center rounded-2xl text-white"
-                    style={{
-                      background: 'linear-gradient(135deg, #6be0f4 0%, #7a68f6 60%, #e583c0 100%)',
-                    }}
-                  >
-                    <GraduationCap className="h-5 w-5" />
-                  </div>
-                  <span className="text-sm font-bold">4Skill For Life</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  aria-label="Đóng menu"
-                  className="rounded-full p-1.5 text-[var(--sidebar-text-muted)] hover:bg-white/10 hover:text-white cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+              style={{
+                background: 'linear-gradient(135deg, #d85a84 0%, #b83864 100%)',
+              }}
+            >
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold tracking-tight text-[var(--text-primary)]">
+                  4Skill For Life
+                </p>
+                <p className="truncate text-[10.5px] text-[var(--sidebar-text-muted)]">
+                  TOEIC & Practical English
+                </p>
               </div>
-              {renderDarkNav(false)}
-            </aside>
+            )}
+          </NavLink>
+          {!sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label="Thu gọn thanh bên"
+              className="rounded-full p-1.5 text-[var(--sidebar-text-muted)] hover:bg-[var(--brand-primary-soft)] hover:text-[var(--brand-primary)] cursor-pointer"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {sidebarCollapsed && (
+          <div className="flex justify-center pb-1">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label="Mở rộng thanh bên"
+              className="rounded-full p-1.5 text-[var(--sidebar-text-muted)] hover:bg-[var(--brand-primary-soft)] hover:text-[var(--brand-primary)] cursor-pointer"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
           </div>
         )}
+
+        {renderNav(sidebarCollapsed)}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+          <aside className="relative z-10 flex w-66 flex-col rounded-r-[28px] bg-[var(--sidebar-bg)] text-[var(--sidebar-text)] shadow-2xl border-r border-[var(--border-default)]">
+            <div className="flex h-16 items-center justify-between px-5">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-2xl text-white"
+                  style={{
+                    background: 'linear-gradient(135deg, #d85a84 0%, #b83864 100%)',
+                  }}
+                >
+                  <GraduationCap className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-bold text-[var(--text-primary)]">4Skill For Life</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Đóng menu"
+                className="rounded-full p-1.5 text-[var(--sidebar-text-muted)] hover:bg-[var(--brand-primary-soft)] hover:text-[var(--brand-primary)] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {renderNav(false)}
+          </aside>
+        </div>
+      )}
 
         {/* Main Workspace Column — 100% edge-to-edge */}
         <div className="flex min-w-0 flex-1 flex-col">

@@ -18,59 +18,59 @@ export interface CourseVisualTheme {
 }
 
 /**
- * Cohesive pastel-to-luminous gradient palette inspired directly by Figma's
- * Aqua-Coral, Orchid-Violet, and Sky-Rose harmony — derived dynamically from `course.template`.
+ * Minimalist Sakura & Dusty Rose monochrome-tonal palette — calm, airy,
+ * and eye-friendly for extended study sessions (no loud rainbow gradients).
  */
 export function getCourseVisualTheme(template?: Course['template']): CourseVisualTheme {
   switch (template) {
     case 'dayBased':
       return {
-        gradient: 'linear-gradient(135deg, #6be0f4 0%, #a5bcf8 52%, #f18d8d 100%)',
-        iconBg: 'linear-gradient(135deg, #56d4ef 0%, #8f9ef8 100%)',
+        gradient: 'linear-gradient(135deg, #f3bfd1 0%, #d87a9b 100%)',
+        iconBg: 'linear-gradient(135deg, #e79ab5 0%, #c8527b 100%)',
         Icon: CalendarRange,
-        accentHex: '#6355e8',
+        accentHex: '#c43c6a',
       }
     case 'skillBased':
       return {
-        gradient: 'linear-gradient(135deg, #df89d6 0%, #9b7cf6 52%, #6c63ff 100%)',
-        iconBg: 'linear-gradient(135deg, #d678d0 0%, #7163f8 100%)',
+        gradient: 'linear-gradient(135deg, #e9b4c9 0%, #b96285 100%)',
+        iconBg: 'linear-gradient(135deg, #db94b0 0%, #a4496f 100%)',
         Icon: Headphones,
-        accentHex: '#6c63ff',
+        accentHex: '#a4496f',
       }
     case 'practice':
       return {
-        gradient: 'linear-gradient(135deg, #6fdce2 0%, #9abaf9 54%, #e583b8 100%)',
-        iconBg: 'linear-gradient(135deg, #56d2dc 0%, #8e9df8 100%)',
+        gradient: 'linear-gradient(135deg, #f6c9d2 0%, #d48397 100%)',
+        iconBg: 'linear-gradient(135deg, #eca7b6 0%, #c2627b 100%)',
         Icon: Target,
-        accentHex: '#2cb5d8',
+        accentHex: '#c2627b',
       }
     case 'examPreparation':
       return {
-        gradient: 'linear-gradient(135deg, #f39ab3 0%, #b585f2 52%, #7678f5 100%)',
-        iconBg: 'linear-gradient(135deg, #ec85a8 0%, #816bf5 100%)',
+        gradient: 'linear-gradient(135deg, #dfb4c8 0%, #9e5476 100%)',
+        iconBg: 'linear-gradient(135deg, #cd92ae 0%, #8a3f62 100%)',
         Icon: ClipboardList,
-        accentHex: '#8b5cf6',
+        accentHex: '#8a3f62',
       }
     case 'vocabulary':
       return {
-        gradient: 'linear-gradient(135deg, #98a9fc 0%, #c084f5 50%, #f08cb8 100%)',
-        iconBg: 'linear-gradient(135deg, #7c8cf8 0%, #d878c0 100%)',
+        gradient: 'linear-gradient(135deg, #f0bfd5 0%, #c9688f 100%)',
+        iconBg: 'linear-gradient(135deg, #e49cbd 0%, #b54d77 100%)',
         Icon: Layers,
-        accentHex: '#7c5ce8',
+        accentHex: '#b54d77',
       }
     case 'custom':
       return {
-        gradient: 'linear-gradient(135deg, #86d8f7 0%, #b9a4f8 52%, #f3a4b6 100%)',
-        iconBg: 'linear-gradient(135deg, #64ccf4 0%, #a58df6 100%)',
+        gradient: 'linear-gradient(135deg, #f4c6cf 0%, #cf7b91 100%)',
+        iconBg: 'linear-gradient(135deg, #e7a3b2 0%, #bc5e78 100%)',
         Icon: Sparkles,
-        accentHex: '#6355e8',
+        accentHex: '#bc5e78',
       }
     default:
       return {
-        gradient: 'linear-gradient(135deg, #74d9f2 0%, #8896f7 100%)',
-        iconBg: 'linear-gradient(135deg, #56ccf2 0%, #6355e8 100%)',
+        gradient: 'linear-gradient(135deg, #f1bdd0 0%, #cc6c8e 100%)',
+        iconBg: 'linear-gradient(135deg, #e39bb5 0%, #b84b73 100%)',
         Icon: BookOpen,
-        accentHex: '#6355e8',
+        accentHex: '#c43c6a',
       }
   }
 }

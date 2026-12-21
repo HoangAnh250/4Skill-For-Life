@@ -330,7 +330,7 @@ export function FlashcardHubPage() {
                           className="p-5 text-white relative"
                           style={{
                             background:
-                              'linear-gradient(135deg, #6355e8 0%, #8f7bf6 52%, #56ccf2 100%)',
+                              'linear-gradient(135deg, #b53a65 0%, #d46289 100%)',
                           }}
                         >
                           <div className="flex items-start justify-between gap-2">

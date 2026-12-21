@@ -1,54 +1,53 @@
 @import "tailwindcss";
 
 :root {
-  /* Outer soft lavender-ice backdrop (inspired by Figma canvas) */
-  --bg-backdrop: linear-gradient(135deg, #e3ebf8 0%, #ececf7 52%, #f1e9f6 100%);
+  /* Minimalist Light Sakura Canvas & Surfaces — airy, calm, long-study friendly */
+  --bg-backdrop: linear-gradient(135deg, #fff7fa 0%, #fdf2f6 52%, #faf0f4 100%);
 
-  /* Inner workspace canvas & surfaces */
-  --bg-canvas: #f7f8fc;
+  --bg-canvas: #fffbfd;
   --bg-surface: #ffffff;
-  --bg-surface-glass: rgba(255, 255, 255, 0.88);
-  --bg-muted: #eff1f8;
-  --bg-subtle: #e4e7f2;
+  --bg-surface-glass: rgba(255, 255, 255, 0.92);
+  --bg-muted: #f8eef2;
+  --bg-subtle: #f1e1e8;
 
-  /* Anchored Deep Plum-Charcoal Sidebar (harmonized with Figma #3A314C) */
-  --sidebar-bg: #352f4a;
-  --sidebar-bg-elevated: rgba(255, 255, 255, 0.09);
-  --sidebar-text: #e2e0ef;
-  --sidebar-text-muted: #9e9ab8;
-  --sidebar-divider: rgba(255, 255, 255, 0.14);
+  /* Light Minimalist Sakura Sidebar (Notion-inspired soft blush) */
+  --sidebar-bg: #faf0f4;
+  --sidebar-bg-elevated: #ffffff;
+  --sidebar-text: #3b2831;
+  --sidebar-text-muted: #755966;
+  --sidebar-divider: rgba(164, 72, 104, 0.14);
 
-  --border-default: rgba(63, 39, 102, 0.07);
-  --border-strong: rgba(63, 39, 102, 0.15);
+  --border-default: rgba(164, 72, 104, 0.1);
+  --border-strong: rgba(164, 72, 104, 0.2);
 
-  --text-primary: #242730;
-  --text-secondary: #53596b;
-  --text-muted: #636978;
+  --text-primary: #2b1d24;
+  --text-secondary: #5f4b54;
+  --text-muted: #745e68;
 
-  /* Refined Brand Palette: Indigo-Violet Primary + Sky-Aqua Secondary (WCAG AA >= 4.5:1) */
-  --brand-primary: #5b4ce0;
-  --brand-primary-hover: #4a3cc9;
-  --brand-primary-soft: #f1effe;
-  --brand-primary-tint: #dcd8fc;
+  /* Minimalist Sakura Rose Palette (WCAG AA >= 4.5:1) */
+  --brand-primary: #b5305e;
+  --brand-primary-hover: #9a244d;
+  --brand-primary-soft: #fcecf2;
+  --brand-primary-tint: #f5d0de;
   --brand-on-primary: #ffffff;
 
-  --brand-secondary: #0e7c9b;
-  --brand-secondary-soft: #eaf9fd;
+  --brand-secondary: #8e4468;
+  --brand-secondary-soft: #f6ebf1;
 
-  --status-success: #11704f;
-  --status-success-bg: #e2f7ef;
+  --status-success: #146c4b;
+  --status-success-bg: #e5f6ee;
   --status-warning: #9a5209;
-  --status-warning-bg: #fef3e2;
-  --status-danger: #c4234e;
+  --status-warning-bg: #fef4e6;
+  --status-danger: #b92347;
   --status-danger-bg: #fdebf0;
-  --status-info: #146696;
-  --status-info-bg: #e8f5fc;
+  --status-info: #3a5f8a;
+  --status-info-bg: #edf4fb;
 
-  /* Soft violet-tinted ambient shadows (matching Figma #3F27661A) */
-  --shadow-shell: 0 22px 70px -18px rgba(63, 39, 102, 0.16), 0 4px 16px -4px rgba(63, 39, 102, 0.06);
-  --shadow-card: 0 12px 40px -12px rgba(63, 39, 102, 0.09), 0 2px 8px -2px rgba(63, 39, 102, 0.04);
-  --shadow-card-hover: 0 20px 52px -14px rgba(99, 85, 232, 0.18), 0 4px 14px -4px rgba(63, 39, 102, 0.07);
-  --shadow-pill: 0 8px 28px -8px rgba(63, 39, 102, 0.12);
+  /* Soft sakura-tinted ambient shadows */
+  --shadow-shell: 0 20px 60px -18px rgba(140, 56, 86, 0.12), 0 4px 16px -4px rgba(140, 56, 86, 0.05);
+  --shadow-card: 0 10px 32px -12px rgba(140, 56, 86, 0.08), 0 2px 8px -2px rgba(140, 56, 86, 0.03);
+  --shadow-card-hover: 0 18px 44px -14px rgba(196, 60, 106, 0.16), 0 4px 14px -4px rgba(140, 56, 86, 0.06);
+  --shadow-pill: 0 6px 22px -8px rgba(140, 56, 86, 0.1);
 
   --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   --font-reading: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
@@ -56,35 +55,35 @@
 }
 
 .dark {
-  --bg-backdrop: linear-gradient(135deg, #0d0c18 0%, #121020 55%, #171226 100%);
+  --bg-backdrop: linear-gradient(135deg, #140e12 0%, #191217 55%, #1e151b 100%);
 
-  --bg-canvas: #141322;
-  --bg-surface: #1c1b2e;
-  --bg-surface-glass: rgba(28, 27, 46, 0.9);
-  --bg-muted: #25243b;
-  --bg-subtle: #312f4c;
+  --bg-canvas: #161014;
+  --bg-surface: #21181e;
+  --bg-surface-glass: rgba(33, 24, 30, 0.92);
+  --bg-muted: #2d2028;
+  --bg-subtle: #3b2a35;
 
-  --sidebar-bg: #0f0e1b;
-  --sidebar-bg-elevated: rgba(255, 255, 255, 0.06);
-  --sidebar-text: #dfddf0;
-  --sidebar-text-muted: #8b87a8;
-  --sidebar-divider: rgba(255, 255, 255, 0.09);
+  --sidebar-bg: #1b1318;
+  --sidebar-bg-elevated: rgba(255, 255, 255, 0.05);
+  --sidebar-text: #f2e5eb;
+  --sidebar-text-muted: #b49ba7;
+  --sidebar-divider: rgba(240, 180, 205, 0.12);
 
-  --border-default: rgba(180, 175, 224, 0.12);
-  --border-strong: rgba(180, 175, 224, 0.22);
+  --border-default: rgba(240, 180, 205, 0.13);
+  --border-strong: rgba(240, 180, 205, 0.24);
 
-  --text-primary: #f3f4fa;
-  --text-secondary: #b2b5ca;
-  --text-muted: #969ab5;
+  --text-primary: #f7eef2;
+  --text-secondary: #c6b2bc;
+  --text-muted: #a9929e;
 
-  --brand-primary: #8b7ef8;
-  --brand-primary-hover: #a095fa;
-  --brand-primary-soft: rgba(139, 126, 248, 0.16);
-  --brand-primary-tint: rgba(139, 126, 248, 0.3);
+  --brand-primary: #ec7aa0;
+  --brand-primary-hover: #f395b4;
+  --brand-primary-soft: rgba(236, 122, 160, 0.15);
+  --brand-primary-tint: rgba(236, 122, 160, 0.3);
   --brand-on-primary: #ffffff;
 
-  --brand-secondary: #56d4ef;
-  --brand-secondary-soft: rgba(86, 212, 239, 0.14);
+  --brand-secondary: #d896b4;
+  --brand-secondary-soft: rgba(216, 150, 180, 0.14);
 
   --status-success: #4ade80;
   --status-success-bg: rgba(74, 222, 128, 0.14);
@@ -92,12 +91,12 @@
   --status-warning-bg: rgba(251, 191, 36, 0.14);
   --status-danger: #fb7185;
   --status-danger-bg: rgba(251, 113, 133, 0.15);
-  --status-info: #56d4ef;
-  --status-info-bg: rgba(86, 212, 239, 0.14);
+  --status-info: #93c5fd;
+  --status-info-bg: rgba(147, 197, 253, 0.14);
 
   --shadow-shell: 0 24px 70px -16px rgba(0, 0, 0, 0.55);
   --shadow-card: 0 14px 40px -12px rgba(0, 0, 0, 0.42);
-  --shadow-card-hover: 0 22px 52px -12px rgba(139, 126, 248, 0.22);
+  --shadow-card-hover: 0 22px 52px -12px rgba(236, 122, 160, 0.2);
   --shadow-pill: 0 8px 28px -8px rgba(0, 0, 0, 0.45);
 }
 
