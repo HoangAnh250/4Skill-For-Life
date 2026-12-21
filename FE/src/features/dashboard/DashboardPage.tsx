@@ -226,8 +226,8 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Figma-inspired 2-Column Asymmetric Desktop Layout */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_316px]">
+      {/* Figma-inspired 2-Column Asymmetric Desktop Layout (works smoothly from 1280/1366px up) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_292px] xl:grid-cols-[minmax(0,1fr)_328px]">
         {/* LEFT MAIN COLUMN */}
         <div className="min-w-0 space-y-7">
           {/* W05 Hero: Tiếp tục học */}

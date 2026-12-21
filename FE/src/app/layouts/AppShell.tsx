@@ -223,13 +223,13 @@ export function AppShell() {
 
   return (
     /* Figma-inspired softly framed rounded window shell on desktop */
-    <div className="min-h-screen lg:p-3.5 xl:p-4">
-      <div className="mx-auto flex min-h-screen lg:min-h-[calc(100vh-2rem)] max-w-[1520px] overflow-x-clip lg:rounded-[30px] bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:shadow-[var(--shadow-shell)] lg:border lg:border-white/60 dark:lg:border-white/10">
+    <div className="min-h-screen lg:p-3">
+      <div className="mx-auto flex min-h-screen lg:min-h-[calc(100vh-1.5rem)] w-full max-w-[1680px] overflow-x-clip lg:rounded-[28px] bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:shadow-[var(--shadow-shell)] lg:border lg:border-white/60 dark:lg:border-white/10">
         {/* Desktop Anchored Dark Plum Sidebar with soft outer rounded left corners */}
         <aside
           className={cn(
-            'hidden lg:flex lg:flex-col lg:shrink-0 bg-[var(--sidebar-bg)] text-white transition-[width] duration-200 sticky top-4 h-[calc(100vh-2rem)] rounded-l-[30px] z-20',
-            sidebarCollapsed ? 'w-[78px]' : 'w-[254px]',
+            'hidden lg:flex lg:flex-col lg:shrink-0 bg-[var(--sidebar-bg)] text-white transition-[width] duration-200 sticky top-3 h-[calc(100vh-1.5rem)] rounded-l-[28px] z-20',
+            sidebarCollapsed ? 'w-[78px]' : 'w-[248px]',
           )}
         >
           <div
@@ -391,7 +391,7 @@ export function AppShell() {
 
           <main
             key={location.pathname}
-            className="animate-page-in mx-auto w-full max-w-[1240px] flex-1 px-4 pb-8 pt-2 lg:px-8"
+            className="animate-page-in mx-auto w-full max-w-[1440px] flex-1 px-5 pb-8 pt-3 lg:px-7 xl:px-9"
           >
             <Outlet />
           </main>
