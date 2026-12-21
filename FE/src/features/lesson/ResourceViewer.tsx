@@ -701,6 +701,7 @@ function AudioPlaylistPane({
   const [streamUrls, setStreamUrls] = useState<Record<string, string>>({})
   const [audioError, setAudioError] = useState<string | null>(null)
   const [retriedUrlMap, setRetriedUrlMap] = useState<Record<string, boolean>>({})
+  const fetchingAssetRef = useRef<string | null>(null)
 
   const {
     activeAudioId,
@@ -738,23 +739,10 @@ function AudioPlaylistPane({
     return () => window.clearInterval(timer)
   }, [isPlaying, isCurrentActive, tick])
 
-  // Real HTTP mode: sync HTML5 <audio> element with store play/pause & playbackRate
-  useEffect(() => {
-    if (API_MODE !== 'http') return
-    const el = audioRef.current
-    if (!el || !currentStreamUrl) return
-    el.playbackRate = playbackRate
-    if (isCurrentActive && isPlaying) {
-      void el.play().catch(() => {
-        setPlaying(false)
-      })
-    } else {
-      el.pause()
-    }
-  }, [isCurrentActive, isPlaying, playbackRate, currentStreamUrl, setPlaying])
-
   const fetchTrackAccessUrl = async (res: Resource, trackId: string): Promise<string | null> => {
     if (!res.assetId) return res.url ?? null
+    if (fetchingAssetRef.current === trackId) return null
+    fetchingAssetRef.current = trackId
     try {
       const acc = await learningService.requestAccess(res.assetId, { action: 'view' })
       setStreamUrls((prev) => ({ ...prev, [trackId]: acc.url }))
@@ -766,10 +754,39 @@ function AudioPlaylistPane({
         onForbidden(err.message)
         return null
       }
+      setPlaying(false)
       setAudioError(err instanceof Error ? err.message : 'Không thể lấy liên kết phát audio.')
       return null
+    } finally {
+      if (fetchingAssetRef.current === trackId) {
+        fetchingAssetRef.current = null
+      }
     }
   }
+
+  // Real HTTP mode: when AudioPlaylistPane remounts (e.g. after switching Audio -> PDF -> Audio),
+  // re-acquire a fresh signed URL if this track is already active in store so <audio> mounts & resumes!
+  useEffect(() => {
+    if (API_MODE !== 'http') return
+    if (!isCurrentActive || !current || currentStreamUrl) return
+    void fetchTrackAccessUrl(current, currentAssetId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCurrentActive, currentAssetId, currentStreamUrl])
+
+  // Real HTTP mode: sync HTML5 <audio> element with store play/pause & playbackRate
+  useEffect(() => {
+    if (API_MODE !== 'http') return
+    const el = audioRef.current
+    if (!el || !currentStreamUrl || !isCurrentActive) return
+    el.playbackRate = playbackRate
+    if (isPlaying) {
+      void el.play().catch(() => {
+        setPlaying(false)
+      })
+    } else {
+      el.pause()
+    }
+  }, [isCurrentActive, isPlaying, playbackRate, currentStreamUrl, setPlaying])
 
   const handleSelectAndAccessTrack = async (idx: number, res: Resource, autoPlay = true) => {
     onSelectIndex(idx)
@@ -783,6 +800,21 @@ function AudioPlaylistPane({
     selectTrack(id, res.title, res.durationSeconds ?? 42 + idx * 3, autoPlay)
   }
 
+  const handleTogglePlayButton = async () => {
+    if (!current) return
+    if (!isCurrentActive) {
+      await handleSelectAndAccessTrack(selectedIndex, current, true)
+      return
+    }
+    if (API_MODE === 'http' && !currentStreamUrl) {
+      const url = await fetchTrackAccessUrl(current, currentAssetId)
+      if (!url) return
+      setPlaying(true)
+      return
+    }
+    togglePlay()
+  }
+
   const handleSeek = (nextSeconds: number) => {
     const clamped = Math.max(0, Math.min(nextSeconds, displayDuration))
     if (API_MODE === 'http' && audioRef.current && isCurrentActive) {
@@ -793,19 +825,25 @@ function AudioPlaylistPane({
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--bg-surface)]">
-      {/* Real HTML5 Audio element when connected to Backend HTTP */}
-      {API_MODE === 'http' && currentStreamUrl && (
+      {/* Real HTML5 Audio element when connected to Backend HTTP (strictly 1 active <audio> source) */}
+      {API_MODE === 'http' && isCurrentActive && currentStreamUrl && (
         <audio
+          key={currentAssetId}
           ref={audioRef}
           src={currentStreamUrl}
           preload="metadata"
           onLoadedMetadata={(e) => {
             const el = e.currentTarget
-            const saved = positionsByAssetId[currentAssetId] ?? 0
-            if (saved > 0 && saved < el.duration - 0.5) {
+            const store = useMediaStore.getState()
+            const saved = store.positionsByAssetId[currentAssetId] ?? 0
+            if (saved > 0 && Number.isFinite(el.duration) && saved < el.duration - 0.5) {
               el.currentTime = saved
             }
+            el.playbackRate = store.playbackRate
             setTrackPosition(currentAssetId, el.currentTime, el.duration)
+            if (store.activeAudioId === currentAssetId && store.isPlaying) {
+              void el.play().catch(() => setPlaying(false))
+            }
           }}
           onTimeUpdate={(e) => {
             const el = e.currentTarget
@@ -898,13 +936,7 @@ function AudioPlaylistPane({
 
             <Button
               size="md"
-              onClick={() => {
-                if (!isCurrentActive && current) {
-                  void handleSelectAndAccessTrack(selectedIndex, current, true)
-                } else {
-                  togglePlay()
-                }
-              }}
+              onClick={() => void handleTogglePlayButton()}
               aria-label={isCurrentActive && isPlaying ? 'Tạm dừng audio' : 'Phát audio'}
             >
               {isCurrentActive && isPlaying ? (

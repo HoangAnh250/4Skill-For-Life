@@ -365,11 +365,11 @@ export function ExamAttemptPage() {
               {currentSection ? currentSection.title : 'Phòng làm đề TOEIC'}
             </h1>
             <p className="truncate text-xs leading-snug text-[var(--text-muted)]">
-              Đã trả lời{' '}
+              <span className="hidden sm:inline">Đã trả lời </span>
               <strong className="font-mono-num text-[var(--text-primary)]">
                 {answeredCount}/{questions.length}
-              </strong>{' '}
-              câu
+              </strong>
+              <span className="hidden sm:inline"> câu</span>
               {lastSavedAt && !saveError && (
                 <>
                   <span className="hidden sm:inline"> · Lưu nháp lúc {lastSavedAt}</span>
@@ -1244,12 +1244,20 @@ function ExamAudioStimulus({
     return () => window.clearInterval(timer)
   }, [isPlaying, isCurrent, tick])
 
+  // Real HTTP mode: re-acquire URL if this exam audio remounts while active
+  useEffect(() => {
+    if (API_MODE !== 'http') return
+    if (!isCurrent || streamUrl || !resource.assetId) return
+    void fetchStreamUrl()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCurrent, streamUrl, resource.assetId])
+
   // Real HTTP mode: sync HTML5 <audio> play/pause
   useEffect(() => {
     if (API_MODE !== 'http') return
     const el = audioRef.current
-    if (!el || !streamUrl) return
-    if (isCurrent && isPlaying) {
+    if (!el || !streamUrl || !isCurrent) return
+    if (isPlaying) {
       void el.play().catch(() => setPlaying(false))
     } else {
       el.pause()
@@ -1270,6 +1278,10 @@ function ExamAudioStimulus({
       setAudioError(null)
       return acc.url
     } catch (err) {
+      if (isApiError(err) && err.status === 403) {
+        useMediaStore.getState().stopAll()
+      }
+      setPlaying(false)
       setAudioError(err instanceof Error ? err.message : 'Không thể lấy liên kết phát audio.')
       return null
     }
@@ -1279,6 +1291,12 @@ function ExamAudioStimulus({
     if (API_MODE === 'http' && !streamUrl && resource.assetId) {
       const url = await fetchStreamUrl()
       if (!url) return
+      if (!isCurrent) {
+        selectTrack(id, resource.title, resource.durationSeconds ?? 35, true)
+      } else {
+        setPlaying(true)
+      }
+      return
     }
     if (!isCurrent) {
       selectTrack(id, resource.title, resource.durationSeconds ?? 35, true)
@@ -1299,16 +1317,23 @@ function ExamAudioStimulus({
 
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
-      {API_MODE === 'http' && streamUrl && (
+      {API_MODE === 'http' && isCurrent && streamUrl && (
         <audio
+          key={id}
           ref={audioRef}
           src={streamUrl}
           preload="metadata"
           onLoadedMetadata={(e) => {
             const el = e.currentTarget
-            const saved = positionsByAssetId[id] ?? 0
-            if (saved > 0 && saved < el.duration - 0.5) el.currentTime = saved
+            const store = useMediaStore.getState()
+            const saved = store.positionsByAssetId[id] ?? 0
+            if (saved > 0 && Number.isFinite(el.duration) && saved < el.duration - 0.5) {
+              el.currentTime = saved
+            }
             setTrackPosition(id, el.currentTime, el.duration)
+            if (store.activeAudioId === id && store.isPlaying) {
+              void el.play().catch(() => setPlaying(false))
+            }
           }}
           onTimeUpdate={(e) => {
             const el = e.currentTarget
