@@ -82,11 +82,20 @@ export function DashboardPage() {
 
   const savePrefsMutation = useMutation({
     mutationFn: (next: Preferences) => learningService.savePreferences(next),
+    onMutate: (next) => {
+      void queryClient.cancelQueries({ queryKey: ['preferences'] })
+      const previous = queryClient.getQueryData<Preferences>(['preferences'])
+      queryClient.setQueryData(['preferences'], next)
+      return { previous }
+    },
     onSuccess: (saved) => {
       queryClient.setQueryData(['preferences'], saved)
       pushToast({ tone: 'success', title: 'Đã lưu bố cục Tổng quan' })
     },
-    onError: (err) => {
+    onError: (err, _next, ctx) => {
+      if (ctx?.previous) {
+        queryClient.setQueryData(['preferences'], ctx.previous)
+      }
       pushToast({
         tone: 'danger',
         title: 'Không thể lưu bố cục',
@@ -254,7 +263,7 @@ export function DashboardPage() {
                     <div className="min-w-0 space-y-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
                         <PlayCircle className="h-3.5 w-3.5 text-[#6be0f4]" />
-                        W05 · Tiếp tục học
+                        Tiếp tục học
                       </span>
                       <h2 className="text-xl font-bold leading-snug text-white break-words">
                         {w05Tile.items[0].title}
@@ -332,14 +341,18 @@ export function DashboardPage() {
                       className="group relative flex h-[178px] flex-col justify-between overflow-hidden rounded-[24px] p-5 text-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)]"
                       style={{ background: visual.gradient }}
                     >
-                      {/* Soft decorative orb */}
+                      {/* Soft decorative orb + bottom dark scrim for crisp WCAG AA white-text contrast */}
                       <div
                         aria-hidden="true"
                         className="pointer-events-none absolute -bottom-10 -right-8 h-32 w-32 rounded-full bg-white/18 blur-xl transition-transform duration-300 group-hover:scale-110"
                       />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#19152e]/85 via-[#19152e]/42 to-transparent"
+                      />
 
                       <div className="relative flex items-start justify-between gap-2">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 backdrop-blur-md shadow-xs transition-transform duration-200 group-hover:scale-105">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#19152e]/25 backdrop-blur-md shadow-xs transition-transform duration-200 group-hover:scale-105">
                           <Icon className="h-6 w-6 text-white" strokeWidth={2} />
                         </div>
 
@@ -350,7 +363,7 @@ export function DashboardPage() {
                             favoriteMutation.mutate(course)
                           }}
                           aria-label={course.favorite ? 'Bỏ yêu thích khóa học' : 'Yêu thích khóa học'}
-                          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/28 text-white backdrop-blur-md hover:bg-white/40 transition-colors cursor-pointer"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#19152e]/28 text-white backdrop-blur-md hover:bg-[#19152e]/45 transition-colors cursor-pointer"
                         >
                           <Heart
                             className={cn('h-4 w-4', course.favorite && 'fill-white text-white')}
@@ -359,11 +372,11 @@ export function DashboardPage() {
                       </div>
 
                       <Link to={`/courses/${course.id}`} className="relative block space-y-1">
-                        <span className="inline-block rounded-full bg-black/15 px-2.5 py-0.5 text-[11px] font-medium text-white/95 backdrop-blur-xs">
+                        <span className="inline-block rounded-full bg-[#19152e]/55 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
                           {course.category} · {formatPercent(course.progress.percent)}
                         </span>
                         <h3
-                          className="line-clamp-2 text-[16px] font-bold leading-snug text-white drop-shadow-xs"
+                          className="line-clamp-2 text-[16px] font-bold leading-snug text-white drop-shadow-sm"
                           title={course.title}
                         >
                           {course.title}
@@ -451,17 +464,19 @@ export function DashboardPage() {
               </div>
             )}
 
-            {/* 2-Column Bold Counters with Hairline Divider (Figma motif) */}
+            {/* 2-Column Bold Counters with Hairline Divider (labels always match displayed metric!) */}
             <div className="mt-5 grid grid-cols-2 divide-x divide-[var(--border-default)] border-t border-[var(--border-default)] pt-4">
               <div className="px-2">
-                <p className="text-xs text-[var(--text-muted)]">Hôm nay (W03)</p>
+                <p className="text-xs text-[var(--text-muted)]">Hôm nay</p>
                 <p className="font-mono-num mt-1 text-2xl font-bold text-[var(--text-primary)]">
                   {todayMins}
                   <span className="ml-0.5 text-xs font-medium text-[var(--text-muted)]">p</span>
                 </p>
               </div>
               <div className="px-2">
-                <p className="text-xs text-[var(--text-muted)]">Thẻ cần ôn (W08)</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {showW08 ? 'Thẻ cần ôn' : 'Bài hoàn thành'}
+                </p>
                 <p className="font-mono-num mt-1 text-2xl font-bold text-[var(--brand-secondary)]">
                   {showW08 ? dueCardsCount : completedCourseLessons}
                 </p>
@@ -488,7 +503,6 @@ export function DashboardPage() {
                 <h2 className="text-[18px] font-bold tracking-tight text-[var(--text-primary)]">
                   Bắt đầu nhanh
                 </h2>
-                <Badge tone="neutral">W16</Badge>
               </div>
 
               <div className="space-y-3">
@@ -591,9 +605,6 @@ export function DashboardPage() {
                       />
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[var(--text-primary)]">
-                          <span className="font-mono-num text-xs text-[var(--text-muted)] mr-1.5">
-                            {entry.widget}
-                          </span>
                           {meta?.label ?? entry.widget}
                         </p>
                         <p className="text-xs text-[var(--text-muted)]">{meta?.description}</p>
@@ -863,7 +874,6 @@ function DashboardWidgetCard({ widgetId, tile }: { widgetId: Widget; tile?: Tile
             {getWidgetIcon(widgetId)}
             {meta.label}
           </span>
-          <Badge tone="neutral">{widgetId}</Badge>
         </div>
         <div className="mt-4 flex items-baseline gap-2">
           <span className="font-mono-num text-3xl font-bold text-[var(--text-primary)]">
@@ -883,7 +893,6 @@ function DashboardWidgetCard({ widgetId, tile }: { widgetId: Widget; tile?: Tile
           {getWidgetIcon(widgetId)}
           {meta.label}
         </span>
-        <Badge tone="neutral">{widgetId}</Badge>
       </div>
 
       {items.length === 0 ? (

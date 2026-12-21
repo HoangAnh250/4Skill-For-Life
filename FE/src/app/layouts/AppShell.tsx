@@ -361,8 +361,8 @@ export function AppShell() {
                   type="search"
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
-                  placeholder="Tìm nhanh khóa học, kỹ năng TOEIC..."
-                  aria-label="Tìm nhanh khóa học"
+                  placeholder="Tìm khóa học"
+                  aria-label="Tìm khóa học"
                   className="h-10.5 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-11 pr-4 text-sm text-[var(--text-primary)] shadow-[var(--shadow-pill)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none transition-shadow"
                 />
               </form>

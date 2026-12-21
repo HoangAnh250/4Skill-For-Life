@@ -25,7 +25,7 @@ import {
   Send,
   X,
 } from 'lucide-react'
-import { learningService } from '@/api/service'
+import { API_MODE, learningService } from '@/api/service'
 import { isApiError, type Answer, type Question, type Resource } from '@/api/types'
 import { formatClock } from '@/lib/format'
 import { DevMockToolbar } from '@/components/dev/DevMockToolbar'
@@ -350,9 +350,9 @@ export function ExamAttemptPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Focus Topbar */}
-      <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur-md lg:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* Focus Topbar — min-h instead of fixed h so narrow 390px screens never clip title */}
+      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-3 py-2 backdrop-blur-md sm:gap-3 sm:px-4 lg:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
           <Link
             to="/practice"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
@@ -360,17 +360,22 @@ export function ExamAttemptPage() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-bold text-[var(--text-primary)]">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-sm font-bold leading-snug text-[var(--text-primary)]">
               {currentSection ? currentSection.title : 'Phòng làm đề TOEIC'}
             </h1>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="truncate text-xs leading-snug text-[var(--text-muted)]">
               Đã trả lời{' '}
               <strong className="font-mono-num text-[var(--text-primary)]">
                 {answeredCount}/{questions.length}
               </strong>{' '}
               câu
-              {lastSavedAt && !saveError && ` · Lưu nháp lúc ${lastSavedAt}`}
+              {lastSavedAt && !saveError && (
+                <>
+                  <span className="hidden sm:inline"> · Lưu nháp lúc {lastSavedAt}</span>
+                  <span className="sm:hidden"> · Đã lưu</span>
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -576,24 +581,13 @@ export function ExamAttemptPage() {
                   />
                 ))}
 
-                {/* Photograph / Graphic Stimulus */}
+                {/* Photograph / Graphic Stimulus (Real image in HTTP mode, placeholder in Mock mode) */}
                 {stimulusImages.map((img, idx) => (
-                  <div
+                  <ExamImageStimulus
                     key={img.assetId ?? idx}
-                    className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-6 text-center space-y-2.5"
-                  >
-                    <div className="mx-auto flex h-28 w-full max-w-sm flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#6be0f4]/20 via-[#8f7bf6]/20 to-[#e88bc4]/20 border border-dashed border-[var(--brand-primary-tint)] p-4">
-                      <ImageIcon className="h-8 w-8 text-[var(--brand-primary)]" />
-                      <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
-                        {img.title}
-                      </p>
-                      <span className="mt-1 text-[11px] text-[var(--text-muted)]">
-                        {currentQuestion.part
-                          ? `Ảnh minh họa Part ${currentQuestion.part} (chế độ mô phỏng)`
-                          : 'Ảnh đề thi Speaking / Writing (chế độ mô phỏng)'}
-                      </span>
-                    </div>
-                  </div>
+                    resource={img}
+                    part={currentQuestion.part}
+                  />
                 ))}
 
                 {/* Reading Passage(s) — supports Single, Double, Triple Passages separated by --- */}
@@ -1120,6 +1114,88 @@ export function ExamAttemptPage() {
   )
 }
 
+function ExamImageStimulus({
+  resource,
+  part,
+}: {
+  resource: Resource
+  part?: number
+}) {
+  const [imgUrl, setImgUrl] = useState<string | null>(resource.url ?? null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [retried, setRetried] = useState(false)
+
+  const loadImageUrl = async () => {
+    if (API_MODE !== 'http' || !resource.assetId) return
+    setLoading(true)
+    setError(null)
+    try {
+      const acc = await learningService.requestAccess(resource.assetId, { action: 'view' })
+      setImgUrl(acc.url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải ảnh đề thi.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    setRetried(false)
+    if (API_MODE === 'http' && resource.assetId) {
+      void loadImageUrl()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resource.assetId])
+
+  if (API_MODE === 'http') {
+    return (
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 space-y-2 text-center">
+        {loading ? (
+          <p className="py-10 text-xs text-[var(--text-muted)]">Đang tải ảnh câu hỏi...</p>
+        ) : error ? (
+          <div className="py-6 space-y-2">
+            <p className="text-xs text-[var(--status-danger)]">{error}</p>
+            <Button size="sm" variant="outline" onClick={() => void loadImageUrl()}>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Tải lại ảnh
+            </Button>
+          </div>
+        ) : imgUrl ? (
+          <img
+            src={imgUrl}
+            alt={resource.title}
+            onError={async () => {
+              if (!retried && resource.assetId) {
+                setRetried(true)
+                await loadImageUrl()
+              } else {
+                setError('Liên kết ảnh đã hết hạn hoặc không khả dụng.')
+              }
+            }}
+            className="mx-auto max-h-72 w-full rounded-xl object-contain"
+          />
+        ) : null}
+        <p className="text-xs text-[var(--text-secondary)]">{resource.title}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-6 text-center space-y-2.5">
+      <div className="mx-auto flex h-28 w-full max-w-sm flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#6be0f4]/20 via-[#8f7bf6]/20 to-[#e88bc4]/20 border border-dashed border-[var(--brand-primary-tint)] p-4">
+        <ImageIcon className="h-8 w-8 text-[var(--brand-primary)]" />
+        <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">{resource.title}</p>
+        <span className="mt-1 text-[11px] text-[var(--text-muted)]">
+          {part
+            ? `Ảnh minh họa Part ${part} (chế độ mô phỏng)`
+            : 'Ảnh đề thi Speaking / Writing (chế độ mô phỏng)'}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function ExamAudioStimulus({
   resource,
   strictOnce,
@@ -1132,21 +1208,35 @@ function ExamAudioStimulus({
   onFinishedOnce: () => void
 }) {
   const id = resource.assetId ?? resource.title
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [streamUrl, setStreamUrl] = useState<string | null>(resource.url ?? null)
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const [retried, setRetried] = useState(false)
+
   const {
     activeAudioId,
     isPlaying,
     currentSeconds,
     durationSeconds,
+    positionsByAssetId,
+    durationsByAssetId,
     selectTrack,
+    setTrackPosition,
+    setPlaying,
     togglePlay,
     seekTo,
     tick,
   } = useMediaStore()
 
   const isCurrent = activeAudioId === id
-  const dur = resource.durationSeconds ?? 35
+  const dur = isCurrent
+    ? durationSeconds
+    : (durationsByAssetId[id] ?? resource.durationSeconds ?? 35)
+  const curSec = isCurrent ? currentSeconds : (positionsByAssetId[id] ?? 0)
 
+  // Mock mode only: simulated playback timer
   useEffect(() => {
+    if (API_MODE !== 'mock') return
     if (!isPlaying || !isCurrent) return
     const timer = window.setInterval(() => {
       tick(0.5)
@@ -1154,35 +1244,107 @@ function ExamAudioStimulus({
     return () => window.clearInterval(timer)
   }, [isPlaying, isCurrent, tick])
 
+  // Real HTTP mode: sync HTML5 <audio> play/pause
+  useEffect(() => {
+    if (API_MODE !== 'http') return
+    const el = audioRef.current
+    if (!el || !streamUrl) return
+    if (isCurrent && isPlaying) {
+      void el.play().catch(() => setPlaying(false))
+    } else {
+      el.pause()
+    }
+  }, [isCurrent, isPlaying, streamUrl, setPlaying])
+
   useEffect(() => {
     if (strictOnce && isCurrent && currentSeconds >= durationSeconds && durationSeconds > 0) {
       onFinishedOnce()
     }
   }, [strictOnce, isCurrent, currentSeconds, durationSeconds, onFinishedOnce])
 
+  const fetchStreamUrl = async (): Promise<string | null> => {
+    if (!resource.assetId) return resource.url ?? null
+    try {
+      const acc = await learningService.requestAccess(resource.assetId, { action: 'view' })
+      setStreamUrl(acc.url)
+      setAudioError(null)
+      return acc.url
+    } catch (err) {
+      setAudioError(err instanceof Error ? err.message : 'Không thể lấy liên kết phát audio.')
+      return null
+    }
+  }
+
+  const handleToggle = async () => {
+    if (API_MODE === 'http' && !streamUrl && resource.assetId) {
+      const url = await fetchStreamUrl()
+      if (!url) return
+    }
+    if (!isCurrent) {
+      selectTrack(id, resource.title, resource.durationSeconds ?? 35, true)
+    } else {
+      togglePlay()
+    }
+  }
+
+  const handleSeek = (sec: number) => {
+    const clamped = Math.max(0, Math.min(sec, dur))
+    if (API_MODE === 'http' && audioRef.current && isCurrent) {
+      audioRef.current.currentTime = clamped
+    }
+    seekTo(clamped)
+  }
+
   const locked = strictOnce && alreadyPlayed
 
   return (
     <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--text-primary)] truncate">{resource.title}</span>
-        <Badge tone={locked ? 'warning' : 'info'}>
-          {locked ? 'Đã nghe đủ 1 lần (Thi thật)' : 'Audio mô phỏng'}
-        </Badge>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3">
-        <Button
-          size="sm"
-          disabled={locked}
-          onClick={() => {
-            if (!isCurrent) {
-              selectTrack(id, resource.title, dur, true)
+      {API_MODE === 'http' && streamUrl && (
+        <audio
+          ref={audioRef}
+          src={streamUrl}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            const el = e.currentTarget
+            const saved = positionsByAssetId[id] ?? 0
+            if (saved > 0 && saved < el.duration - 0.5) el.currentTime = saved
+            setTrackPosition(id, el.currentTime, el.duration)
+          }}
+          onTimeUpdate={(e) => {
+            const el = e.currentTarget
+            setTrackPosition(id, el.currentTime, el.duration)
+          }}
+          onEnded={() => {
+            setPlaying(false)
+            if (strictOnce) onFinishedOnce()
+          }}
+          onError={async () => {
+            if (!retried && resource.assetId) {
+              setRetried(true)
+              await fetchStreamUrl()
             } else {
-              togglePlay()
+              setPlaying(false)
+              setAudioError('Không thể phát tệp audio đề thi.')
             }
           }}
-        >
+        />
+      )}
+
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-[var(--text-primary)] truncate">{resource.title}</span>
+        {locked ? (
+          <Badge tone="warning">Đã nghe đủ 1 lần (Thi thật)</Badge>
+        ) : API_MODE === 'mock' ? (
+          <Badge tone="info">Audio mô phỏng</Badge>
+        ) : null}
+      </div>
+
+      {audioError && (
+        <p className="text-xs text-[var(--status-danger)]">{audioError}</p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3">
+        <Button size="sm" disabled={locked} onClick={() => void handleToggle()}>
           {locked ? (
             <>
               <Lock className="h-3.5 w-3.5" /> Đã khóa
@@ -1203,7 +1365,7 @@ function ExamAudioStimulus({
             size="icon"
             variant="outline"
             aria-label="Tua lùi 5 giây"
-            onClick={() => seekTo((isCurrent ? currentSeconds : 0) - 5)}
+            onClick={() => handleSeek(curSec - 5)}
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </Button>
@@ -1212,20 +1374,21 @@ function ExamAudioStimulus({
         <input
           type="range"
           min={0}
-          max={isCurrent ? durationSeconds : dur}
+          max={dur}
           step={0.5}
           disabled={strictOnce}
-          value={isCurrent ? currentSeconds : 0}
+          value={curSec}
           onChange={(e) => {
+            const target = Number(e.target.value)
             if (!isCurrent) selectTrack(id, resource.title, dur, false)
-            seekTo(Number(e.target.value))
+            handleSeek(target)
           }}
           aria-label="Tiến trình audio bài thi"
           className="min-w-[120px] flex-1 accent-[var(--brand-primary)] disabled:opacity-60 cursor-pointer"
         />
 
         <span className="font-mono-num text-xs text-[var(--text-muted)] shrink-0">
-          {formatClock(isCurrent ? currentSeconds : 0)} / {formatClock(isCurrent ? durationSeconds : dur)}
+          {formatClock(curSec)} / {formatClock(dur)}
         </span>
       </div>
     </div>

@@ -241,7 +241,7 @@ export function CourseEditorPage() {
         <Card className="p-6 sm:p-8 space-y-5">
           <div>
             <Badge tone="brand">
-              <Lock className="h-3 w-3" /> Mặc định Private (R11)
+              <Lock className="h-3 w-3" /> Mặc định Riêng tư
             </Badge>
             <h1 className="mt-2 text-2xl font-bold text-[var(--text-primary)]">
               Tạo khóa học mới
@@ -284,7 +284,7 @@ export function CourseEditorPage() {
               </label>
 
               <label className="block space-y-1 text-xs font-semibold text-[var(--text-secondary)]">
-                Mẫu khóa học (R62)
+                Mẫu khóa học
                 <select
                   value={template}
                   onChange={(e) => setTemplate(e.target.value as CourseInput['template'])}
@@ -392,7 +392,7 @@ export function CourseEditorPage() {
           {canReorder ? (
             <Badge tone="success">Chủ khóa · Có quyền sắp xếp</Badge>
           ) : (
-            <Badge tone="info">Editor · Không có quyền sắp xếp (R42)</Badge>
+            <Badge tone="info">Editor · Không có quyền sắp xếp</Badge>
           )}
         </div>
         <h1 className="mt-2 text-2xl font-bold text-[var(--text-primary)]">

@@ -33,13 +33,32 @@ export function formatClock(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+/** Decimal SI units (1 GB = 1,000,000,000 bytes, matching Cloudflare R2 & OpenAPI contract R29) */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} KB`
-  const mb = kb / 1024
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
+  const safe = Math.max(0, bytes)
+  if (safe < 1_000) return `${safe} B`
+  const kb = safe / 1_000
+  if (kb < 1_000) return `${kb.toFixed(1)} KB`
+  const mb = kb / 1_000
+  if (mb < 1_000) return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`
+  const gb = mb / 1_000
+  return `${Number.isInteger(gb) ? gb : gb.toFixed(2)} GB`
+}
+
+/** Quota percentage that never falsely rounds up to 100% while free space remains */
+export function formatQuotaPercent(usedBytes: number, limitBytes: number): {
+  rawPercent: number
+  label: string
+} {
+  if (limitBytes <= 0) return { rawPercent: 0, label: '0%' }
+  const exact = Math.max(0, Math.min(100, (usedBytes / limitBytes) * 100))
+  if (usedBytes >= limitBytes) return { rawPercent: 100, label: '100%' }
+  if (exact >= 99) {
+    const floored = Math.min(99.9, Math.floor(exact * 10) / 10)
+    return { rawPercent: floored, label: `${floored.toFixed(1).replace('.', ',')}%` }
+  }
+  const rounded = Math.round(exact)
+  return { rawPercent: rounded, label: `${rounded}%` }
 }
 
 export function formatTemplateLabel(template?: Course['template']): string {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
@@ -22,7 +22,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { learningService } from '@/api/service'
+import { API_MODE, learningService } from '@/api/service'
 import { isApiError, type Access, type Activity, type Resource } from '@/api/types'
 import { formatClock } from '@/lib/format'
 import { useMediaStore } from '@/stores/useMediaStore'
@@ -516,13 +516,28 @@ function PdfViewerPane({
           {canDownload && (
             <button
               type="button"
-              onClick={() =>
+              onClick={async () => {
+                if (API_MODE === 'http' && resource.assetId) {
+                  try {
+                    const dl = await learningService.requestAccess(resource.assetId, {
+                      action: 'download',
+                    })
+                    window.open(dl.url, '_blank', 'noopener,noreferrer')
+                  } catch (err) {
+                    pushToast({
+                      tone: 'danger',
+                      title: 'Không thể tải PDF',
+                      description: err instanceof Error ? err.message : 'Vui lòng thử lại.',
+                    })
+                  }
+                  return
+                }
                 pushToast({
                   tone: 'info',
                   title: 'Tải xuống PDF (mô phỏng)',
                   description: `Đã xin liên kết tải cho "${resource.title}".`,
                 })
-              }
+              }}
               aria-label="Tải xuống PDF"
               title="Tải xuống PDF (bạn có quyền download)"
               className="rounded-lg border border-[var(--border-default)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] cursor-pointer"
@@ -561,7 +576,43 @@ function PdfViewerPane({
               Xin lại liên kết
             </Button>
           </div>
+        ) : API_MODE === 'http' && accessState.access?.url ? (
+          /* Real HTTP PDF Stream Viewer (uses signed URL from requestAccess) */
+          <div className="flex h-full min-h-[540px] flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+              <span>Đang hiển thị tài liệu PDF trực tiếp từ máy chủ</span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={accessState.access.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--brand-primary)] hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Mở PDF ở tab mới
+                </a>
+                <button
+                  type="button"
+                  onClick={handleManualRefresh}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)] cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Làm mới liên kết
+                </button>
+              </div>
+            </div>
+            <iframe
+              key={`${accessState.access.url}-${page}`}
+              src={`${accessState.access.url}#page=${page}&zoom=${zoom}`}
+              title={`${resource.title} — Trang ${page}`}
+              className={cn(
+                'w-full flex-1 rounded-xl border border-[var(--border-default)] bg-white shadow-sm',
+                nightPdf && 'invert hue-rotate-180',
+              )}
+            />
+          </div>
         ) : (
+          /* Mock Mode Simulated PDF Preview */
           <div
             className={cn(
               'mx-auto rounded-xl border shadow-sm transition-all p-8',
@@ -646,6 +697,10 @@ function AudioPlaylistPane({
 
   const current = resources[selectedIndex]
   const currentAssetId = current?.assetId ?? `${activity.id}-${selectedIndex}`
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [streamUrls, setStreamUrls] = useState<Record<string, string>>({})
+  const [audioError, setAudioError] = useState<string | null>(null)
+  const [retriedUrlMap, setRetriedUrlMap] = useState<Record<string, boolean>>({})
 
   const {
     activeAudioId,
@@ -653,7 +708,11 @@ function AudioPlaylistPane({
     currentSeconds,
     durationSeconds,
     playbackRate,
+    positionsByAssetId,
+    durationsByAssetId,
     selectTrack,
+    setTrackPosition,
+    setPlaying,
     togglePlay,
     seekTo,
     tick,
@@ -661,9 +720,17 @@ function AudioPlaylistPane({
   } = useMediaStore()
 
   const isCurrentActive = activeAudioId === currentAssetId
+  const currentStreamUrl = streamUrls[currentAssetId]
+  const displayDuration = isCurrentActive
+    ? durationSeconds
+    : (durationsByAssetId[currentAssetId] ?? current?.durationSeconds ?? 42 + selectedIndex * 3)
+  const displaySeconds = isCurrentActive
+    ? currentSeconds
+    : (positionsByAssetId[currentAssetId] ?? 0)
 
-  // Simulated playback tick
+  // Mock mode only: simulated playback timer
   useEffect(() => {
+    if (API_MODE !== 'mock') return
     if (!isPlaying || !isCurrentActive) return
     const timer = window.setInterval(() => {
       tick(0.5)
@@ -671,26 +738,92 @@ function AudioPlaylistPane({
     return () => window.clearInterval(timer)
   }, [isPlaying, isCurrentActive, tick])
 
+  // Real HTTP mode: sync HTML5 <audio> element with store play/pause & playbackRate
+  useEffect(() => {
+    if (API_MODE !== 'http') return
+    const el = audioRef.current
+    if (!el || !currentStreamUrl) return
+    el.playbackRate = playbackRate
+    if (isCurrentActive && isPlaying) {
+      void el.play().catch(() => {
+        setPlaying(false)
+      })
+    } else {
+      el.pause()
+    }
+  }, [isCurrentActive, isPlaying, playbackRate, currentStreamUrl, setPlaying])
+
+  const fetchTrackAccessUrl = async (res: Resource, trackId: string): Promise<string | null> => {
+    if (!res.assetId) return res.url ?? null
+    try {
+      const acc = await learningService.requestAccess(res.assetId, { action: 'view' })
+      setStreamUrls((prev) => ({ ...prev, [trackId]: acc.url }))
+      setAudioError(null)
+      return acc.url
+    } catch (err) {
+      if (isApiError(err) && err.status === 403) {
+        useMediaStore.getState().stopAll()
+        onForbidden(err.message)
+        return null
+      }
+      setAudioError(err instanceof Error ? err.message : 'Không thể lấy liên kết phát audio.')
+      return null
+    }
+  }
+
   const handleSelectAndAccessTrack = async (idx: number, res: Resource, autoPlay = true) => {
     onSelectIndex(idx)
     onStartActivity?.()
-    if (res.assetId) {
-      try {
-        await learningService.requestAccess(res.assetId, { action: 'view' })
-      } catch (err) {
-        if (isApiError(err) && err.status === 403) {
-          useMediaStore.getState().stopAll()
-          onForbidden(err.message)
-          return
-        }
-      }
-    }
+    setAudioError(null)
     const id = res.assetId ?? `${activity.id}-${idx}`
+    if (res.assetId) {
+      const url = await fetchTrackAccessUrl(res, id)
+      if (!url && API_MODE === 'http') return
+    }
     selectTrack(id, res.title, res.durationSeconds ?? 42 + idx * 3, autoPlay)
+  }
+
+  const handleSeek = (nextSeconds: number) => {
+    const clamped = Math.max(0, Math.min(nextSeconds, displayDuration))
+    if (API_MODE === 'http' && audioRef.current && isCurrentActive) {
+      audioRef.current.currentTime = clamped
+    }
+    seekTo(clamped)
   }
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[var(--bg-surface)]">
+      {/* Real HTML5 Audio element when connected to Backend HTTP */}
+      {API_MODE === 'http' && currentStreamUrl && (
+        <audio
+          ref={audioRef}
+          src={currentStreamUrl}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            const el = e.currentTarget
+            const saved = positionsByAssetId[currentAssetId] ?? 0
+            if (saved > 0 && saved < el.duration - 0.5) {
+              el.currentTime = saved
+            }
+            setTrackPosition(currentAssetId, el.currentTime, el.duration)
+          }}
+          onTimeUpdate={(e) => {
+            const el = e.currentTarget
+            setTrackPosition(currentAssetId, el.currentTime, el.duration)
+          }}
+          onEnded={() => setPlaying(false)}
+          onError={async () => {
+            if (current && !retriedUrlMap[currentAssetId]) {
+              setRetriedUrlMap((prev) => ({ ...prev, [currentAssetId]: true }))
+              await fetchTrackAccessUrl(current, currentAssetId)
+            } else {
+              setPlaying(false)
+              setAudioError('Không thể phát tệp audio (liên kết có thể đã hết hạn). Hãy thử làm mới.')
+            }
+          }}
+        />
+      )}
+
       {/* Player Header */}
       <div className="border-b border-[var(--border-default)] p-5 bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-primary-soft)]/50">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -700,33 +833,54 @@ function AudioPlaylistPane({
               Trình phát Audio ({audioResources.length} tracks)
             </span>
           </div>
-          <Badge tone="info">Chế độ mô phỏng · 1 audio / thời điểm</Badge>
+          {API_MODE === 'mock' && (
+            <Badge tone="info">Chế độ mô phỏng · 1 audio / thời điểm</Badge>
+          )}
         </div>
 
         <h2 className="mt-2 text-base font-bold text-[var(--text-primary)]">
           {current?.title ?? 'Chọn track để nghe'}
         </h2>
 
+        {audioError && (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--status-danger)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs text-[var(--status-danger)]">
+            <span>{audioError}</span>
+            {current && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleSelectAndAccessTrack(selectedIndex, current, true)}
+              >
+                Thử lại
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Scrub bar */}
         <div className="mt-4 space-y-2">
           <input
             type="range"
             min={0}
-            max={isCurrentActive ? durationSeconds : 45}
+            max={displayDuration}
             step={0.5}
-            value={isCurrentActive ? currentSeconds : 0}
+            value={displaySeconds}
             onChange={(e) => {
+              const target = Number(e.target.value)
               if (!isCurrentActive && current) {
-                void handleSelectAndAccessTrack(selectedIndex, current, false)
+                void handleSelectAndAccessTrack(selectedIndex, current, false).then(() =>
+                  handleSeek(target),
+                )
+                return
               }
-              seekTo(Number(e.target.value))
+              handleSeek(target)
             }}
             aria-label="Thanh tiến trình audio"
             className="w-full accent-[var(--brand-primary)] cursor-pointer"
           />
           <div className="flex items-center justify-between font-mono-num text-xs text-[var(--text-secondary)]">
-            <span>{formatClock(isCurrentActive ? currentSeconds : 0)}</span>
-            <span>{formatClock(isCurrentActive ? durationSeconds : 45)}</span>
+            <span>{formatClock(displaySeconds)}</span>
+            <span>{formatClock(displayDuration)}</span>
           </div>
         </div>
 
@@ -737,7 +891,7 @@ function AudioPlaylistPane({
               size="icon"
               variant="outline"
               aria-label="Tua lùi 5 giây"
-              onClick={() => seekTo((isCurrentActive ? currentSeconds : 0) - 5)}
+              onClick={() => handleSeek(displaySeconds - 5)}
             >
               <RotateCcw className="h-4 w-4" />
             </Button>
@@ -761,7 +915,7 @@ function AudioPlaylistPane({
               ) : (
                 <>
                   <Play className="h-4 w-4" />
-                  Phát thử
+                  {API_MODE === 'http' ? 'Phát audio' : 'Phát thử'}
                 </>
               )}
             </Button>
@@ -770,7 +924,7 @@ function AudioPlaylistPane({
               size="icon"
               variant="outline"
               aria-label="Tua tới 5 giây"
-              onClick={() => seekTo((isCurrentActive ? currentSeconds : 0) + 5)}
+              onClick={() => handleSeek(displaySeconds + 5)}
             >
               <RotateCw className="h-4 w-4" />
             </Button>

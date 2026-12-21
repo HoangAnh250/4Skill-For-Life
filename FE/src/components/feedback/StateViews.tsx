@@ -112,7 +112,7 @@ export function ToastViewport() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
+      className="fixed right-4 z-50 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-5 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"
     >
       {toasts.map((t) => (
         <div

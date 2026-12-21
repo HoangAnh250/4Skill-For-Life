@@ -191,7 +191,6 @@ export function PracticeHubPage() {
             Tập trung cả đề từ <strong>Kho Luyện đề chuyên biệt</strong> lẫn các bài kiểm tra / đề thi thử <strong>trích từ từng khóa học</strong> để bạn mở luyện nhanh không bị nhầm với tài liệu bài giảng.
           </p>
         </div>
-        <Badge tone="info">API v1 · Phân tách nguồn rõ ràng</Badge>
       </div>
 
       {/* Source Tabs & Filter Controls */}

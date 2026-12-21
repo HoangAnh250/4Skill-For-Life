@@ -16,9 +16,9 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react'
-import { learningService } from '@/api/service'
+import { API_MODE, learningService } from '@/api/service'
 import type { Asset } from '@/api/types'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, formatQuotaPercent } from '@/lib/format'
 import { Badge, Button, Card, ProgressBar } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
@@ -206,22 +206,27 @@ export function LibraryPage() {
   }
 
   const usage = usageQuery.data
-  const personalPct = usage
-    ? Math.min(100, Math.round(((usage.personal.usedBytes + usage.personal.reservedBytes) / usage.personal.limitBytes) * 100))
-    : 0
-  const systemPct = usage
-    ? Math.min(100, Math.round(((usage.system.usedBytes + usage.system.reservedBytes) / usage.system.limitBytes) * 100))
-    : 0
+  const personalUsedTotal = usage ? usage.personal.usedBytes + usage.personal.reservedBytes : 0
+  const personalRemaining = usage ? Math.max(0, usage.personal.limitBytes - personalUsedTotal) : 0
+  const personalQuota = usage
+    ? formatQuotaPercent(personalUsedTotal, usage.personal.limitBytes)
+    : { rawPercent: 0, label: '0%' }
+
+  const systemUsedTotal = usage ? usage.system.usedBytes + usage.system.reservedBytes : 0
+  const systemRemaining = usage ? Math.max(0, usage.system.limitBytes - systemUsedTotal) : 0
+  const systemQuota = usage
+    ? formatQuotaPercent(systemUsedTotal, usage.system.limitBytes)
+    : { rawPercent: 0, label: '0%' }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Kho tài liệu (Cloudflare R2)
+            Kho tài liệu
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Duyệt theo thư mục khóa học, tải nhiều file hoặc cả thư mục giữ cấu trúc con và đổi tên hiển thị từng file (R14–R17).
+            Duyệt theo thư mục khóa học, tải nhiều file hoặc cả thư mục giữ cấu trúc con và đổi tên hiển thị từng file.
           </p>
         </div>
 
@@ -232,12 +237,6 @@ export function LibraryPage() {
               Thùng rác (15 ngày)
             </Button>
           </Link>
-          <Button size="sm" variant="secondary" onClick={enqueueTestDuplicateNames}>
-            Test 2 file trùng tên
-          </Button>
-          <Button size="sm" variant="outline" onClick={enqueueTest5MbNearLimit}>
-            Test file 5 MB (nearLimit)
-          </Button>
           <Button size="sm" onClick={() => fileInputRef.current?.click()}>
             <UploadCloud className="h-3.5 w-3.5" />
             Tải nhiều file
@@ -246,6 +245,29 @@ export function LibraryPage() {
             <FolderPlus className="h-3.5 w-3.5" />
             Tải cả thư mục
           </Button>
+          {API_MODE === 'mock' && (
+            <details className="relative">
+              <summary className="inline-flex h-8.5 list-none items-center gap-1.5 rounded-full border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] cursor-pointer select-none">
+                Công cụ test (Mock) ▾
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-56 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-2 shadow-xl space-y-1">
+                <button
+                  type="button"
+                  onClick={enqueueTestDuplicateNames}
+                  className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-muted)] cursor-pointer"
+                >
+                  Test 2 file trùng tên
+                </button>
+                <button
+                  type="button"
+                  onClick={enqueueTest5MbNearLimit}
+                  className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-muted)] cursor-pointer"
+                >
+                  Test file 5 MB (vượt hạn mức)
+                </button>
+              </div>
+            </details>
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -270,52 +292,54 @@ export function LibraryPage() {
         </div>
       </div>
 
-      {/* Dual Quota Cards (1 GB personal / 9 GB system, warning >= 80%) */}
+      {/* Dual Quota Cards (1 GB personal / 9 GB system, decimal SI units, warning >= 80%) */}
       {usage && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card className="p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
                 <HardDrive className="h-4 w-4 text-[var(--brand-primary)]" />
-                Hạn mức cá nhân (1 GB)
+                Hạn mức cá nhân ({formatBytes(usage.personal.limitBytes)})
               </span>
-              {personalPct >= 80 && (
+              {personalQuota.rawPercent >= 80 && (
                 <Badge tone="danger">
-                  <AlertTriangle className="h-3 w-3" /> Sắp đầy ({personalPct}%)
+                  <AlertTriangle className="h-3 w-3" /> Sắp đầy ({personalQuota.label})
                 </Badge>
               )}
             </div>
             <ProgressBar
-              percent={personalPct}
-              tone={personalPct >= 90 ? 'danger' : personalPct >= 80 ? 'warning' : 'default'}
+              percent={personalQuota.rawPercent}
+              tone={personalQuota.rawPercent >= 90 ? 'danger' : personalQuota.rawPercent >= 80 ? 'warning' : 'default'}
               label={
                 <>
                   <span className="font-mono-num text-[var(--text-secondary)]">
-                    {formatBytes(usage.personal.usedBytes)} / {formatBytes(usage.personal.limitBytes)}
+                    {formatBytes(personalUsedTotal)} / {formatBytes(usage.personal.limitBytes)} · Còn trống{' '}
+                    <strong className="text-[var(--text-primary)]">{formatBytes(personalRemaining)}</strong>
                   </span>
-                  <span className="font-mono-num font-bold">{personalPct}%</span>
+                  <span className="font-mono-num font-bold">{personalQuota.label}</span>
                 </>
               }
             />
           </Card>
 
           <Card className="p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
                 <HardDrive className="h-4 w-4 text-[var(--brand-secondary)]" />
-                Hạn mức toàn hệ thống (9 GB)
+                Hạn mức toàn hệ thống ({formatBytes(usage.system.limitBytes)})
               </span>
-              {systemPct >= 80 && <Badge tone="warning">Cảnh báo {systemPct}%</Badge>}
+              {systemQuota.rawPercent >= 80 && <Badge tone="warning">Cảnh báo {systemQuota.label}</Badge>}
             </div>
             <ProgressBar
-              percent={systemPct}
-              tone={systemPct >= 90 ? 'danger' : systemPct >= 80 ? 'warning' : 'default'}
+              percent={systemQuota.rawPercent}
+              tone={systemQuota.rawPercent >= 90 ? 'danger' : systemQuota.rawPercent >= 80 ? 'warning' : 'default'}
               label={
                 <>
                   <span className="font-mono-num text-[var(--text-secondary)]">
-                    {formatBytes(usage.system.usedBytes)} / {formatBytes(usage.system.limitBytes)}
+                    {formatBytes(systemUsedTotal)} / {formatBytes(usage.system.limitBytes)} · Còn trống{' '}
+                    <strong className="text-[var(--text-primary)]">{formatBytes(systemRemaining)}</strong>
                   </span>
-                  <span className="font-mono-num font-bold">{systemPct}%</span>
+                  <span className="font-mono-num font-bold">{systemQuota.label}</span>
                 </>
               }
             />

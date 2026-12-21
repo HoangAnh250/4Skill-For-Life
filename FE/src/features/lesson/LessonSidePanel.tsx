@@ -146,7 +146,7 @@ export function LessonSidePanel({
 
             {canReorder && (
               <p className="text-[11px] text-[var(--brand-primary)] bg-[var(--brand-primary-soft)] rounded-lg px-3 py-1.5">
-                Quyền chủ khóa: Bạn có thể đổi thứ tự hoạt động bên dưới (R42).
+                Quyền chủ khóa: Bạn có thể đổi thứ tự hoạt động bên dưới.
               </p>
             )}
 

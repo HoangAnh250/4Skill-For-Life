@@ -1067,7 +1067,7 @@ function PlanModal({
               onChange={(e) => setCatchUp(e.target.checked)}
               className="h-4 w-4 accent-[var(--brand-primary)]"
             />
-            Đề xuất lịch học bù nếu bỏ lỡ buổi học (R60)
+            Đề xuất lịch học bù nếu bỏ lỡ buổi học
           </label>
 
           <div className="flex justify-end gap-2 pt-2">

@@ -37,13 +37,17 @@ export function LessonPlayerPage() {
   const { theme, toggleTheme, pushToast } = useUiStore()
   const stopAllMedia = useMediaStore((s) => s.stopAll)
 
-  // Local player states
+  // Local player states — preserve selected resource/track index per activityId!
   const [primaryActivityId, setPrimaryActivityId] = useState<string>('')
-  const [primaryResIndex, setPrimaryResIndex] = useState<number>(0)
+  const [resIndexByActivity, setResIndexByActivity] = useState<Record<string, number>>({})
 
   const [splitEnabled, setSplitEnabled] = useState<boolean>(false)
   const [secondaryActivityId, setSecondaryActivityId] = useState<string>('')
-  const [secondaryResIndex, setSecondaryResIndex] = useState<number>(0)
+
+  const getResIndex = (actId?: string) => (actId ? (resIndexByActivity[actId] ?? 0) : 0)
+  const setResIndexFor = (actId: string, idx: number) => {
+    setResIndexByActivity((prev) => ({ ...prev, [actId]: idx }))
+  }
 
   // Persistent PDF pages keyed by assetId so switching Audio Track 2 → 10 keeps PDF page intact!
   const [pdfPages, setPdfPages] = useState<Record<string, number>>({})
@@ -112,8 +116,7 @@ export function LessonPlayerPage() {
     setRuntimeForbidden(null)
     setSplitEnabled(false)
     setSidePanelVisible(true)
-    setPrimaryResIndex(0)
-    setSecondaryResIndex(0)
+    setResIndexByActivity({})
     autoSplitAppliedForLessonRef.current = ''
     stopAllMedia()
   }, [lessonId, stopAllMedia])
@@ -142,18 +145,14 @@ export function LessonPlayerPage() {
       const skillAct = activities.find((a) => a.type === 'ACT11' || a.type === 'ACT12')
       if (audioAct && pdfAct && !searchParams.get('activityId')) {
         setPrimaryActivityId(audioAct.id)
-        setPrimaryResIndex(0)
         setSecondaryActivityId(pdfAct.id)
-        setSecondaryResIndex(0)
         setSplitEnabled(true)
         setSplitPercent(36)
         return
       }
       if (pdfAct && skillAct && !searchParams.get('activityId')) {
         setPrimaryActivityId(pdfAct.id)
-        setPrimaryResIndex(0)
         setSecondaryActivityId(skillAct.id)
-        setSecondaryResIndex(0)
         setSplitEnabled(true)
         setSplitPercent(46)
         return
@@ -169,8 +168,10 @@ export function LessonPlayerPage() {
       const targetAct =
         (paramActId ? activities.find((a) => a.id === paramActId) : undefined) ?? activities[0]
       setPrimaryActivityId(targetAct.id)
+      if (Number.isFinite(paramResIdx) && paramResIdx >= 0) {
+        setResIndexFor(targetAct.id, paramResIdx)
+      }
       const resIdx = Number.isFinite(paramResIdx) && paramResIdx >= 0 ? paramResIdx : 0
-      setPrimaryResIndex(resIdx)
       if (Number.isFinite(paramPage) && paramPage > 0) {
         const res = targetAct.resources[resIdx]
         if (res?.assetId) {
@@ -181,7 +182,6 @@ export function LessonPlayerPage() {
     const secExists = activities.some((a) => a.id === secondaryActivityId)
     if (!secExists) {
       setSecondaryActivityId(activities[1]?.id ?? activities[0].id)
-      setSecondaryResIndex(activities[1] ? 0 : Math.min(1, Math.max(0, activities[0].resources.length - 1)))
     }
   }, [activities, primaryActivityId, secondaryActivityId, searchParams, lessonId])
 
@@ -344,7 +344,6 @@ export function LessonPlayerPage() {
         const other = activities.find((a) => a.id !== primaryActivityId)
         if (other) {
           setSecondaryActivityId(other.id)
-          setSecondaryResIndex(0)
         }
       }
       return next
@@ -354,6 +353,9 @@ export function LessonPlayerPage() {
   const handleJumpToMark = (mark: Mark) => {
     if (mark.activityId) {
       setPrimaryActivityId(mark.activityId)
+      if (mark.resourceIndex !== undefined && mark.resourceIndex !== null) {
+        setResIndexFor(mark.activityId, mark.resourceIndex)
+      }
       const act = activities.find((a) => a.id === mark.activityId)
       const res = act?.resources[mark.resourceIndex ?? 0]
       if (mark.page && res?.assetId) {
@@ -372,6 +374,8 @@ export function LessonPlayerPage() {
   // Automatically disable horizontal Split View on mobile/tablet (< lg) so panes stay full-width
   const effectiveSplitEnabled = splitEnabled && isDesktop
 
+  const primaryResIndex = getResIndex(primaryActivity?.id)
+  const secondaryResIndex = getResIndex(secondaryActivity?.id)
   const currentPrimaryResource = primaryActivity?.resources[primaryResIndex]
   const currentPdfPage =
     currentPrimaryResource?.kind === 'pdf' && currentPrimaryResource.assetId
@@ -502,8 +506,8 @@ export function LessonPlayerPage() {
                 key={act.id}
                 type="button"
                 onClick={() => {
+                  // Keep saved resource/track index for each activityId!
                   setPrimaryActivityId(act.id)
-                  setPrimaryResIndex(0)
                   setMobilePane('content')
                 }}
                 className={cn(
@@ -609,7 +613,6 @@ export function LessonPlayerPage() {
                     value={primaryActivity?.id ?? ''}
                     onChange={(e) => {
                       setPrimaryActivityId(e.target.value)
-                      setPrimaryResIndex(0)
                     }}
                     aria-label="Chọn hoạt động khung trái"
                     className="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
@@ -628,7 +631,6 @@ export function LessonPlayerPage() {
                     value={secondaryActivity?.id ?? ''}
                     onChange={(e) => {
                       setSecondaryActivityId(e.target.value)
-                      setSecondaryResIndex(0)
                     }}
                     aria-label="Chọn hoạt động khung phải"
                     className="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
@@ -647,11 +649,8 @@ export function LessonPlayerPage() {
                     variant="ghost"
                     onClick={() => {
                       const prevPrimary = primaryActivityId
-                      const prevPrimaryRes = primaryResIndex
                       setPrimaryActivityId(secondaryActivityId)
-                      setPrimaryResIndex(secondaryResIndex)
                       setSecondaryActivityId(prevPrimary)
-                      setSecondaryResIndex(prevPrimaryRes)
                     }}
                     title="Hoán đổi khung trái và khung phải"
                   >
@@ -674,7 +673,7 @@ export function LessonPlayerPage() {
                     courseId={courseId}
                     runId={lessonQuery.data?.runId}
                     resourceIndex={primaryResIndex}
-                    onSelectResourceIndex={setPrimaryResIndex}
+                    onSelectResourceIndex={(idx) => setResIndexFor(primaryActivity.id, idx)}
                     pdfPages={pdfPages}
                     onChangePdfPage={(key, p) => setPdfPages((prev) => ({ ...prev, [key]: p }))}
                     canDownload={canDownload}
@@ -720,7 +719,7 @@ export function LessonPlayerPage() {
                       courseId={courseId}
                       runId={lessonQuery.data?.runId}
                       resourceIndex={secondaryResIndex}
-                      onSelectResourceIndex={setSecondaryResIndex}
+                      onSelectResourceIndex={(idx) => setResIndexFor(secondaryActivity.id, idx)}
                       pdfPages={pdfPages}
                       onChangePdfPage={(key, p) => setPdfPages((prev) => ({ ...prev, [key]: p }))}
                       canDownload={canDownload}
@@ -758,7 +757,6 @@ export function LessonPlayerPage() {
               currentPdfPage={currentPdfPage}
               onSelectActivity={(actId) => {
                 setPrimaryActivityId(actId)
-                setPrimaryResIndex(0)
                 setMobilePane('content')
               }}
               onToggleActivityComplete={(act) =>

@@ -49,6 +49,12 @@ Tham khảo thêm mô tả chi tiết bố cục ETS tại [updateformatPractice
 - **Listening (Audio + PDF)**: Khi bài có cả `ACT02` (Audio) và `ACT03` (PDF), FE tự bật Split View với **Audio bên trái (36%)** và **PDF bên phải (64%)**; đổi track audio vẫn giữ nguyên trang PDF.
 - **Speaking / Writing (PDF + Thực hành)**: Khi bài có cả `ACT03` (PDF) và `ACT11` (Speaking) hoặc `ACT12` (Writing), FE tự bật Split View với **PDF bên trái (46%)** và **khung thực hành bên phải (54%)**.
 - **Tự nhận diện Preset của `ACT12` (Writing)**: Dựa trên từ khóa trong `activity.title` / `activity.text` (`essay` / `q8` / `opinion` → 30 phút, ~300 từ; `picture` / `q1–5` → 8 phút, ~20 từ; mặc định → Email Request Q6–7, 10 phút, ~100 từ).
+- **Phát Media thật ở chế độ HTTP (`API_MODE === 'http'`) & yêu cầu phối hợp Backend**:
+  - FE đã tách hoàn toàn nhánh `mock` khỏi nhánh `http` tại `ResourceViewer.tsx` (`AudioPlaylistPane`, `PdfViewerPane`) và `ExamAttemptPage.tsx` (`ExamAudioStimulus`, `ExamImageStimulus`):
+    - **Audio**: Gọi `requestAccess(assetId, { action: 'view' })`, gán `access.url` vào thẻ `<audio>`, đồng bộ mốc phát theo `assetId` (`useMediaStore.positionsByAssetId`), và tự gọi lại `requestAccess` 1 lần khi media báo lỗi (hết hạn URL). **Phía BE cần hỗ trợ HTTP `Range` (`Accept-Ranges: bytes`, `206 Partial Content`)** để tua audio mượt trên trình duyệt.
+    - **PDF**: Khi `API_MODE === 'http'`, render trực tiếp `<iframe src="${access.url}#page=${page}" />` kèm nút *Mở PDF ở tab mới* và *Tải xuống* (`action: 'download'`). **Phía BE/R2 cần trả `Content-Type: application/pdf` và `Content-Disposition: inline`** cho `action: 'view'` (và `attachment` cho `action: 'download'`), không chặn nhúng cùng origin (`X-Frame-Options` / `CSP frame-ancestors`).
+    - **Ảnh đề thi (`ExamImageStimulus`)**: Gọi `requestAccess` lấy URL tạm và render thẻ `<img>` thật, tự xin lại URL 1 lần khi hết hạn.
+  - **Đơn vị dung lượng R2 (`formatBytes`)**: FE dùng hệ thập phân SI (`1 GB = 1.000.000.000 bytes`, `1 MB = 1.000.000 bytes`) khớp với giới hạn `1.000.000.000` / `9.000.000.000` byte trong `contracts/README.md` và hiển thị phần trăm 1 chữ số thập phân (VD `99,6%`) khi còn dung lượng trống.
 - **Hết hạn URL & Thu hồi quyền (`requestAccess`)**:
   - URL tạm của R2 hết hạn → FE gọi lại `requestAccess` 1 lần và giữ nguyên trang PDF / mốc phát.
   - Khi BE trả `403` → FE dừng toàn bộ audio đang phát ngay lập tức và hiển thị trạng thái thiếu quyền.
