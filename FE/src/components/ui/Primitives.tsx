@@ -23,10 +23,10 @@ const variantClasses: Record<ButtonVariant, string> = {
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8.5 px-4 text-xs gap-1.5 rounded-full',
-  md: 'h-9.5 px-4.5 text-sm gap-2 rounded-full',
-  lg: 'h-11 px-5.5 text-sm gap-2 rounded-full',
-  icon: 'h-9 w-9 p-0 rounded-full justify-center',
+  sm: 'h-8 px-3.5 text-xs gap-1.5 rounded-[6px]',
+  md: 'h-9 px-4 text-sm gap-2 rounded-[6px]',
+  lg: 'h-10.5 px-5 text-sm gap-2 rounded-[6px]',
+  icon: 'h-8.5 w-8.5 p-0 rounded-[6px] justify-center',
 }
 
 export function Button({
@@ -71,7 +71,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full border whitespace-nowrap',
+        'inline-flex items-center gap-1 px-2.5 py-0.5 text-[11.5px] font-medium rounded-full border whitespace-nowrap',
         badgeTones[tone],
         className,
       )}
@@ -91,9 +91,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[20px] shadow-[var(--shadow-card)] transition-all duration-200',
+        'bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[10px] shadow-[var(--shadow-card)] transition-all duration-150',
         interactive &&
-          'hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] hover:border-[var(--border-strong)]',
+          'hover:shadow-[var(--shadow-card-hover)] hover:border-[var(--border-strong)]',
         className,
       )}
       {...props}
@@ -107,7 +107,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('animate-pulse rounded-2xl bg-[var(--bg-muted)]', className)}
+      className={cn('animate-pulse rounded-[8px] bg-[var(--bg-muted)]', className)}
     />
   )
 }
@@ -132,7 +132,7 @@ export function ProgressBar({
         ? 'bg-[var(--status-warning)]'
         : isComplete
           ? 'bg-[var(--status-success)]'
-          : 'bg-[var(--brand-primary)]'
+          : 'bg-[var(--brand-secondary)]'
   return (
     <div className={cn('w-full', className)}>
       {label && <div className="mb-1.5 flex items-center justify-between text-xs">{label}</div>}
@@ -141,7 +141,7 @@ export function ProgressBar({
         aria-valuenow={percent ?? 0}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]"
       >
         <div
           className={cn('h-full rounded-full transition-all duration-500 ease-out', fillClass)}

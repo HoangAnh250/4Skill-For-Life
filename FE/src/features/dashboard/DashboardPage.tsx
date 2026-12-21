@@ -211,12 +211,12 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Top Action Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
+          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
             Tổng quan học tập
           </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+          <p className="mt-0.5 text-sm font-normal text-[var(--text-secondary)]">
             Tiếp tục mạch học hôm nay hoặc chọn nhanh bộ bài luyện tập.
           </p>
         </div>
@@ -243,17 +243,17 @@ export function DashboardPage() {
           {showW05 && (
             <section aria-label="Tiếp tục học">
               {w05Tile && w05Tile.items.length > 0 ? (
-                <Card className="relative overflow-hidden rounded-[22px] border border-[#2a3b37] bg-[#1e2c29] p-6 text-white shadow-sm">
+                <Card className="relative overflow-hidden rounded-[10px] border border-[#2a3b37] bg-[#1e2c29] p-6 text-white shadow-xs">
                   <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0 space-y-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-[#f9d7e1]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[11.5px] font-medium text-[#f9d7e1]">
                         <PlayCircle className="h-3.5 w-3.5 text-[#f08aa8]" />
                         Tiếp tục học
                       </span>
-                      <h2 className="text-xl font-bold leading-snug text-white break-words">
+                      <h2 className="text-[20px] font-semibold leading-snug text-white break-words">
                         {w05Tile.items[0].title}
                       </h2>
-                      <p className="text-sm text-white/78">
+                      <p className="text-[13.5px] font-normal text-white/75">
                         {w05Tile.items[0].detail ?? '48 ngày lấy gốc · Nhấn để quay lại đúng bài học gần nhất'}
                       </p>
                     </div>
@@ -263,7 +263,7 @@ export function DashboardPage() {
                         <Link to={resolveTargetHref(w05Tile.items[0])!}>
                           <button
                             type="button"
-                            className="inline-flex h-10.5 items-center gap-2 rounded-full bg-[#c2365d] px-5 text-sm font-semibold text-white shadow-xs hover:bg-[#a72a4d] transition-colors cursor-pointer"
+                            className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[#c2365d] px-4.5 text-sm font-medium text-white hover:bg-[#a72a4d] transition-colors cursor-pointer"
                           >
                             Vào học tiếp
                             <ArrowRight className="h-4 w-4 text-white" />
@@ -273,7 +273,7 @@ export function DashboardPage() {
                       <Link to="/lessons/00000000-0000-4000-8000-000000000202">
                         <button
                           type="button"
-                          className="inline-flex h-10.5 items-center gap-2 rounded-full border border-white/20 bg-white/8 px-4 text-sm font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
+                          className="inline-flex h-10 items-center gap-2 rounded-[6px] border border-white/20 bg-white/8 px-4 text-sm font-medium text-white hover:bg-white/15 transition-colors cursor-pointer"
                         >
                           <Headphones className="h-4 w-4 text-[#7ad6bc]" />
                           TOEIC Part 1
@@ -324,14 +324,22 @@ export function DashboardPage() {
                     <Card
                       key={course.id}
                       interactive
-                      className="group flex flex-col justify-between overflow-hidden"
+                      className="group flex flex-col justify-between p-4.5 space-y-4"
                     >
-                      <div className={cn('flex items-center justify-between px-5 py-4 border-b border-[var(--border-default)]', visual.surfaceClass)}>
-                        <div
-                          className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs transition-transform duration-200 group-hover:scale-105"
-                          style={{ backgroundColor: visual.accentHex }}
-                        >
-                          <Icon className="h-5 w-5" strokeWidth={2} />
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className={cn(
+                              'flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)]',
+                              visual.surfaceClass,
+                            )}
+                            style={{ color: visual.accentHex }}
+                          >
+                            <Icon className="h-4.5 w-4.5" strokeWidth={2} />
+                          </div>
+                          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', visual.badgeClass)}>
+                            {course.category} · {formatPercent(course.progress.percent)}
+                          </span>
                         </div>
 
                         <button
@@ -341,7 +349,7 @@ export function DashboardPage() {
                             favoriteMutation.mutate(course)
                           }}
                           aria-label={course.favorite ? 'Bỏ yêu thích khóa học' : 'Yêu thích khóa học'}
-                          className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-[var(--bg-surface)]/85 text-[var(--text-secondary)] border border-[var(--border-default)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
+                          className="flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
                         >
                           <Heart
                             className={cn(
@@ -352,22 +360,17 @@ export function DashboardPage() {
                         </button>
                       </div>
 
-                      <Link to={`/courses/${course.id}`} className="flex flex-1 flex-col justify-between p-5 space-y-3">
-                        <div className="space-y-2">
-                          <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold', visual.badgeClass)}>
-                            {course.category} · {formatPercent(course.progress.percent)}
-                          </span>
-                          <h3
-                            className="line-clamp-2 text-[16px] font-bold leading-snug text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
-                            title={course.title}
-                          >
-                            {course.title}
-                          </h3>
-                        </div>
+                      <Link to={`/courses/${course.id}`} className="flex flex-1 flex-col justify-between space-y-3">
+                        <h3
+                          className="line-clamp-2 text-[17px] font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
+                          title={course.title}
+                        >
+                          {course.title}
+                        </h3>
 
-                        <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1">
+                        <div className="flex items-center justify-between text-[13px] font-normal text-[var(--text-muted)] pt-2 border-t border-[var(--border-default)]">
                           <span>{course.progress.done}/{course.progress.total} bài</span>
-                          <span className="font-semibold text-[var(--brand-primary)] inline-flex items-center gap-1">
+                          <span className="font-medium text-[var(--brand-primary)] inline-flex items-center gap-1">
                             Mở khóa <ArrowRight className="h-3.5 w-3.5" />
                           </span>
                         </div>
@@ -522,11 +525,11 @@ export function DashboardPage() {
                       >
                         <div
                           className={cn(
-                            'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105',
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] transition-colors',
                             pal.cls,
                           )}
                         >
-                          <Icon className="h-5 w-5" />
+                          <Icon className="h-4.5 w-4.5" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors">

@@ -23,7 +23,7 @@ import {
 } from '@/lib/format'
 import { isCourseOwner } from '@/lib/permissions'
 import { getCourseVisualTheme } from '@/lib/courseVisuals'
-import { Button, Card, ProgressBar } from '@/components/ui/Primitives'
+import { Badge, Button, Card, ProgressBar } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
@@ -113,38 +113,51 @@ export function CourseLibraryPage() {
     setSearchParams({})
   }
 
+  const courses = coursesQuery.data ?? []
+  // Identify the focal "recently active / primary" course to anchor the eye
+  const featuredCourseId =
+    tab === 'all' && !search.trim() && !skill
+      ? (courses.find((c) => (c.progress.percent ?? 0) > 0 && (c.progress.percent ?? 0) < 100)?.id ??
+        courses[0]?.id)
+      : undefined
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Page Header — clear typography hierarchy + course count */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
-            Thư viện khóa học
-          </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              Thư viện khóa học
+            </h1>
+            {!coursesQuery.isLoading && (
+              <span className="font-mono-num text-sm font-medium text-[var(--text-muted)]">
+                ({courses.length})
+              </span>
+            )}
+          </div>
+          <p className="text-sm font-normal text-[var(--text-secondary)]">
             Chọn bất kỳ khóa học hoặc bài học nào để luyện tập theo nhịp riêng của bạn.
           </p>
         </div>
 
         <Link to="/courses/new/edit">
-          <Button size="sm">
-            + Tạo khóa học mới
-          </Button>
+          <Button size="md">+ Tạo khóa học mới</Button>
         </Link>
       </div>
 
-      {/* Filter Card */}
-      <Card className="p-4 sm:p-5 space-y-4">
+      {/* Minimalist Filter Bar — clean underline tabs + crisp 8px input + 6px buttons */}
+      <div className="space-y-3">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm theo tên khóa, danh mục hoặc tác giả..."
               aria-label="Tìm kiếm khóa học"
-              className="h-10 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-10 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
+              className="h-9.5 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9.5 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none transition-colors"
             />
             {search && (
               <button
@@ -161,17 +174,17 @@ export function CourseLibraryPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo kỹ năng">
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Lọc theo kỹ năng">
             {SKILLS.map((s) => (
               <button
                 key={s.id || 'all'}
                 type="button"
                 onClick={() => setSkill(s.id)}
                 className={cn(
-                  'rounded-full border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
+                  'rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                   skill === s.id
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',
+                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
                 )}
               >
                 {s.label}
@@ -180,31 +193,40 @@ export function CourseLibraryPage() {
           </div>
         </div>
 
-        {/* Pill Tabs */}
+        {/* Clean Underline Tab Strip (zero pill overload, single-row horizontal scroll on mobile) */}
         <div
           role="tablist"
           aria-label="Nhóm khóa học"
-          className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-default)] pt-3.5"
+          className="flex items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-[var(--border-default)]"
         >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={cn(
-                'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all cursor-pointer',
-                tab === t.id
-                  ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)] shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
+          {TABS.map((t) => {
+            const active = tab === t.id
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  'relative shrink-0 px-3 py-2 text-[13px] font-medium transition-colors cursor-pointer',
+                  active
+                    ? 'text-[var(--brand-primary)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}
+              >
+                {t.label}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-1 bottom-0 h-[2px] rounded-t-full bg-[var(--brand-primary)]"
+                  />
+                )}
+              </button>
+            )
+          })}
         </div>
-      </Card>
+      </div>
 
       {/* Course Grid */}
       {coursesQuery.isLoading ? (
@@ -218,7 +240,7 @@ export function CourseLibraryPage() {
           }
           onRetry={() => void coursesQuery.refetch()}
         />
-      ) : (coursesQuery.data?.length ?? 0) === 0 ? (
+      ) : courses.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="h-6 w-6 text-[var(--text-muted)]" />}
           title="Chưa có khóa học nào phù hợp"
@@ -236,12 +258,13 @@ export function CourseLibraryPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {coursesQuery.data!.map((course) => (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {courses.map((course) => (
             <CourseCard
               key={course.id}
               course={course}
               isOwner={isCourseOwner(course, profileQuery.data)}
+              isFeatured={course.id === featuredCourseId}
               onToggleFavorite={() =>
                 flagsMutation.mutate({
                   courseId: course.id,
@@ -267,11 +290,13 @@ export function CourseLibraryPage() {
 function CourseCard({
   course,
   isOwner,
+  isFeatured,
   onToggleFavorite,
   onToggleArchive,
 }: {
   course: Course
   isOwner: boolean
+  isFeatured: boolean
   onToggleFavorite: () => void
   onToggleArchive: () => void
 }) {
@@ -285,33 +310,48 @@ function CourseCard({
         : Users
 
   return (
-    <Card interactive className="group flex flex-col justify-between overflow-hidden">
-      {/* Flat Editorial Tinted Header (multi-color skill coding, zero AI gradients) */}
-      <div>
-        <div
-          className={cn(
-            'relative flex h-28 flex-col justify-between border-b border-[var(--border-default)] p-4',
-            visual.surfaceClass,
-          )}
-        >
-          <div className="relative flex items-start justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', visual.badgeClass)}>
-                {course.category}
-              </span>
-              <span className="rounded-full bg-[var(--bg-surface)]/85 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] border border-[var(--border-default)]">
-                {formatTemplateLabel(course.template)}
-              </span>
+    <Card
+      interactive
+      className={cn(
+        'group flex h-full flex-col justify-between overflow-hidden',
+        isFeatured && 'border-[var(--brand-primary-tint)] ring-1 ring-[var(--brand-primary-tint)]/70',
+      )}
+    >
+      {/* Subtle 3px top accent hairline ONLY on featured course for instant visual anchor */}
+      {isFeatured && <div className="h-[3px] w-full bg-[var(--brand-primary)]" />}
+
+      <div className="flex flex-1 flex-col justify-between p-5">
+        <div className="space-y-3.5">
+          {/* Compact Top Row: Small Skill Icon + Category/Template Pills + Quiet Action Icons */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className={cn(
+                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-default)]',
+                  visual.surfaceClass,
+                )}
+                style={{ color: visual.accentHex }}
+              >
+                <VisualIcon className="h-4.5 w-4.5" strokeWidth={2} />
+              </div>
+
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium', visual.badgeClass)}>
+                  {course.category}
+                </span>
+                <span className="truncate text-[12px] font-normal text-[var(--text-muted)]">
+                  · {formatTemplateLabel(course.template)}
+                </span>
+              </div>
             </div>
 
-            {/* Clean Flat Action Buttons (Heart + Archive) */}
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={onToggleFavorite}
                 aria-label={course.favorite ? 'Bỏ yêu thích khóa học' : 'Đánh dấu yêu thích khóa học'}
                 title={course.favorite ? 'Bỏ yêu thích' : 'Yêu thích'}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-surface)]/90 text-[var(--text-secondary)] border border-[var(--border-default)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
+                className="flex h-7.5 w-7.5 items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
               >
                 <Heart
                   className={cn(
@@ -326,10 +366,10 @@ function CourseCard({
                 aria-label={course.archived ? 'Bỏ lưu trữ khóa học' : 'Lưu trữ khóa học'}
                 title={course.archived ? 'Bỏ lưu trữ' : 'Lưu trữ'}
                 className={cn(
-                  'flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] transition-colors cursor-pointer',
+                  'flex h-7.5 w-7.5 items-center justify-center rounded-[6px] transition-colors cursor-pointer',
                   course.archived
-                    ? 'bg-[var(--text-primary)] text-[var(--bg-surface)]'
-                    : 'bg-[var(--bg-surface)]/90 text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    ? 'bg-[var(--bg-muted)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
                 )}
               >
                 <Archive className="h-3.5 w-3.5" />
@@ -337,76 +377,82 @@ function CourseCard({
             </div>
           </div>
 
-          <div className="relative flex items-end justify-between">
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs transition-transform duration-200 group-hover:scale-105"
-              style={{ backgroundColor: visual.accentHex }}
-            >
-              <VisualIcon className="h-5 w-5" strokeWidth={2} />
+          {/* Primary Focal Point: Course Title (17.5px semibold) */}
+          <div className="space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <Link to={`/courses/${course.id}`} className="block min-w-0">
+                <h2
+                  className="line-clamp-2 text-[17.5px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
+                  title={course.title}
+                >
+                  {course.title}
+                </h2>
+              </Link>
+              {isFeatured && (
+                <Badge tone="brand" className="mt-0.5 shrink-0">
+                  Gần nhất
+                </Badge>
+              )}
             </div>
-            {isOwner ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-primary)] border border-[var(--border-default)]">
-                <Crown className="h-3 w-3" />
-                Chủ khóa
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)] border border-[var(--border-default)]">
-                <Eye className="h-3 w-3" />
-                Viewer
-              </span>
-            )}
-          </div>
-        </div>
 
-        {/* Body */}
-        <div className="p-5 pb-4">
-          <Link to={`/courses/${course.id}`} className="block">
-            <h2
-              className="line-clamp-2 text-[16px] font-bold leading-snug text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors"
-              title={course.title}
-            >
-              {course.title}
-            </h2>
-          </Link>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-secondary)]">
-            <span className="inline-flex items-center gap-1">
-              <VisibilityIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-              {formatVisibilityLabel(course.visibility)}
-            </span>
-            <span>·</span>
-            <span className="truncate" title={course.owner.fullName}>
-              Tác giả:{' '}
-              <strong className="font-medium text-[var(--text-primary)]">
+            {/* Quiet Secondary Metadata (13px regular — NO bold clutter) */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-normal text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <VisibilityIcon className="h-3.5 w-3.5" />
+                {formatVisibilityLabel(course.visibility)}
+              </span>
+              <span>·</span>
+              <span className="truncate" title={course.owner.fullName}>
                 {course.owner.fullName}
-              </strong>
-            </span>
+              </span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1">
+                {isOwner ? (
+                  <>
+                    <Crown className="h-3 w-3 text-[var(--brand-primary)]" />
+                    Chủ khóa
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3 w-3" />
+                    Viewer
+                  </>
+                )}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Footer Progress + CTA */}
-      <div className="space-y-3.5 px-5 pb-5 pt-1">
-        <ProgressBar
-          percent={course.progress.percent}
-          label={
-            <>
-              <span className="text-[var(--text-secondary)]">
-                {course.progress.done}/{course.progress.total} bài hoàn thành
-              </span>
-              <span className="font-mono-num font-semibold text-[var(--text-primary)]">
-                {formatPercent(course.progress.percent)}
-              </span>
-            </>
-          }
-        />
+        {/* Progress + Differentiated Action Footer */}
+        <div className="mt-5 space-y-3.5 pt-3.5 border-t border-[var(--border-default)]">
+          <ProgressBar
+            percent={course.progress.percent}
+            label={
+              <>
+                <span className="text-[12.5px] font-normal text-[var(--text-secondary)]">
+                  {course.progress.done}/{course.progress.total} bài hoàn thành
+                </span>
+                <span className="font-mono-num text-[12.5px] font-medium text-[var(--text-primary)]">
+                  {formatPercent(course.progress.percent)}
+                </span>
+              </>
+            }
+          />
 
-        <Link to={`/courses/${course.id}`} className="block">
-          <Button variant="secondary" size="sm" className="w-full justify-center">
-            Mở khóa học
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </Button>
-        </Link>
+          <Link to={`/courses/${course.id}`} className="block">
+            {isFeatured ? (
+              <Button size="sm" className="w-full justify-center">
+                Tiếp tục khóa này
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            ) : (
+              <div className="flex items-center justify-between rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-canvas)]/70 px-3 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] group-hover:border-[var(--brand-primary-tint)] group-hover:text-[var(--brand-primary)] transition-colors">
+                <span>Mở khóa học</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            )}
+          </Link>
+        </div>
       </div>
     </Card>
   )

@@ -183,19 +183,24 @@ export function PracticeHubPage() {
   return (
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Luyện đề & Chữa đề TOEIC
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Tập trung cả đề từ <strong>Kho Luyện đề chuyên biệt</strong> lẫn các bài kiểm tra / đề thi thử <strong>trích từ từng khóa học</strong> để bạn mở luyện nhanh không bị nhầm với tài liệu bài giảng.
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              Luyện đề & Chữa đề TOEIC
+            </h1>
+            <span className="font-mono-num text-sm font-medium text-[var(--text-muted)]">
+              ({allExams.length} đề)
+            </span>
+          </div>
+          <p className="text-sm font-normal text-[var(--text-secondary)]">
+            Tập trung đề từ Kho Luyện đề chuyên biệt và các bài kiểm tra trích từ từng khóa học.
           </p>
         </div>
       </div>
 
-      {/* Source Tabs & Filter Controls */}
-      <Card className="p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="inline-flex flex-wrap rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] p-1">
+      {/* Source Tabs & Filter Controls — crisp 6px / 8px geometry */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-[var(--border-default)] pb-3">
+        <div className="inline-flex flex-wrap gap-1">
           {(
             [
               { id: 'all', label: `Tất cả đề (${allExams.length})` },
@@ -211,10 +216,10 @@ export function PracticeHubPage() {
                 setSelectedCourseId('all')
               }}
               className={cn(
-                'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                'rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
                 sourceTab === tab.id
-                  ? 'bg-[var(--brand-primary)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
               )}
             >
               {tab.label}
@@ -222,7 +227,7 @@ export function PracticeHubPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
@@ -231,7 +236,7 @@ export function PracticeHubPage() {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Tìm tên đề, Part hoặc kỹ năng"
               placeholder="Tìm tên đề, Part, kỹ năng..."
-              className="h-9 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+              className="h-9 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
             />
           </div>
 
@@ -239,7 +244,7 @@ export function PracticeHubPage() {
             value={selectedCourseId}
             onChange={(e) => setSelectedCourseId(e.target.value)}
             aria-label="Lọc theo khóa học nguồn"
-            className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-xs font-medium text-[var(--text-primary)]"
+            className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
             <option value="all">Mọi khóa học nguồn</option>
             {courseOptions.map((c) => (
@@ -249,13 +254,13 @@ export function PracticeHubPage() {
             ))}
           </select>
         </div>
-      </Card>
+      </div>
 
       {/* Available Exams */}
       <section className="space-y-3.5">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-5 w-5 text-[var(--brand-primary)]" />
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             Đề luyện tập hiện có ({filteredExams.length})
           </h2>
         </div>
@@ -282,9 +287,9 @@ export function PracticeHubPage() {
             {filteredExams.map((item) => {
               const isFromExamBank = item.courseTemplate === 'examPreparation'
               return (
-                <Card key={item.activityId} interactive className="p-6 flex flex-col justify-between gap-4">
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
+                <Card key={item.activityId} interactive className="p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone={isFromExamBank ? 'brand' : 'info'}>
                         {isFromExamBank ? 'Kho Luyện đề' : `Lấy từ khóa · ${item.courseTitle}`}
                       </Badge>
@@ -292,18 +297,18 @@ export function PracticeHubPage() {
                         {item.type === 'ACT14' ? 'Mini Test / Exam' : 'Quiz bài học'}
                       </Badge>
                     </div>
-                    <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                    <h3 className="text-[17px] font-semibold leading-snug text-[var(--text-primary)]">
                       {item.activityTitle}
                     </h3>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Nguồn: <strong className="text-[var(--text-primary)]">{item.courseTitle}</strong> → {item.chapterTitle} → {item.lessonTitle}
+                    <p className="text-[13px] font-normal text-[var(--text-secondary)]">
+                      Nguồn: <span className="font-medium text-[var(--text-primary)]">{item.courseTitle}</span> → {item.chapterTitle} → {item.lessonTitle}
                     </p>
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="text-[13px] font-normal text-[var(--text-muted)]">
                       Dự kiến {formatDuration(item.estimatedSeconds)} · Tự động lưu nháp và mở chữa đề sau khi nộp.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-default)] pt-3.5">
                     <div className="flex items-center gap-3 text-xs">
                       <Link
                         to={`/courses/${item.courseId}`}
@@ -320,10 +325,11 @@ export function PracticeHubPage() {
                       </Link>
                     </div>
                     <Button
+                      size="sm"
                       disabled={startMutation.isPending}
                       onClick={() => startMutation.mutate(item)}
                     >
-                      <PlayCircle className="h-4 w-4" />
+                      <PlayCircle className="h-3.5 w-3.5" />
                       {startMutation.isPending ? 'Đang khởi tạo...' : 'Làm đề ngay'}
                     </Button>
                   </div>
@@ -338,7 +344,7 @@ export function PracticeHubPage() {
       <section className="space-y-3.5">
         <div className="flex items-center gap-2">
           <History className="h-5 w-5 text-[var(--brand-primary)]" />
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             Lịch sử lượt làm đề ({attempts.length})
           </h2>
         </div>

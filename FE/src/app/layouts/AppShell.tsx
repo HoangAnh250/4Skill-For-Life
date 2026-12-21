@@ -83,11 +83,11 @@ export function AppShell() {
               title={collapsed ? item.label : undefined}
               className={({ isActive }) =>
                 cn(
-                  'group flex items-center gap-3 rounded-2xl py-2.5 text-[13.5px] font-medium transition-all duration-150',
-                  collapsed ? 'justify-center px-2' : 'px-3.5',
+                  'group flex items-center gap-3 rounded-[6px] py-2 text-[13.5px] font-medium transition-all duration-150',
+                  collapsed ? 'justify-center px-2' : 'px-3',
                   isActive
-                    ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs border border-[var(--border-default)]'
-                    : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)] border border-transparent',
+                    ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-2xs border border-[var(--border-default)]'
+                    : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)] border border-transparent',
                 )
               }
             >
@@ -120,10 +120,10 @@ export function AppShell() {
             title={collapsed ? 'Thùng rác' : undefined}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-2xl px-3 py-2 text-[13px] font-medium transition-colors',
+                'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs'
-                  : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)]',
+                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold border border-[var(--border-default)]'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]',
                 collapsed && 'justify-center px-2',
               )
             }
@@ -156,10 +156,10 @@ export function AppShell() {
             title={collapsed ? 'Hồ sơ & Cài đặt' : undefined}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-2xl px-3 py-2 text-[13px] font-medium transition-colors',
+                'flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13px] font-medium transition-colors',
                 isActive
-                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold shadow-xs'
-                  : 'text-[var(--sidebar-text)] hover:bg-[var(--brand-primary-soft)]/70 hover:text-[var(--brand-primary)]',
+                  ? 'bg-[var(--bg-surface)] text-[var(--brand-primary)] font-semibold border border-[var(--border-default)]'
+                  : 'text-[var(--sidebar-text)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]',
                 collapsed && 'justify-center px-2',
               )
             }
@@ -169,20 +169,20 @@ export function AppShell() {
           </NavLink>
         </div>
 
-        {/* Minimalist Sakura Daily Goal Card */}
+        {/* Minimalist Daily Goal Card */}
         {!collapsed && (
-          <div className="relative overflow-hidden rounded-[20px] bg-[var(--sidebar-bg-elevated)] p-4 border border-[var(--border-default)] shadow-xs">
+          <div className="relative overflow-hidden rounded-[10px] bg-[var(--sidebar-bg-elevated)] p-3.5 border border-[var(--border-default)]">
             <div className="relative space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                 <span>Mục tiêu hôm nay</span>
               </div>
-              <p className="text-[11.5px] leading-relaxed text-[var(--sidebar-text-muted)]">
+              <p className="text-[12px] leading-relaxed text-[var(--sidebar-text-muted)]">
                 {profile?.dailyMinutes ?? 60} phút học · {profile?.dailyWords ?? 20} từ mới mỗi ngày.
               </p>
               <Link
                 to="/lessons/00000000-0000-4000-8000-000000000004"
-                className="mt-1 inline-flex items-center justify-center rounded-full bg-[#c2365d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#a72a4d] transition-colors"
+                className="mt-1 inline-flex items-center justify-center rounded-[6px] bg-[#c2365d] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#a72a4d] transition-colors"
               >
                 Vào học ngay
               </Link>
@@ -210,8 +210,8 @@ export function AppShell() {
           )}
         >
           <NavLink to="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c2365d] text-white shadow-xs">
-              <GraduationCap className="h-5 w-5" />
+            <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-[8px] bg-[#c2365d] text-white">
+              <GraduationCap className="h-4.5 w-4.5" />
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
@@ -289,7 +289,7 @@ export function AppShell() {
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-label="Mở điều hướng"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-pill)] lg:hidden cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] lg:hidden cursor-pointer"
               >
                 <Menu className="h-4.5 w-4.5" />
               </button>
@@ -300,7 +300,7 @@ export function AppShell() {
                   onClick={() => navigate(-1)}
                   aria-label="Quay lại trang trước"
                   title="Quay lại"
-                  className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] hover:shadow-xs transition-all cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="h-4.5 w-4.5" />
                 </button>
@@ -309,21 +309,21 @@ export function AppShell() {
                   onClick={() => navigate(1)}
                   aria-label="Đi tới trang sau"
                   title="Đi tiếp"
-                  className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] hover:shadow-xs transition-all cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 >
                   <ChevronRight className="h-4.5 w-4.5" />
                 </button>
               </div>
 
               <form onSubmit={handleGlobalSearch} className="relative flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                 <input
                   type="search"
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
                   placeholder="Tìm khóa học"
                   aria-label="Tìm khóa học"
-                  className="h-10.5 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-11 pr-4 text-sm text-[var(--text-primary)] shadow-[var(--shadow-pill)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none transition-shadow"
+                  className="h-9.5 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9.5 pr-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none transition-colors"
                 />
               </form>
             </div>
@@ -336,7 +336,7 @@ export function AppShell() {
                 to="/marks"
                 aria-label="Mục đã đánh dấu"
                 title="Ghi chú & Đánh dấu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--brand-primary)] hover:-translate-y-0.5 transition-all"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] transition-colors"
               >
                 <Bookmark className="h-4 w-4" />
               </Link>
@@ -345,7 +345,7 @@ export function AppShell() {
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
                 title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối (học đêm)'}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] shadow-[var(--shadow-pill)] hover:text-[var(--brand-primary)] hover:-translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -376,7 +376,7 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10.5px] font-semibold transition-colors',
+                    'flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1 text-[10.5px] font-medium transition-colors',
                     isActive
                       ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',

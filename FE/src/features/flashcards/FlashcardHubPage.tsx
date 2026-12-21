@@ -238,12 +238,17 @@ export function FlashcardHubPage() {
   return (
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Flashcard & Ôn từ vựng cách quãng
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Học Lật thẻ 3D, Trắc nghiệm & Gõ chữ — chọn nhanh bộ thẻ hoặc mở <strong>Khóa học Flashcard</strong> để quản lý theo Chương / Chủ đề và chọn gộp nhiều phần.
+        <div className="space-y-1">
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+              Flashcard & Ôn từ vựng
+            </h1>
+            <span className="font-mono-num text-sm font-medium text-[var(--text-muted)]">
+              ({decks.length} bộ)
+            </span>
+          </div>
+          <p className="text-sm font-normal text-[var(--text-secondary)]">
+            Lật thẻ 3D, Trắc nghiệm & Gõ chữ — quản lý theo Chương / Chủ đề và chọn gộp nhiều phần từ Khóa học.
           </p>
         </div>
         {personal.length > 0 && (
@@ -261,7 +266,7 @@ export function FlashcardHubPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-[var(--brand-primary)]" />
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
               Bộ thẻ từ vựng theo khóa học ({filteredDecks.length})
             </h2>
           </div>
@@ -275,7 +280,7 @@ export function FlashcardHubPage() {
                 onChange={(e) => setDeckSearch(e.target.value)}
                 aria-label="Tìm kiếm chủ đề hoặc bộ thẻ"
                 placeholder="Tìm chủ đề, Day..."
-                className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+                className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9 pr-3.5 text-xs text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
               />
             </div>
 
@@ -322,15 +327,20 @@ export function FlashcardHubPage() {
                         key={deck.activityId}
                         interactive
                         className={cn(
-                          'overflow-hidden flex flex-col justify-between',
-                          checked && 'ring-2 ring-[var(--brand-primary)] border-transparent',
+                          'flex flex-col justify-between p-5 space-y-4',
+                          checked && 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]',
                         )}
                       >
-                        <div className="relative border-b border-[var(--border-default)] bg-[#fdf4e6] dark:bg-[#2b2318] p-5">
+                        <div className="space-y-3">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="inline-block rounded-full bg-[#f8e5c6] text-[#8a4d08] dark:bg-[#44331d] dark:text-[#f5c77c] px-2.5 py-0.5 text-[11px] font-semibold">
-                              {deck.chapterTitle}
-                            </span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#fdf4e6] text-[#b4690e] dark:bg-[#332717] dark:text-[#f5c77c] border border-[var(--border-default)]">
+                                <Layers className="h-4 w-4" />
+                              </span>
+                              <span className="truncate rounded-full bg-[#fdf4e6] text-[#8a4d08] dark:bg-[#44331d] dark:text-[#f5c77c] px-2.5 py-0.5 text-[11px] font-medium">
+                                {deck.chapterTitle}
+                              </span>
+                            </div>
                             <button
                               type="button"
                               onClick={() =>
@@ -341,31 +351,35 @@ export function FlashcardHubPage() {
                               }
                               aria-label={`Chọn bộ thẻ ${deck.title} để ôn gộp`}
                               title="Tick để ôn gộp nhiều bộ thẻ"
-                              className="rounded-lg bg-[var(--bg-surface)]/80 p-1 text-[#8a4d08] dark:text-[#f5c77c] border border-[var(--border-default)] hover:bg-[var(--bg-surface)] cursor-pointer"
+                              className="rounded-[6px] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] cursor-pointer"
                             >
                               {checked ? (
-                                <CheckSquare className="h-4 w-4 text-[var(--brand-primary)]" />
+                                <CheckSquare className="h-4.5 w-4.5 text-[var(--brand-primary)]" />
                               ) : (
-                                <Square className="h-4 w-4" />
+                                <Square className="h-4.5 w-4.5" />
                               )}
                             </button>
                           </div>
-                          <h3 className="mt-3 text-base font-bold leading-snug text-[var(--text-primary)]">
-                            {deck.title}
-                          </h3>
-                          <p className="mt-1 font-mono-num text-xs text-[var(--text-secondary)]">
-                            {deck.cardCount} thẻ từ vựng
-                          </p>
+
+                          <div>
+                            <h3 className="text-[17px] font-semibold leading-snug text-[var(--text-primary)]">
+                              {deck.title}
+                            </h3>
+                            <p className="mt-1 font-mono-num text-[13px] font-normal text-[var(--text-muted)]">
+                              {deck.cardCount} thẻ từ vựng
+                            </p>
+                          </div>
                         </div>
-                        <div className="p-4 flex items-center justify-between gap-2">
+
+                        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
                           <Link
                             to={`/courses/${deck.courseId}`}
-                            className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
+                            className="text-[13px] font-normal text-[var(--text-muted)] hover:text-[var(--brand-primary)]"
                           >
                             Mở trong khóa
                           </Link>
                           <Link to={`/flashcards/${deck.activityId}`}>
-                            <Button size="sm">
+                            <Button size="sm" variant="secondary">
                               Bắt đầu ôn
                               <ArrowRight className="h-3.5 w-3.5" />
                             </Button>
@@ -384,7 +398,7 @@ export function FlashcardHubPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {/* Personal Vocabulary Notebook */}
         <section className="space-y-3.5">
-          <h2 className="text-lg font-bold text-[var(--text-primary)]">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             Sổ từ cá nhân ({personal.length})
           </h2>
 
@@ -404,7 +418,7 @@ export function FlashcardHubPage() {
                 aria-label="Từ tiếng Anh"
                 placeholder="Từ tiếng Anh (VD: itinerary)"
                 required
-                className="h-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+                className="h-9.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
               />
               <input
                 type="text"
@@ -413,7 +427,7 @@ export function FlashcardHubPage() {
                 aria-label="Nghĩa tiếng Việt"
                 placeholder="Nghĩa tiếng Việt (VD: lịch trình)"
                 required
-                className="h-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
+                className="h-9.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
               />
               <input
                 type="text"
@@ -421,14 +435,14 @@ export function FlashcardHubPage() {
                 onChange={(e) => setExample(e.target.value)}
                 aria-label="Câu ví dụ"
                 placeholder="Câu ví dụ (tùy chọn)"
-                className="h-10 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] sm:col-span-2 focus:border-[var(--brand-primary)] focus:outline-none"
+                className="h-9.5 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] sm:col-span-2 focus:border-[var(--brand-primary)] focus:outline-none"
               />
               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
                 <select
                   value={courseId}
                   onChange={(e) => setCourseId(e.target.value)}
                   aria-label="Gắn vào khóa học"
-                  className="h-9 rounded-full border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-xs text-[var(--text-primary)]"
+                  className="h-9 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
                 >
                   {(coursesQuery.data ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
@@ -459,13 +473,13 @@ export function FlashcardHubPage() {
                             type="text"
                             value={editFront}
                             onChange={(e) => setEditFront(e.target.value)}
-                            className="h-9 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3 text-sm"
+                            className="h-9 rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3 text-sm"
                           />
                           <input
                             type="text"
                             value={editBack}
                             onChange={(e) => setEditBack(e.target.value)}
-                            className="h-9 rounded-xl border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3 text-sm"
+                            className="h-9 rounded-[8px] border border-[var(--brand-primary)] bg-[var(--bg-canvas)] px-3 text-sm"
                           />
                         </div>
                         <input
@@ -473,7 +487,7 @@ export function FlashcardHubPage() {
                           value={editExample}
                           onChange={(e) => setEditExample(e.target.value)}
                           placeholder="Câu ví dụ"
-                          className="h-9 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs"
+                          className="h-9 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-xs"
                         />
                         <div className="flex justify-end gap-1.5">
                           <Button size="sm" variant="ghost" onClick={() => setEditingCardId(null)}>
