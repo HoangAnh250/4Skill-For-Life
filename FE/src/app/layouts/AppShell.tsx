@@ -224,16 +224,15 @@ export function AppShell() {
   )
 
   return (
-    /* Figma-inspired softly framed rounded window shell on desktop */
-    <div className="min-h-screen lg:p-3">
-      <div className="mx-auto flex min-h-screen lg:min-h-[calc(100vh-1.5rem)] w-full max-w-[1680px] overflow-x-clip lg:rounded-[28px] bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:shadow-[var(--shadow-shell)] lg:border lg:border-white/60 dark:lg:border-white/10">
-        {/* Desktop Anchored Dark Plum Sidebar with soft outer rounded left corners */}
-        <aside
-          className={cn(
-            'hidden lg:flex lg:flex-col lg:shrink-0 bg-[var(--sidebar-bg)] text-white transition-[width] duration-200 sticky top-3 h-[calc(100vh-1.5rem)] rounded-l-[28px] z-20',
-            sidebarCollapsed ? 'w-[78px]' : 'w-[248px]',
-          )}
-        >
+    /* Full-bleed edge-to-edge desktop & mobile workspace shell */
+    <div className="flex min-h-screen w-full overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Desktop Anchored Dark Plum Sidebar flush to left viewport edge */}
+      <aside
+        className={cn(
+          'hidden lg:flex lg:flex-col lg:shrink-0 bg-[var(--sidebar-bg)] text-white transition-[width] duration-200 sticky top-0 h-screen z-20',
+          sidebarCollapsed ? 'w-[78px]' : 'w-[248px]',
+        )}
+      >
           <div
             className={cn(
               'flex h-17 items-center px-5',
@@ -322,9 +321,9 @@ export function AppShell() {
           </div>
         )}
 
-        {/* Main Workspace Column */}
-        <div className="flex min-w-0 flex-1 flex-col lg:rounded-r-[30px]">
-          <header className="sticky top-0 z-30 flex h-17 items-center justify-between gap-3 bg-[var(--bg-canvas)]/88 px-4 backdrop-blur-md lg:rounded-tr-[30px] lg:px-8">
+        {/* Main Workspace Column — 100% edge-to-edge */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-17 items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-canvas)]/90 px-4 backdrop-blur-md sm:px-6 lg:px-8 xl:px-10">
             <div className="flex flex-1 items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -395,12 +394,11 @@ export function AppShell() {
 
           <main
             key={location.pathname}
-            className="animate-page-in mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-3 sm:px-5 lg:px-7 lg:pb-8 xl:px-9"
+            className="animate-page-in mx-auto w-full max-w-[1600px] flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 xl:px-10"
           >
             <Outlet />
           </main>
         </div>
-      </div>
 
       {/* Mobile Bottom Navigation Bar (5 thumb-friendly primary destinations) */}
       <nav
