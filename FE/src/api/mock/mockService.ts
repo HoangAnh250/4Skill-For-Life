@@ -79,6 +79,8 @@ import {
   getMockDb,
   getMockScenarios,
   persistMockDb,
+  READING_P56_QUIZ_ID,
+  READING_P7_EXAM_ID,
   SAMPLE_SUBMITTED_ATTEMPT_ID,
 } from './mockStore'
 
@@ -262,12 +264,41 @@ const MOCK_ANSWER_KEYS: Record<string, { expected: string[]; explanation: string
     expected: ['C'],
     explanation: 'Part 7 (Văn bản 2): Minh viết email hỏi có thể vào phiên đầu khi tàu đến trễ lúc 9:10 AM không.',
   },
+  '00000000-0000-4000-8000-000000005201': {
+    expected: ['C'],
+    explanation: 'Part 5: Cần trạng từ "carefully" bổ nghĩa cho động từ "review".',
+  },
 }
 
 function buildQuestionsForActivity(activity: Activity): Question[] {
   if (activity.id === FULL_ETS_DEMO_ACTIVITY_ID) {
     const etsTemplate = getMockDb().attempts[FULL_ETS_DEMO_ATTEMPT_ID]
     if (etsTemplate) return deepClone(etsTemplate.questions)
+  }
+  if (activity.id === READING_P56_QUIZ_ID) {
+    const etsTemplate = getMockDb().attempts[FULL_ETS_DEMO_ATTEMPT_ID]
+    const p56FromEts = (etsTemplate?.questions ?? []).filter((q) => q.part === 5 || q.part === 6)
+    return deepClone([
+      {
+        id: '00000000-0000-4000-8000-000000005201',
+        type: 'single',
+        part: 5,
+        prompt: 'Please review the contract ___ before signing the final page.',
+        options: [
+          { key: 'A', text: 'care' },
+          { key: 'B', text: 'careful' },
+          { key: 'C', text: 'carefully' },
+          { key: 'D', text: 'carefulness' },
+        ],
+        resources: [],
+        tags: ['part5', 'adverbs'],
+      },
+      ...p56FromEts,
+    ])
+  }
+  if (activity.id === READING_P7_EXAM_ID) {
+    const etsTemplate = getMockDb().attempts[FULL_ETS_DEMO_ATTEMPT_ID]
+    return deepClone((etsTemplate?.questions ?? []).filter((q) => q.part === 7))
   }
   if (activity.id === '00000000-0000-4000-8000-000000000503') {
     const templateAttempt = getMockDb().attempts['00000000-0000-4000-8000-000000000505']

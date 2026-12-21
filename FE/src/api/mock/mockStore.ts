@@ -28,7 +28,7 @@ import type {
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v3'
+const STORAGE_KEY = '4sfl_mock_state_v4'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
@@ -37,6 +37,10 @@ export const SAMPLE_SUBMITTED_ATTEMPT_ID = '00000000-0000-4000-8000-000000000599
 export const FULL_ETS_DEMO_ACTIVITY_ID = '00000000-0000-4000-8000-000000000550'
 export const FULL_ETS_DEMO_LESSON_ID = '00000000-0000-4000-8000-000000000551'
 export const FULL_ETS_DEMO_ATTEMPT_ID = '00000000-0000-4000-8000-000000000555'
+export const READING_P56_LESSON_ID = '00000000-0000-4000-8000-000000000230'
+export const READING_P56_QUIZ_ID = '00000000-0000-4000-8000-000000000232'
+export const READING_P7_LESSON_ID = '00000000-0000-4000-8000-000000000240'
+export const READING_P7_EXAM_ID = '00000000-0000-4000-8000-000000000242'
 
 export interface MockDbState {
   courses: Course[]
@@ -105,6 +109,129 @@ export function createInitialMockDb(): MockDbState {
   const lessons = deepClone(rawFixtures.getLesson) as Record<string, Lesson>
   const dashboardBase = deepClone(rawFixtures.getDashboard.returning) as Tile[]
   const usage = deepClone(rawFixtures.getUsage.nearLimit) as Usage
+
+  // Add Reading Chapter (Part 5–6 & Part 7) inside "TOEIC Nghe – Đọc" so learners can test Reading lessons directly
+  const toeicLrCourseId = '00000000-0000-4000-8000-000000000200'
+  const readingChapterId = '00000000-0000-4000-8000-000000000229'
+  if (outlines[toeicLrCourseId]) {
+    outlines[toeicLrCourseId].chapters.push({
+      id: readingChapterId,
+      title: 'Reading · Part 5, 6 & 7',
+      lessons: [
+        {
+          id: READING_P56_LESSON_ID,
+          title: 'Part 5 & 6 · Ngữ pháp câu đơn & Điền đoạn văn',
+          status: 'published',
+          allowManual: true,
+          progress: { done: 0, total: 2, percent: 0, firstCompletedAt: null },
+        },
+        {
+          id: READING_P7_LESSON_ID,
+          title: 'Part 7 · Đọc hiểu đoạn đơn & đoạn đôi',
+          status: 'published',
+          allowManual: true,
+          progress: { done: 0, total: 2, percent: 0, firstCompletedAt: null },
+        },
+      ],
+    })
+    const totalLrLessons = outlines[toeicLrCourseId].chapters.reduce((sum, ch) => sum + ch.lessons.length, 0)
+    outlines[toeicLrCourseId].course.progress.total = totalLrLessons
+    const listLr = courses.find((c) => c.id === toeicLrCourseId)
+    if (listLr) listLr.progress.total = totalLrLessons
+  }
+
+  lessons[READING_P56_LESSON_ID] = {
+    id: READING_P56_LESSON_ID,
+    title: 'Part 5 & 6 · Ngữ pháp câu đơn & Điền đoạn văn',
+    status: 'published',
+    allowManual: true,
+    progress: { done: 0, total: 2, percent: 0, firstCompletedAt: null },
+    courseId: toeicLrCourseId,
+    chapterId: readingChapterId,
+    runId: null,
+    activities: [
+      {
+        id: '00000000-0000-4000-8000-000000000231',
+        type: 'ACT03',
+        title: 'Tài liệu & Đề PDF Part 5–6',
+        required: true,
+        estimatedSeconds: 420,
+        resources: [
+          {
+            kind: 'pdf',
+            title: 'Lý thuyết Từ loại & Giới từ Part 5',
+            assetId: '00000000-0000-4000-8000-000000000235',
+          },
+          {
+            kind: 'pdf',
+            title: 'Đề luyện tập Part 5–6 (Số 01)',
+            assetId: '00000000-0000-4000-8000-000000000236',
+          },
+          {
+            kind: 'pdf',
+            title: 'Đáp án & Giải thích Part 5–6',
+            assetId: '00000000-0000-4000-8000-000000000237',
+          },
+        ],
+        completed: false,
+        actualSeconds: 0,
+      },
+      {
+        id: READING_P56_QUIZ_ID,
+        type: 'ACT07',
+        title: 'Luyện tập tương tác · Part 5 & Part 6 (4 câu mẫu)',
+        required: true,
+        estimatedSeconds: 300,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
+
+  lessons[READING_P7_LESSON_ID] = {
+    id: READING_P7_LESSON_ID,
+    title: 'Part 7 · Đọc hiểu đoạn đơn & đoạn đôi',
+    status: 'published',
+    allowManual: true,
+    progress: { done: 0, total: 2, percent: 0, firstCompletedAt: null },
+    courseId: toeicLrCourseId,
+    chapterId: readingChapterId,
+    runId: null,
+    activities: [
+      {
+        id: '00000000-0000-4000-8000-000000000241',
+        type: 'ACT03',
+        title: 'Tài liệu chiến thuật Đọc hiểu Part 7',
+        required: false,
+        estimatedSeconds: 360,
+        resources: [
+          {
+            kind: 'pdf',
+            title: 'Kỹ thuật Skimming & Scanning Part 7',
+            assetId: '00000000-0000-4000-8000-000000000245',
+          },
+          {
+            kind: 'pdf',
+            title: 'Đáp án phân tích bẫy Part 7',
+            assetId: '00000000-0000-4000-8000-000000000246',
+          },
+        ],
+        completed: false,
+        actualSeconds: 0,
+      },
+      {
+        id: READING_P7_EXAM_ID,
+        type: 'ACT14',
+        title: 'Bài đọc tương tác · Part 7 Đoạn đôi (Notice + Email)',
+        required: true,
+        estimatedSeconds: 480,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
 
   // Add a multi-part ETS Demo lesson (Part 1, 2, 3, 5, 6, 7) inside "Luyện đề" so all TOEIC Part layouts can be tested live
   const examCourseId = '00000000-0000-4000-8000-000000000500'
