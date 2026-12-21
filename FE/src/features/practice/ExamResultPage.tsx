@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   HelpCircle,
   Lightbulb,
+  Mic,
+  PenTool,
   RotateCcw,
   XCircle,
 } from 'lucide-react'
@@ -220,12 +222,12 @@ export function ExamResultPage() {
               </div>
 
               {q.passage && (
-                <div className="font-reading rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-secondary)]">
+                <div className="font-reading rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 text-sm text-[var(--text-secondary)] whitespace-pre-wrap">
                   {q.passage}
                 </div>
               )}
 
-              {q.options && q.options.length > 0 && (
+              {q.options && q.options.length > 0 ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {q.options.map((opt) => {
                     const isUserPick = userAns.includes(opt.key)
@@ -263,6 +265,48 @@ export function ExamResultPage() {
                       </div>
                     )
                   })}
+                </div>
+              ) : q.type === 'speaking' ? (
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-sm">
+                    <Mic className="h-4 w-4 text-[var(--brand-primary)] shrink-0" />
+                    {answerMap.get(q.id)?.assetId ? (
+                      <span className="font-medium text-[var(--text-primary)]">
+                        Đã nộp bản ghi Speaking{' '}
+                        <code className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-xs text-[var(--text-muted)]">
+                          {answerMap.get(q.id)?.assetId?.slice(0, 12)}…
+                        </code>
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-muted)]">Chưa đính kèm bản ghi âm cho câu này.</span>
+                    )}
+                  </div>
+                  <Badge tone={answerMap.get(q.id)?.assetId ? 'success' : 'warning'}>
+                    {answerMap.get(q.id)?.assetId ? 'Đã lưu file ghi âm' : 'Bỏ trống'}
+                  </Badge>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-primary)]">
+                      <PenTool className="h-3.5 w-3.5" />
+                      Bài viết bạn đã nộp
+                    </span>
+                    {userAns[0] && (
+                      <span className="font-mono-num text-[var(--text-muted)]">
+                        {userAns[0].trim().split(/\s+/).length} từ
+                      </span>
+                    )}
+                  </div>
+                  {userAns[0] ? (
+                    <p className="font-reading text-sm leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap">
+                      {userAns[0]}
+                    </p>
+                  ) : (
+                    <p className="text-sm italic text-[var(--text-muted)]">
+                      Chưa nhập nội dung trả lời cho câu này.
+                    </p>
+                  )}
                 </div>
               )}
 

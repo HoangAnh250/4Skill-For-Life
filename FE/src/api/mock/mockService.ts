@@ -82,6 +82,8 @@ import {
   READING_P56_QUIZ_ID,
   READING_P7_EXAM_ID,
   SAMPLE_SUBMITTED_ATTEMPT_ID,
+  SW_EXAM_ACTIVITY_ID,
+  SW_EXAM_ATTEMPT_ID,
 } from './mockStore'
 
 const delay = (ms = 130) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -274,6 +276,10 @@ function buildQuestionsForActivity(activity: Activity): Question[] {
   if (activity.id === FULL_ETS_DEMO_ACTIVITY_ID) {
     const etsTemplate = getMockDb().attempts[FULL_ETS_DEMO_ATTEMPT_ID]
     if (etsTemplate) return deepClone(etsTemplate.questions)
+  }
+  if (activity.id === SW_EXAM_ACTIVITY_ID) {
+    const swTemplate = getMockDb().attempts[SW_EXAM_ATTEMPT_ID]
+    if (swTemplate) return deepClone(swTemplate.questions)
   }
   if (activity.id === READING_P56_QUIZ_ID) {
     const etsTemplate = getMockDb().attempts[FULL_ETS_DEMO_ATTEMPT_ID]

@@ -28,7 +28,7 @@ import type {
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v4'
+const STORAGE_KEY = '4sfl_mock_state_v5'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
@@ -41,6 +41,10 @@ export const READING_P56_LESSON_ID = '00000000-0000-4000-8000-000000000230'
 export const READING_P56_QUIZ_ID = '00000000-0000-4000-8000-000000000232'
 export const READING_P7_LESSON_ID = '00000000-0000-4000-8000-000000000240'
 export const READING_P7_EXAM_ID = '00000000-0000-4000-8000-000000000242'
+export const SW_WRITING_LESSON_ID = '00000000-0000-4000-8000-000000000420'
+export const SW_EXAM_LESSON_ID = '00000000-0000-4000-8000-000000000430'
+export const SW_EXAM_ACTIVITY_ID = '00000000-0000-4000-8000-000000000431'
+export const SW_EXAM_ATTEMPT_ID = '00000000-0000-4000-8000-000000000435'
 
 export interface MockDbState {
   courses: Course[]
@@ -229,6 +233,193 @@ export function createInitialMockDb(): MockDbState {
         resources: [],
         completed: false,
         actualSeconds: 0,
+      },
+    ],
+  }
+
+  // Enrich "TOEIC Nói – Viết" (0400) with PDF reference for Split View + Writing Chapter + Full Speaking & Writing ETS Exam
+  const swCourseId = '00000000-0000-4000-8000-000000000400'
+  const swLesson1 = lessons['00000000-0000-4000-8000-000000000402']
+  if (swLesson1) {
+    swLesson1.activities.push({
+      id: '00000000-0000-4000-8000-000000000405',
+      type: 'ACT03',
+      title: 'Tài liệu PDF · Describe a Picture Techniques',
+      required: false,
+      estimatedSeconds: 300,
+      resources: [
+        {
+          kind: 'pdf',
+          title: 'Describe a Picture Techniques (Full PDF)',
+          assetId: '00000000-0000-4000-8000-000000000415',
+        },
+      ],
+      completed: false,
+      actualSeconds: 0,
+    })
+    swLesson1.progress.total = swLesson1.activities.length
+  }
+
+  if (outlines[swCourseId]) {
+    if (outlines[swCourseId].chapters[0]?.lessons[0]) {
+      outlines[swCourseId].chapters[0].lessons[0].progress.total = swLesson1?.activities.length ?? 3
+    }
+    outlines[swCourseId].chapters.push(
+      {
+        id: '00000000-0000-4000-8000-000000000419',
+        title: 'Writing · Email & Opinion Essay',
+        lessons: [
+          {
+            id: SW_WRITING_LESSON_ID,
+            title: 'Questions 6–8 · Trả lời Email & Viết luận quan điểm',
+            status: 'published',
+            allowManual: true,
+            progress: { done: 0, total: 2, percent: 0, firstCompletedAt: null },
+          },
+        ],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000429',
+        title: 'Đề thi thử · TOEIC Speaking & Writing (ETS)',
+        lessons: [
+          {
+            id: SW_EXAM_LESSON_ID,
+            title: 'Đề thi mẫu TOEIC Nói – Viết (5 câu chuẩn ETS)',
+            status: 'published',
+            allowManual: false,
+            progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+          },
+        ],
+      },
+    )
+    const totalSwLessons = outlines[swCourseId].chapters.reduce((sum, ch) => sum + ch.lessons.length, 0)
+    outlines[swCourseId].course.progress.total = totalSwLessons
+    const listSw = courses.find((c) => c.id === swCourseId)
+    if (listSw) listSw.progress.total = totalSwLessons
+  }
+
+  lessons[SW_WRITING_LESSON_ID] = {
+    id: SW_WRITING_LESSON_ID,
+    title: 'Questions 6–8 · Trả lời Email & Viết luận quan điểm',
+    status: 'published',
+    allowManual: true,
+    progress: { done: 0, total: 2, percent: 0, firstCompletedAt: null },
+    courseId: swCourseId,
+    chapterId: '00000000-0000-4000-8000-000000000419',
+    runId: null,
+    activities: [
+      {
+        id: '00000000-0000-4000-8000-000000000421',
+        type: 'ACT03',
+        title: 'Tài liệu FULL · Respond to a Written Request (Q6–7)',
+        required: false,
+        estimatedSeconds: 360,
+        resources: [
+          {
+            kind: 'pdf',
+            title: 'Bản FULL tài liệu Questions 6–7 · Email Request',
+            assetId: '00000000-0000-4000-8000-000000000425',
+          },
+        ],
+        completed: false,
+        actualSeconds: 0,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000422',
+        type: 'ACT12',
+        title: 'Thực hành viết · Opinion Essay (Q8 · 30 phút)',
+        required: true,
+        estimatedSeconds: 1800,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+        text: 'Some companies allow employees to work from home two days a week. Do you agree or disagree that remote work increases overall productivity? Support your opinion with specific reasons and examples.',
+      },
+    ],
+  }
+
+  lessons[SW_EXAM_LESSON_ID] = {
+    id: SW_EXAM_LESSON_ID,
+    title: 'Đề thi mẫu TOEIC Nói – Viết (5 câu chuẩn ETS)',
+    status: 'published',
+    allowManual: false,
+    progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+    courseId: swCourseId,
+    chapterId: '00000000-0000-4000-8000-000000000429',
+    runId: null,
+    activities: [
+      {
+        id: SW_EXAM_ACTIVITY_ID,
+        type: 'ACT14',
+        title: 'Đề thi mẫu TOEIC Speaking & Writing (ETS Format · 5 câu)',
+        required: true,
+        estimatedSeconds: 1800,
+        resources: [],
+        completed: false,
+        actualSeconds: 0,
+      },
+    ],
+  }
+
+  const swExamAttempt: Attempt = {
+    id: SW_EXAM_ATTEMPT_ID,
+    activityId: SW_EXAM_ACTIVITY_ID,
+    runId: '00000000-0000-4000-8000-000000000434',
+    startedAt: new Date().toISOString(),
+    deadline: new Date(Date.now() + 45 * 60_000).toISOString(),
+    state: 'active',
+    answers: [],
+    questions: [
+      {
+        id: '00000000-0000-4000-8000-000000004101',
+        type: 'speaking',
+        prompt: 'Speaking Q1 · Read a Text Aloud (Chuẩn bị 45s · Đọc 45s): Đọc to đoạn thông báo bên trái rõ phát âm và ngữ điệu.',
+        passage: 'Welcome to the Downtown Science Museum! Today, our special robotics exhibition opens at 10:30 A.M. on the third floor. Please remember that flash photography is not permitted inside the main gallery.',
+        resources: [],
+        tags: ['speaking', 'q1-2', 'prep:45', 'resp:45'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000004102',
+        type: 'speaking',
+        prompt: 'Speaking Q3 · Describe a Picture (Chuẩn bị 45s · Nói 30s): Mô tả chi tiết khung cảnh bức ảnh bên trái.',
+        passage: 'Gợi ý mô tả tranh:\n• Tổng quan: Một nhà ga tàu điện đông đúc vào giờ cao điểm.\n• Trung tâm: Hành khách mang vali đang xem bảng lịch tàu chạy.\n• Hậu cảnh: Nhân viên mặc đồng phục đang hỗ trợ khách gần cổng soát vé.',
+        resources: [
+          {
+            kind: 'image',
+            title: 'Ảnh mô tả Q3 · A busy train station during rush hour',
+            assetId: '00000000-0000-4000-8000-000000004901',
+          },
+        ],
+        tags: ['speaking', 'q3-4', 'prep:45', 'resp:30'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000004103',
+        type: 'speaking',
+        prompt: 'Speaking Q11 · Express an Opinion (Chuẩn bị 45s · Nói 60s): Do you prefer working in a large international corporation or a small startup? Give specific reasons.',
+        resources: [],
+        tags: ['speaking', 'q11', 'prep:45', 'resp:60'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000004104',
+        type: 'writing',
+        prompt: 'Writing Q1 · Write a Sentence Based on a Picture (8 phút cho 5 câu): Viết 1 câu hoàn chỉnh đúng ngữ pháp sử dụng cả 2 từ khóa: "laptop" và "review".',
+        passage: 'Từ khóa bắt buộc: laptop / review\n(Bạn có thể chia thì hoặc thay đổi thứ tự hai từ khóa này.)',
+        resources: [
+          {
+            kind: 'image',
+            title: 'Ảnh Writing Q1 · Two colleagues reviewing slides on a laptop',
+            assetId: '00000000-0000-4000-8000-000000004902',
+          },
+        ],
+        tags: ['writing', 'q1-5', 'minWords:10'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000004105',
+        type: 'writing',
+        prompt: 'Writing Q6 · Respond to a Written Request (10 phút): Trả lời email khách hàng bên trái — xác nhận đổi lịch và đề xuất 2 khung giờ phù hợp.',
+        passage: 'From: Hannah Kim <hannah.kim@clientcorp.com>\nTo: Project Team\nSubject: Rescheduling Friday Meeting\n\nHello,\nI am sorry for the short notice, but I have an urgent flight on Friday morning and cannot attend our 10:00 AM review meeting. Could we move it to early next week? Please suggest two available time slots and let me know if we need to prepare any extra documents.\nBest regards,\nHannah',
+        resources: [],
+        tags: ['writing', 'q6-7', 'minWords:80'],
       },
     ],
   }
@@ -623,12 +814,21 @@ export function createInitialMockDb(): MockDbState {
     attempts: {
       [activeAttempt.id]: activeAttempt,
       [FULL_ETS_DEMO_ATTEMPT_ID]: etsDemoAttempt,
+      [SW_EXAM_ATTEMPT_ID]: swExamAttempt,
       [SAMPLE_SUBMITTED_ATTEMPT_ID]: submittedSample.attempt,
     },
     results: {
       [SAMPLE_SUBMITTED_ATTEMPT_ID]: submittedSample,
     },
     attemptSummaries: [
+      {
+        id: SW_EXAM_ATTEMPT_ID,
+        activityId: SW_EXAM_ACTIVITY_ID,
+        title: 'Đề thi mẫu TOEIC Nói – Viết (Speaking & Writing ETS)',
+        startedAt: swExamAttempt.startedAt,
+        state: 'active',
+        scorePercent: null,
+      },
       {
         id: FULL_ETS_DEMO_ATTEMPT_ID,
         activityId: FULL_ETS_DEMO_ACTIVITY_ID,

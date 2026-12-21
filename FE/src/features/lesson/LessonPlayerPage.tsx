@@ -118,14 +118,16 @@ export function LessonPlayerPage() {
 
   const activities = lessonQuery.data?.activities ?? []
 
-  // Smart default for Listening lessons (ACT02 Audio + ACT03 PDF):
-  // Automatically open Split View with Audio compact on the LEFT (36%) and PDF wide on the RIGHT (64%)!
+  // Smart default Split View:
+  // 1) Listening (ACT02 Audio + ACT03 PDF): Audio on LEFT (36%), PDF on RIGHT (64%)
+  // 2) Speaking / Writing (ACT03 PDF + ACT11/ACT12): PDF guide on LEFT (46%), Practice pane on RIGHT (54%)
   useEffect(() => {
     if (activities.length === 0) return
     if (autoSplitAppliedForLessonRef.current !== lessonId) {
       autoSplitAppliedForLessonRef.current = lessonId
       const audioAct = activities.find((a) => a.type === 'ACT02')
       const pdfAct = activities.find((a) => a.type === 'ACT03')
+      const skillAct = activities.find((a) => a.type === 'ACT11' || a.type === 'ACT12')
       if (audioAct && pdfAct && !searchParams.get('activityId')) {
         setPrimaryActivityId(audioAct.id)
         setPrimaryResIndex(0)
@@ -133,6 +135,15 @@ export function LessonPlayerPage() {
         setSecondaryResIndex(0)
         setSplitEnabled(true)
         setSplitPercent(36)
+        return
+      }
+      if (pdfAct && skillAct && !searchParams.get('activityId')) {
+        setPrimaryActivityId(pdfAct.id)
+        setPrimaryResIndex(0)
+        setSecondaryActivityId(skillAct.id)
+        setSecondaryResIndex(0)
+        setSplitEnabled(true)
+        setSplitPercent(46)
         return
       }
     }

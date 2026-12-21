@@ -15,7 +15,9 @@ import {
   Headphones,
   Image as ImageIcon,
   Lock,
+  Mic,
   Pause,
+  PenTool,
   Play,
   RefreshCw,
   RotateCcw,
@@ -27,6 +29,7 @@ import { isApiError, type Answer, type Question, type Resource } from '@/api/typ
 import { formatClock } from '@/lib/format'
 import { DevMockToolbar } from '@/components/dev/DevMockToolbar'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
+import { ExamSpeakingRecorder, ExamWritingEditor } from './ExamSkillQuestionCard'
 import {
   EmptyState,
   ErrorState,
@@ -82,6 +85,57 @@ const TOEIC_PART_META: Record<number, PartMeta> = {
   },
 }
 
+interface SectionInfo {
+  key: string
+  label: string
+  title: string
+  skill: 'listening' | 'reading' | 'speaking' | 'writing'
+  hint: string
+  order: number
+}
+
+function getQuestionSection(q: Question): SectionInfo {
+  if (q.part && TOEIC_PART_META[q.part]) {
+    const meta = TOEIC_PART_META[q.part]
+    return {
+      key: `part-${q.part}`,
+      label: `Part ${q.part}`,
+      title: meta.title,
+      skill: meta.skill,
+      hint: meta.hint,
+      order: q.part,
+    }
+  }
+  if (q.type === 'speaking') {
+    return {
+      key: 'speaking',
+      label: 'Speaking',
+      title: 'TOEIC Speaking · Ghi âm chuẩn ETS',
+      skill: 'speaking',
+      hint: 'Chuẩn bị theo đồng hồ ETS → Ghi âm và lưu bản ghi cho từng câu hỏi',
+      order: 101,
+    }
+  }
+  if (q.type === 'writing') {
+    return {
+      key: 'writing',
+      label: 'Writing',
+      title: 'TOEIC Writing · Soạn thảo chuẩn ETS',
+      skill: 'writing',
+      hint: 'Viết câu theo tranh, trả lời email hoặc bài luận nêu quan điểm (tự động đếm từ)',
+      order: 102,
+    }
+  }
+  return {
+    key: 'general',
+    label: 'Tổng hợp',
+    title: 'Phòng làm đề TOEIC',
+    skill: 'reading',
+    hint: 'Trả lời đầy đủ các câu hỏi rồi bấm Nộp bài để xem kết quả',
+    order: 103,
+  }
+}
+
 export function ExamAttemptPage() {
   const { id: attemptId = '' } = useParams()
   const navigate = useNavigate()
@@ -89,6 +143,7 @@ export function ExamAttemptPage() {
   const pushToast = useUiStore((s) => s.pushToast)
 
   const [answersMap, setAnswersMap] = useState<Record<string, string[]>>({})
+  const [assetIdsMap, setAssetIdsMap] = useState<Record<string, string>>({})
   const [flagged, setFlagged] = useState<Record<string, boolean>>({})
   const [activeIndex, setActiveIndex] = useState(0)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -113,10 +168,13 @@ export function ExamAttemptPage() {
     if (!attempt || initializedRef.current) return
     initializedRef.current = true
     const nextMap: Record<string, string[]> = {}
+    const nextAssets: Record<string, string> = {}
     for (const a of attempt.answers) {
-      nextMap[a.questionId] = a.values
+      if (a.values.length > 0) nextMap[a.questionId] = a.values
+      if (a.assetId) nextAssets[a.questionId] = a.assetId
     }
     setAnswersMap(nextMap)
+    setAssetIdsMap(nextAssets)
 
     if (attempt.state === 'submitted') {
       navigate(`/attempts/${attempt.id}/result`, { replace: true })
@@ -145,14 +203,27 @@ export function ExamAttemptPage() {
     setActivePassageTab(0)
   }, [currentQuestion?.group, currentQuestion?.id])
 
-  const buildAnswerPayload = (map: Record<string, string[]>): Answer[] =>
-    Object.entries(map)
-      .filter(([, values]) => values.length > 0)
-      .map(([questionId, values]) => ({ questionId, values }))
+  const buildAnswerPayload = (
+    valuesMap: Record<string, string[]>,
+    assetsMap: Record<string, string>,
+  ): Answer[] => {
+    const ids = new Set([...Object.keys(valuesMap), ...Object.keys(assetsMap)])
+    const payload: Answer[] = []
+    for (const questionId of ids) {
+      const values = valuesMap[questionId] ?? []
+      const assetId = assetsMap[questionId]
+      if (values.length > 0 || assetId) {
+        payload.push(assetId ? { questionId, values, assetId } : { questionId, values })
+      }
+    }
+    return payload
+  }
 
   const saveMutation = useMutation({
-    mutationFn: (map: Record<string, string[]>) =>
-      learningService.saveAnswers(attemptId, { answers: buildAnswerPayload(map) }),
+    mutationFn: (payload: { values: Record<string, string[]>; assets: Record<string, string> }) =>
+      learningService.saveAnswers(attemptId, {
+        answers: buildAnswerPayload(payload.values, payload.assets),
+      }),
     onSuccess: () => {
       setSaveError(null)
       setLastSavedAt(
@@ -175,7 +246,7 @@ export function ExamAttemptPage() {
   const submitMutation = useMutation({
     mutationFn: () =>
       learningService.submitAttempt(attemptId, {
-        answers: buildAnswerPayload(answersMap),
+        answers: buildAnswerPayload(answersMap, assetIdsMap),
       }),
     onSuccess: (result) => {
       useMediaStore.getState().stopAll()
@@ -198,22 +269,25 @@ export function ExamAttemptPage() {
     },
   })
 
-  // Distinct parts present in this attempt for Study4/ETS Part navigation bar
+  // Distinct sections (Part 1–7 or Speaking / Writing) present in this attempt
   const partSummaries = useMemo(() => {
-    const map = new Map<number, { part: number; firstIdx: number; total: number; answered: number }>()
+    const map = new Map<
+      string,
+      { section: SectionInfo; firstIdx: number; total: number; answered: number }
+    >()
     questions.forEach((q, idx) => {
-      const partNum = q.part ?? 0
-      const existing = map.get(partNum)
-      const isAns = (answersMap[q.id]?.length ?? 0) > 0
+      const sec = getQuestionSection(q)
+      const existing = map.get(sec.key)
+      const isAns = (answersMap[q.id]?.length ?? 0) > 0 || Boolean(assetIdsMap[q.id])
       if (!existing) {
-        map.set(partNum, { part: partNum, firstIdx: idx, total: 1, answered: isAns ? 1 : 0 })
+        map.set(sec.key, { section: sec, firstIdx: idx, total: 1, answered: isAns ? 1 : 0 })
       } else {
         existing.total += 1
         if (isAns) existing.answered += 1
       }
     })
-    return Array.from(map.values()).sort((a, b) => a.part - b.part)
-  }, [questions, answersMap])
+    return Array.from(map.values()).sort((a, b) => a.section.order - b.section.order)
+  }, [questions, answersMap, assetIdsMap])
 
   // Grouped questions sharing the same `group` (Part 3/4: 3 questions, Part 6: 4 questions, Part 7: 2-5 questions)
   const sameGroupIndices = useMemo(() => {
@@ -234,7 +308,7 @@ export function ExamAttemptPage() {
       .filter(Boolean)
   }, [currentQuestion?.passage])
 
-  const partMeta = currentQuestion?.part ? TOEIC_PART_META[currentQuestion.part] : undefined
+  const currentSection = currentQuestion ? getQuestionSection(currentQuestion) : undefined
   const isPart2 = currentQuestion?.part === 2
   const isPart5 = currentQuestion?.part === 5
   const hasLeftStimulus =
@@ -242,7 +316,9 @@ export function ExamAttemptPage() {
     !isPart5 &&
     (passageBlocks.length > 0 || stimulusImages.length > 0 || stimulusAudio.length > 0)
 
-  const answeredCount = questions.filter((q) => (answersMap[q.id]?.length ?? 0) > 0).length
+  const answeredCount = questions.filter(
+    (q) => (answersMap[q.id]?.length ?? 0) > 0 || Boolean(assetIdsMap[q.id]),
+  ).length
   const unansweredCount = Math.max(0, questions.length - answeredCount)
 
   const handleSelectOption = (question: Question, optionKey: string) => {
@@ -255,7 +331,7 @@ export function ExamAttemptPage() {
             : [...existing, optionKey]
           : [optionKey]
       const nextMap = { ...prev, [question.id]: nextValues }
-      saveMutation.mutate(nextMap)
+      saveMutation.mutate({ values: nextMap, assets: assetIdsMap })
       return nextMap
     })
   }
@@ -284,7 +360,7 @@ export function ExamAttemptPage() {
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-sm font-bold text-[var(--text-primary)]">
-              {partMeta ? partMeta.title : 'Phòng làm đề TOEIC'}
+              {currentSection ? currentSection.title : 'Phòng làm đề TOEIC'}
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
               Đã trả lời{' '}
@@ -322,13 +398,12 @@ export function ExamAttemptPage() {
       {partSummaries.length > 0 && currentQuestion && (
         <div className="border-b border-[var(--border-default)] bg-[var(--bg-surface)]/75 px-4 py-2.5 lg:px-6">
           <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chuyển nhanh theo Part TOEIC">
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Chuyển nhanh theo phần thi TOEIC">
               {partSummaries.map((ps) => {
-                const active = (currentQuestion.part ?? 0) === ps.part
-                const meta = TOEIC_PART_META[ps.part]
+                const active = currentSection?.key === ps.section.key
                 return (
                   <button
-                    key={ps.part}
+                    key={ps.section.key}
                     type="button"
                     role="tab"
                     aria-selected={active}
@@ -340,12 +415,16 @@ export function ExamAttemptPage() {
                         : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]',
                     )}
                   >
-                    {meta?.skill === 'listening' ? (
+                    {ps.section.skill === 'listening' ? (
                       <Headphones className="h-3 w-3" />
+                    ) : ps.section.skill === 'speaking' ? (
+                      <Mic className="h-3 w-3" />
+                    ) : ps.section.skill === 'writing' ? (
+                      <PenTool className="h-3 w-3" />
                     ) : (
                       <BookOpen className="h-3 w-3" />
                     )}
-                    <span>{ps.part > 0 ? `Part ${ps.part}` : 'Tổng hợp'}</span>
+                    <span>{ps.section.label}</span>
                     <span className={cn('font-mono-num text-[10px]', active ? 'text-white/85' : 'text-[var(--text-muted)]')}>
                       ({ps.answered}/{ps.total})
                     </span>
@@ -354,9 +433,9 @@ export function ExamAttemptPage() {
               })}
             </div>
 
-            {partMeta && (
+            {currentSection && (
               <p className="hidden xl:block text-xs text-[var(--text-muted)]">
-                {partMeta.hint}
+                {currentSection.hint}
               </p>
             )}
           </div>
@@ -374,7 +453,7 @@ export function ExamAttemptPage() {
             size="sm"
             variant="outline"
             disabled={saveMutation.isPending}
-            onClick={() => saveMutation.mutate(answersMap)}
+            onClick={() => saveMutation.mutate({ values: answersMap, assets: assetIdsMap })}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', saveMutation.isPending && 'animate-spin')} />
             Thử lưu lại
@@ -431,14 +510,22 @@ export function ExamAttemptPage() {
               <Card className="p-6 flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-8rem)] overflow-y-auto">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={partMeta?.skill === 'listening' ? 'secondary' : 'brand'}>
-                      {partMeta?.skill === 'listening' ? (
+                    <Badge tone={currentSection?.skill === 'listening' || currentSection?.skill === 'speaking' ? 'secondary' : 'brand'}>
+                      {currentSection?.skill === 'listening' ? (
                         <>
-                          <Headphones className="h-3 w-3" /> Đoạn nghe · Part {currentQuestion.part}
+                          <Headphones className="h-3 w-3" /> Đoạn nghe · {currentSection.label}
+                        </>
+                      ) : currentSection?.skill === 'speaking' ? (
+                        <>
+                          <Mic className="h-3 w-3" /> Đề bài Speaking
+                        </>
+                      ) : currentSection?.skill === 'writing' ? (
+                        <>
+                          <PenTool className="h-3 w-3" /> Đề bài Writing
                         </>
                       ) : (
                         <>
-                          <BookOpen className="h-3 w-3" /> Bài đọc · Part {currentQuestion.part}
+                          <BookOpen className="h-3 w-3" /> Bài đọc · {currentSection?.label ?? 'TOEIC'}
                         </>
                       )}
                     </Badge>
@@ -491,7 +578,9 @@ export function ExamAttemptPage() {
                         {img.title}
                       </p>
                       <span className="mt-1 text-[11px] text-[var(--text-muted)]">
-                        Ảnh minh họa Part {currentQuestion.part} (chế độ mô phỏng)
+                        {currentQuestion.part
+                          ? `Ảnh minh họa Part ${currentQuestion.part} (chế độ mô phỏng)`
+                          : 'Ảnh đề thi Speaking / Writing (chế độ mô phỏng)'}
                       </span>
                     </div>
                   </div>
@@ -639,6 +728,30 @@ export function ExamAttemptPage() {
                           )
                         })}
                       </div>
+                    ) : q.type === 'speaking' ? (
+                      <ExamSpeakingRecorder
+                        question={q}
+                        savedAssetId={assetIdsMap[q.id]}
+                        onUploadedAsset={(assetId) => {
+                          const nextAssets = { ...assetIdsMap, [q.id]: assetId }
+                          setAssetIdsMap(nextAssets)
+                          saveMutation.mutate({ values: answersMap, assets: nextAssets })
+                        }}
+                      />
+                    ) : q.type === 'writing' ? (
+                      <ExamWritingEditor
+                        question={q}
+                        value={chosen[0] ?? ''}
+                        onChange={(val) =>
+                          setAnswersMap((prev) => ({
+                            ...prev,
+                            [q.id]: val.trim() ? [val] : [],
+                          }))
+                        }
+                        onBlurSave={() =>
+                          saveMutation.mutate({ values: answersMap, assets: assetIdsMap })
+                        }
+                      />
                     ) : (
                       <textarea
                         rows={4}
@@ -649,7 +762,9 @@ export function ExamAttemptPage() {
                             [q.id]: e.target.value.trim() ? [e.target.value] : [],
                           }))
                         }
-                        onBlur={() => saveMutation.mutate(answersMap)}
+                        onBlur={() =>
+                          saveMutation.mutate({ values: answersMap, assets: assetIdsMap })
+                        }
                         placeholder="Nhập câu trả lời của bạn..."
                         className="w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 text-sm text-[var(--text-primary)]"
                       />
@@ -692,17 +807,18 @@ export function ExamAttemptPage() {
                   {partSummaries.map((ps) => {
                     const partQuestions = questions
                       .map((q, idx) => ({ q, idx }))
-                      .filter(({ q }) => (q.part ?? 0) === ps.part)
+                      .filter(({ q }) => getQuestionSection(q).key === ps.section.key)
                     return (
-                      <div key={ps.part} className="space-y-1.5">
+                      <div key={ps.section.key} className="space-y-1.5">
                         {partSummaries.length > 1 && (
                           <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
-                            {ps.part > 0 ? `Part ${ps.part}` : 'Câu hỏi'}
+                            {ps.section.label}
                           </p>
                         )}
                         <div className="grid grid-cols-5 gap-2">
                           {partQuestions.map(({ q, idx }) => {
-                            const isAnswered = (answersMap[q.id]?.length ?? 0) > 0
+                            const isAnswered =
+                              (answersMap[q.id]?.length ?? 0) > 0 || Boolean(assetIdsMap[q.id])
                             const isCurrent = idx === activeIndex
                             const isFlagged = Boolean(flagged[q.id])
                             return (
