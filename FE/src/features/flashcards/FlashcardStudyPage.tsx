@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   Keyboard,
   Lightbulb,
   Maximize2,
@@ -31,39 +33,39 @@ const RATINGS: Array<{
   interval: string
   toneClass: string
 }> = [
-  {
-    id: 'again',
-    key: '1',
-    label: 'Quên',
-    interval: '10 phút',
-    toneClass:
-      'border-[var(--status-danger)]/35 bg-[var(--status-danger-bg)] text-[var(--status-danger)] hover:border-[var(--status-danger)]',
-  },
-  {
-    id: 'hard',
-    key: '2',
-    label: 'Khó',
-    interval: '12 giờ',
-    toneClass:
-      'border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] text-[var(--status-warning)] hover:border-[var(--status-warning)]',
-  },
-  {
-    id: 'good',
-    key: '3',
-    label: 'Tốt',
-    interval: '3 ngày',
-    toneClass:
-      'border-[var(--brand-primary)]/35 bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:border-[var(--brand-primary)]',
-  },
-  {
-    id: 'easy',
-    key: '4',
-    label: 'Dễ',
-    interval: '7 ngày',
-    toneClass:
-      'border-[var(--status-success)]/35 bg-[var(--status-success-bg)] text-[var(--status-success)] hover:border-[var(--status-success)]',
-  },
-]
+    {
+      id: 'again',
+      key: '1',
+      label: 'Quên',
+      interval: '10 phút',
+      toneClass:
+        'border-[var(--status-danger)]/35 bg-[var(--status-danger-bg)] text-[var(--status-danger)] hover:border-[var(--status-danger)]',
+    },
+    {
+      id: 'hard',
+      key: '2',
+      label: 'Khó',
+      interval: '12 giờ',
+      toneClass:
+        'border-[var(--status-warning)]/35 bg-[var(--status-warning-bg)] text-[var(--status-warning)] hover:border-[var(--status-warning)]',
+    },
+    {
+      id: 'good',
+      key: '3',
+      label: 'Tốt',
+      interval: '3 ngày',
+      toneClass:
+        'border-[var(--brand-primary)]/35 bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] hover:border-[var(--brand-primary)]',
+    },
+    {
+      id: 'easy',
+      key: '4',
+      label: 'Dễ',
+      interval: '7 ngày',
+      toneClass:
+        'border-[var(--status-success)]/35 bg-[var(--status-success-bg)] text-[var(--status-success)] hover:border-[var(--status-success)]',
+    },
+  ]
 
 function speakEnglish(text: string) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
@@ -89,6 +91,7 @@ export function FlashcardStudyPage() {
   const [starredOnly, setStarredOnly] = useState(false)
   const [trackSrsMode, setTrackSrsMode] = useState(true)
   const [focusMode, setFocusMode] = useState(false)
+  const [showTermsList, setShowTermsList] = useState(true)
   const [ratedMap, setRatedMap] = useState<Record<string, ReviewInput['rating']>>({})
   const [lastScheduledText, setLastScheduledText] = useState<string | null>(null)
 
@@ -170,7 +173,7 @@ export function FlashcardStudyPage() {
     const ids = rawCards.map((c) => c.id)
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
-      ;[ids[i], ids[j]] = [ids[j], ids[i]]
+        ;[ids[i], ids[j]] = [ids[j], ids[i]]
     }
     setShuffledOrder(ids)
     setIndex(0)
@@ -576,6 +579,15 @@ export function FlashcardStudyPage() {
               </Button>
               <Button
                 size="sm"
+                variant={!showTermsList ? 'secondary' : 'ghost'}
+                onClick={() => setShowTermsList((v) => !v)}
+                title="Ẩn hoặc hiện danh sách thuật ngữ bên dưới"
+              >
+                {showTermsList ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {showTermsList ? 'Ẩn thuật ngữ' : 'Hiện thuật ngữ'}
+              </Button>
+              <Button
+                size="sm"
                 variant="ghost"
                 onClick={() => setFocusMode((m) => !m)}
                 title="Mở rộng khung học thẻ"
@@ -592,94 +604,108 @@ export function FlashcardStudyPage() {
         </div>
       )}
 
-      {/* Quizlet-style "Terms in this set" List Below Deck */}
+      {/* Quizlet-style "Terms in this set" List Below Deck (toggleable) */}
       {!focusMode && rawCards.length > 0 && (
         <section className="space-y-3 pt-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
-              Thuật ngữ trong học phần này ({rawCards.length})
-            </h2>
-            <span className="text-xs text-[var(--text-muted)]">
-              Bấm vào từ để nhảy thẳng tới thẻ đó
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                Thuật ngữ trong học phần này ({rawCards.length})
+              </h2>
+              {showTermsList && (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Bấm vào từ để nhảy thẳng tới thẻ đó
+                </p>
+              )}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowTermsList((v) => !v)}
+            >
+              {showTermsList ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {showTermsList ? 'Ẩn danh sách' : 'Hiện danh sách'}
+            </Button>
           </div>
 
-          <div className="space-y-2.5">
-            {rawCards.map((card, i) => {
-              const isCurrent = currentCard?.id === card.id
-              const rated = ratedMap[card.id]
-              return (
-                <Card
-                  key={card.id}
-                  interactive
-                  onClick={() => {
-                    const targetIdx = studyCards.findIndex((c) => c.id === card.id)
-                    if (targetIdx >= 0) {
-                      setIndex(targetIdx)
-                      setFlipped(false)
-                      setShowHint(false)
-                      window.scrollTo({ top: 0, behavior: 'smooth' })
-                    }
-                  }}
-                  className={cn(
-                    'flex flex-col gap-3 p-4 sm:flex-row sm:items-center cursor-pointer',
-                    isCurrent && 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]',
-                  )}
-                >
-                  <div className="flex items-center gap-3 sm:w-1/3 sm:border-r sm:border-[var(--border-default)] sm:pr-4">
-                    <span className="font-mono-num text-xs font-semibold text-[var(--text-muted)]">
-                      {i + 1}
-                    </span>
-                    <span className="font-reading text-base font-bold text-[var(--text-primary)]">
-                      {card.front}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 space-y-0.5">
-                    <p className="text-sm font-semibold text-[var(--brand-primary)]">{card.back}</p>
-                    {card.example && (
-                      <p className="text-xs italic text-[var(--text-secondary)]">“{card.example}”</p>
+          {showTermsList && (
+            <div className="space-y-2.5">
+              {rawCards.map((card, i) => {
+                const isCurrent = currentCard?.id === card.id
+                const rated = ratedMap[card.id]
+                return (
+                  <Card
+                    key={card.id}
+                    interactive
+                    onClick={() => {
+                      const targetIdx = studyCards.findIndex((c) => c.id === card.id)
+                      if (targetIdx >= 0) {
+                        setIndex(targetIdx)
+                        setFlipped(false)
+                        setShowHint(false)
+                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                      }
+                    }}
+                    className={cn(
+                      'flex flex-col gap-3 p-4 sm:flex-row sm:items-center cursor-pointer',
+                      isCurrent && 'border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]',
                     )}
-                  </div>
+                  >
+                    <div className="flex items-center gap-3 sm:w-1/3 sm:border-r sm:border-[var(--border-default)] sm:pr-4">
+                      <span className="font-mono-num text-xs font-semibold text-[var(--text-muted)]">
+                        {i + 1}
+                      </span>
+                      <span className="font-reading text-base font-bold text-[var(--text-primary)]">
+                        {card.front}
+                      </span>
+                    </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {rated && (
-                      <Badge tone={rated === 'again' ? 'danger' : rated === 'hard' ? 'warning' : 'success'}>
-                        {rated === 'again' ? 'Quên' : rated === 'hard' ? 'Khó' : rated === 'good' ? 'Tốt' : 'Dễ'}
-                      </Badge>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        speakEnglish(card.front)
-                      }}
-                      aria-label={`Nghe ${card.front}`}
-                      className="rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] cursor-pointer"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleStar(card.id)
-                      }}
-                      aria-label={`Gắn sao ${card.front}`}
-                      className={cn(
-                        'rounded-full p-2 cursor-pointer',
-                        starredIds[card.id]
-                          ? 'text-[var(--status-warning)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--status-warning)]',
+                    <div className="flex-1 space-y-0.5">
+                      <p className="text-sm font-semibold text-[var(--brand-primary)]">{card.back}</p>
+                      {card.example && (
+                        <p className="text-xs italic text-[var(--text-secondary)]">“{card.example}”</p>
                       )}
-                    >
-                      <Star className={cn('h-4 w-4', starredIds[card.id] && 'fill-current')} />
-                    </button>
-                  </div>
-                </Card>
-              )
-            })}
-          </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {rated && (
+                        <Badge tone={rated === 'again' ? 'danger' : rated === 'hard' ? 'warning' : 'success'}>
+                          {rated === 'again' ? 'Quên' : rated === 'hard' ? 'Khó' : rated === 'good' ? 'Tốt' : 'Dễ'}
+                        </Badge>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          speakEnglish(card.front)
+                        }}
+                        aria-label={`Nghe ${card.front}`}
+                        className="rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--bg-muted)] hover:text-[var(--brand-primary)] cursor-pointer"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleStar(card.id)
+                        }}
+                        aria-label={`Gắn sao ${card.front}`}
+                        className={cn(
+                          'rounded-full p-2 cursor-pointer',
+                          starredIds[card.id]
+                            ? 'text-[var(--status-warning)]'
+                            : 'text-[var(--text-muted)] hover:text-[var(--status-warning)]',
+                        )}
+                      >
+                        <Star className={cn('h-4 w-4', starredIds[card.id] && 'fill-current')} />
+                      </button>
+                    </div>
+                  </Card>
+                )
+              })}
+            </div>
+          )}
         </section>
       )}
     </div>

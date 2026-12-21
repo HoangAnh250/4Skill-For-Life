@@ -1,32 +1,38 @@
 import rawFixtures from './fixtures.json'
 import { ALL_WIDGETS } from '@/lib/format'
 import type {
+  AdminUser,
   Asset,
   Attempt,
   AttemptSummary,
   Card,
   Course,
+  Folder,
+  Grant,
+  Incident,
+  Invite,
   Lesson,
   Mark,
   Outline,
+  Paper,
   Plan,
   Preferences,
+  Preview,
   Profile,
   Result,
   Review,
   Run,
   Tile,
+  TrashItem,
   Usage,
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v2'
+const STORAGE_KEY = '4sfl_mock_state_v3'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
 export const VIEWER_USER_ID = '00000000-0000-4000-8000-000000000099'
-
-/** Separate ID for the read-only sample submitted result in fixtures.json so new user attempts never collide */
 export const SAMPLE_SUBMITTED_ATTEMPT_ID = '00000000-0000-4000-8000-000000000599'
 
 export interface MockDbState {
@@ -41,15 +47,35 @@ export interface MockDbState {
   usage: Usage
   todayStudySeconds: number
   recentOpened: Array<{ title: string; detail: string; lessonId: string }>
-  // Phase 2 state
   attempts: Record<string, Attempt>
   results: Record<string, Result>
   attemptSummaries: AttemptSummary[]
   decks: Record<string, Card[]>
   personalCards: Card[]
   reviews: Review[]
-  pendingUploads: Record<string, { displayName: string; originalName: string; mimeType: string; bytes: number }>
+  pendingUploads: Record<
+    string,
+    {
+      courseId: string | null
+      folderId: string | null
+      displayName: string
+      originalName: string
+      relativePath: string
+      mimeType: string
+      bytes: number
+    }
+  >
   privateAssets: Record<string, Asset>
+  profileOverride: Partial<Profile>
+  grantsByCourse: Record<string, Grant[]>
+  foldersByCourse: Record<string, Folder[]>
+  assetsByCourse: Record<string, Asset[]>
+  trash: Array<TrashItem & { payload?: unknown }>
+  imports: Record<string, { courseId: string; lessonId: string; preview: Preview }>
+  papers: Record<string, Paper>
+  invites: Invite[]
+  adminUsers: AdminUser[]
+  incidents: Incident[]
 }
 
 function deepClone<T>(value: T): T {
@@ -244,6 +270,146 @@ export function createInitialMockDb(): MockDbState {
     reviews: defaultReviews,
     pendingUploads: {},
     privateAssets: {},
+    profileOverride: {},
+    grantsByCourse: {
+      '00000000-0000-4000-8000-000000000001': [
+        {
+          user: { id: VIEWER_USER_ID, username: 'banhoc_lan', fullName: 'Lan Nguyễn' },
+          permissions: ['viewer', 'download'],
+        },
+      ],
+      '00000000-0000-4000-8000-000000000200': [
+        {
+          user: { id: OWNER_USER_ID, username: 'learner', fullName: 'Minh' },
+          permissions: ['viewer', 'duplicate'],
+        },
+      ],
+    },
+    foldersByCourse: {
+      '00000000-0000-4000-8000-000000000001': [
+        { id: '00000000-0000-4000-8000-00000000f001', name: 'Day 01', parentId: null },
+        { id: '00000000-0000-4000-8000-00000000f002', name: 'Day 02', parentId: null },
+      ],
+      '00000000-0000-4000-8000-000000000200': [
+        { id: '00000000-0000-4000-8000-00000000f010', name: 'Part 1 - Audio', parentId: null },
+      ],
+    },
+    assetsByCourse: {
+      '00000000-0000-4000-8000-000000000001': [
+        {
+          id: '00000000-0000-4000-8000-000000000007',
+          displayName: 'Tài liệu Unit 1 - Động từ to be',
+          originalName: 'unit1.pdf',
+          relativePath: 'Day 01/unit1.pdf',
+          folderId: '00000000-0000-4000-8000-00000000f001',
+          mimeType: 'application/pdf',
+          bytes: 1_850_000,
+          provider: 'drive',
+          uploaderId: OWNER_USER_ID,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000008',
+          displayName: 'Đề thi online Unit 1',
+          originalName: 'de_thi.pdf',
+          relativePath: 'Day 01/de_thi.pdf',
+          folderId: '00000000-0000-4000-8000-00000000f001',
+          mimeType: 'application/pdf',
+          bytes: 2_120_000,
+          provider: 'r2',
+          uploaderId: OWNER_USER_ID,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000019',
+          displayName: 'Đề thi Day 02 (trùng tên gốc de_thi.pdf)',
+          originalName: 'de_thi.pdf',
+          relativePath: 'Day 02/de_thi.pdf',
+          folderId: '00000000-0000-4000-8000-00000000f002',
+          mimeType: 'application/pdf',
+          bytes: 1_420_000,
+          provider: 'r2',
+          uploaderId: OWNER_USER_ID,
+        },
+      ],
+    },
+    trash: [
+      {
+        id: '00000000-0000-4000-8000-00000000a001',
+        name: 'Tài liệu nháp ngữ pháp cũ.pdf',
+        kind: 'asset',
+        deletedAt: new Date(now - 2 * dayMs).toISOString(),
+        restoreUntil: new Date(now + 13 * dayMs).toISOString(),
+      },
+    ],
+    imports: {},
+    papers: {
+      '00000000-0000-4000-8000-000000000503': {
+        title: 'Mini Test · Reading',
+        durationSeconds: 900,
+        questions: [
+          {
+            type: 'single',
+            prompt: 'When does the workshop start?',
+            group: 'notice',
+            part: 7,
+            passage: 'The workshop starts at 9 am in Room 4. Arrive by 8:45.',
+            options: [
+              { key: 'A', text: '8:45 am' },
+              { key: 'B', text: '9 am' },
+            ],
+            resources: [],
+            tags: ['notice'],
+            answer: ['B'],
+            explanation: '8:45 là giờ có mặt. Buổi học bắt đầu lúc 9:00.',
+          },
+        ],
+      },
+    },
+    invites: [
+      {
+        id: '00000000-0000-4000-8000-00000000c001',
+        code: '4SKILL-2026-FRIENDS',
+        link: 'https://4skill.local/register?code=4SKILL-2026-FRIENDS',
+        maxUses: 10,
+        expiresAt: new Date(now + 30 * dayMs).toISOString(),
+        disabled: false,
+        usedBy: [{ id: VIEWER_USER_ID, username: 'banhoc_lan', fullName: 'Lan Nguyễn' }],
+      },
+    ],
+    adminUsers: [
+      {
+        id: OWNER_USER_ID,
+        username: 'learner',
+        fullName: 'Minh',
+        email: 'minh@example.org',
+        role: 'admin',
+        storage: { usedBytes: 996_000_000, reservedBytes: 0, limitBytes: 1_000_000_000 },
+        fileCount: 18,
+        courseCount: 6,
+      },
+      {
+        id: VIEWER_USER_ID,
+        username: 'banhoc_lan',
+        fullName: 'Lan Nguyễn',
+        email: 'lan@example.org',
+        role: 'user',
+        storage: { usedBytes: 245_000_000, reservedBytes: 0, limitBytes: 1_000_000_000 },
+        fileCount: 7,
+        courseCount: 2,
+      },
+    ],
+    incidents: [
+      {
+        id: '00000000-0000-4000-8000-00000000d001',
+        adminId: OWNER_USER_ID,
+        subjectId: VIEWER_USER_ID,
+        resourceId: '00000000-0000-4000-8000-000000000901',
+        kind: 'note',
+        ticket: 'INC-2026-001',
+        reason: 'Hỗ trợ kiểm tra lỗi không tải được ghi chú PDF',
+        openedAt: new Date(now - 3 * dayMs).toISOString(),
+        expiresAt: new Date(now - 2 * dayMs).toISOString(),
+      },
+    ],
   }
 }
 
@@ -259,7 +425,7 @@ export function getMockDb(): MockDbState {
       return cachedDb
     }
   } catch {
-    // ignore storage errors
+    // ignore
   }
   cachedDb = createInitialMockDb()
   persistMockDb()
@@ -271,7 +437,7 @@ export function persistMockDb(): void {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cachedDb))
   } catch {
-    // ignore quota errors
+    // ignore
   }
 }
 
@@ -308,6 +474,7 @@ export function updateMockScenarios(patch: Partial<MockScenarios>): MockScenario
 
 export function getActiveMockProfile(): Profile {
   const { persona } = getMockScenarios()
+  const override = getMockDb().profileOverride
   if (persona === 'viewer') {
     return {
       id: VIEWER_USER_ID,
@@ -327,6 +494,7 @@ export function getActiveMockProfile(): Profile {
         { skill: 'listening', current: 240, target: 350 },
         { skill: 'reading', current: 210, target: 300 },
       ],
+      ...override,
     }
   }
   return {
@@ -349,5 +517,6 @@ export function getActiveMockProfile(): Profile {
       { skill: 'speaking', current: 110, target: 150 },
       { skill: 'writing', current: 110, target: 150 },
     ],
+    ...override,
   }
 }

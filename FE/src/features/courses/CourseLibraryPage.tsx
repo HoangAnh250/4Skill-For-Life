@@ -126,9 +126,11 @@ export function CourseLibraryPage() {
           </p>
         </div>
 
-        <Button variant="outline" size="sm" disabled title="Biên soạn khóa mới triển khai ở Đợt 3">
-          + Tạo khóa học (Đợt 3)
-        </Button>
+        <Link to="/courses/new/edit">
+          <Button size="sm">
+            + Tạo khóa học mới
+          </Button>
+        </Link>
       </div>
 
       {/* Filter Card */}

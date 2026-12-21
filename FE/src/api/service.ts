@@ -4,37 +4,68 @@ import type {
   Access,
   AccessInput,
   Activity,
+  ActivityInput,
+  AdminStats,
+  AdminUser,
   Answers,
   Asset,
+  AssetInput,
   Attempt,
   AttemptSummary,
   Card,
   CardInput,
+  Change,
+  Chapter,
+  ChapterInput,
   Checkpoint,
+  Commit,
   Course,
+  CourseInput,
+  Deck,
   Flags,
+  Folder,
+  FolderInput,
+  Forgot,
+  Grant,
+  GrantInput,
+  ImportInput,
+  Incident,
+  IncidentInput,
+  Inspection,
+  Invite,
+  InviteInput,
   Lesson,
   LessonAction,
+  LessonInput,
+  Library,
   ListCoursesParams,
+  Login,
   Mark,
   MarkInput,
   Move,
   Outline,
+  Paper,
   PersonalCard,
   Plan,
   PlanInput,
   Preferences,
+  Preview,
   Profile,
+  ProfileInput,
+  Register,
+  Reset,
   Result,
   Review,
   ReviewInput,
   Run,
   RunInput,
   Schedule,
+  Scope,
   Start,
   Stats,
   Task,
   Tile,
+  TrashItem,
   Upload,
   UploadInput,
   Usage,
@@ -66,7 +97,7 @@ export interface LearningService {
   deleteMark(markId: string): Promise<void>
   moveItem(courseId: string, move: Move): Promise<void>
 
-  // Phase 2: Practice, Flashcards, Planner & Stats
+  // Phase 2
   listAttempts(): Promise<AttemptSummary[]>
   startAttempt(activityId: string, body: Start): Promise<Attempt>
   getAttempt(attemptId: string): Promise<Attempt>
@@ -83,6 +114,52 @@ export interface LearningService {
   rescheduleReview(reviewId: string, body: Schedule): Promise<Review>
   getPlanner(): Promise<Task[]>
   courseStats(courseId: string, runId?: string): Promise<Stats>
+
+  // Phase 3: Auth, Authoring, Sharing, Storage, Import, Admin
+  login(input: Login): Promise<Profile>
+  register(input: Register): Promise<Profile>
+  logout(): Promise<void>
+  forgotPassword(input: Forgot): Promise<void>
+  resetPassword(input: Reset): Promise<void>
+  changePassword(input: Change): Promise<void>
+  updateProfile(input: ProfileInput): Promise<Profile>
+
+  createCourse(input: CourseInput): Promise<Course>
+  editCourse(courseId: string, input: CourseInput): Promise<Course>
+  deleteCourse(courseId: string): Promise<void>
+  createChapter(courseId: string, input: ChapterInput): Promise<Chapter>
+  createLesson(chapterId: string, input: LessonInput): Promise<Lesson>
+  editLesson(lessonId: string, input: LessonInput): Promise<Lesson>
+  createActivity(lessonId: string, input: ActivityInput): Promise<Activity>
+  getAuthorPaper(activityId: string): Promise<Paper>
+  savePaper(activityId: string, input: Paper): Promise<Paper>
+  saveDeck(activityId: string, input: Deck): Promise<Card[]>
+
+  setVisibility(courseId: string, body: Scope): Promise<Course>
+  listGrants(courseId: string): Promise<Grant[]>
+  setGrant(courseId: string, body: GrantInput): Promise<Grant>
+  revokeGrant(courseId: string, userId: string): Promise<void>
+  duplicateCourse(courseId: string): Promise<Course>
+
+  browseLibrary(courseId: string, folderId?: string | null, q?: string): Promise<Library>
+  createFolder(courseId: string, input: FolderInput): Promise<Folder>
+  prepareUpload(courseId: string, input: UploadInput): Promise<Upload>
+  editAsset(assetId: string, input: AssetInput): Promise<Asset>
+  deleteAsset(assetId: string): Promise<void>
+  listTrash(): Promise<TrashItem[]>
+  restoreItem(itemId: string): Promise<void>
+
+  previewImport(courseId: string, input: ImportInput): Promise<Preview>
+  getPreview(importId: string): Promise<Preview>
+  commitImport(importId: string, body: Commit): Promise<Activity[]>
+
+  listInvites(): Promise<Invite[]>
+  createInvite(input: InviteInput): Promise<Invite>
+  disableInvite(inviteId: string): Promise<void>
+  listUsers(q?: string): Promise<AdminUser[]>
+  getUserStats(userId: string): Promise<AdminStats>
+  inspectResource(userId: string, input: IncidentInput): Promise<Inspection>
+  listIncidents(): Promise<Incident[]>
 }
 
 const httpLearningService: LearningService = {
@@ -135,139 +212,89 @@ const httpLearningService: LearningService = {
     )
   },
   async getLesson(id) {
-    return unwrapResponse(
-      await httpClient.GET('/lessons/{id}', {
-        params: { path: { id } },
-      }),
-    )
+    return unwrapResponse(await httpClient.GET('/lessons/{id}', { params: { path: { id } } }))
   },
   async startRun(courseId, body) {
     return unwrapResponse(
-      await httpClient.POST('/courses/{courseId}/runs', {
-        params: { path: { courseId } },
-        body,
-      }),
+      await httpClient.POST('/courses/{courseId}/runs', { params: { path: { courseId } }, body }),
     )
   },
   async listRuns(courseId) {
     return unwrapResponse(
-      await httpClient.GET('/courses/{courseId}/runs', {
-        params: { path: { courseId } },
-      }),
+      await httpClient.GET('/courses/{courseId}/runs', { params: { path: { courseId } } }),
     )
   },
   async requestAccess(id, body) {
     return unwrapResponse(
-      await httpClient.POST('/assets/{id}/access', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.POST('/assets/{id}/access', { params: { path: { id } }, body }),
     )
   },
   async preparePrivateUpload(body, purpose = 'recording') {
     return unwrapResponse(
-      await httpClient.POST('/me/uploads', {
-        params: { query: { purpose } },
-        body,
-      }),
+      await httpClient.POST('/me/uploads', { params: { query: { purpose } }, body }),
     )
   },
   async finishUpload(id) {
     return unwrapResponse(
-      await httpClient.POST('/uploads/{id}/complete', {
-        params: { path: { id } },
-      }),
+      await httpClient.POST('/uploads/{id}/complete', { params: { path: { id } } }),
     )
   },
   async saveProgress(id, body) {
     return unwrapResponse(
-      await httpClient.PUT('/activities/{id}/progress', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.PUT('/activities/{id}/progress', { params: { path: { id } }, body }),
     )
   },
   async setLessonProgress(id, body) {
     return unwrapResponse(
-      await httpClient.PUT('/lessons/{id}/progress', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.PUT('/lessons/{id}/progress', { params: { path: { id } }, body }),
     )
   },
   async listMarks(lessonId) {
     return unwrapResponse(
-      await httpClient.GET('/me/marks', {
-        params: { query: lessonId ? { lessonId } : undefined },
-      }),
+      await httpClient.GET('/me/marks', { params: { query: lessonId ? { lessonId } : undefined } }),
     )
   },
   async createMark(body) {
     return unwrapResponse(await httpClient.POST('/me/marks', { body }))
   },
   async updateMark(id, body) {
-    return unwrapResponse(
-      await httpClient.PUT('/me/marks/{id}', {
-        params: { path: { id } },
-        body,
-      }),
-    )
+    return unwrapResponse(await httpClient.PUT('/me/marks/{id}', { params: { path: { id } }, body }))
   },
   async deleteMark(id) {
     await httpClient.DELETE('/me/marks/{id}', { params: { path: { id } } })
   },
   async moveItem(courseId, body) {
-    await httpClient.PUT('/courses/{courseId}/order', {
-      params: { path: { courseId } },
-      body,
-    })
+    await httpClient.PUT('/courses/{courseId}/order', { params: { path: { courseId } }, body })
   },
   async listAttempts() {
     return unwrapResponse(await httpClient.GET('/me/attempts'))
   },
   async startAttempt(id, body) {
     return unwrapResponse(
-      await httpClient.POST('/activities/{id}/attempts', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.POST('/activities/{id}/attempts', { params: { path: { id } }, body }),
     )
   },
   async getAttempt(id) {
-    return unwrapResponse(
-      await httpClient.GET('/attempts/{id}', {
-        params: { path: { id } },
-      }),
-    )
+    return unwrapResponse(await httpClient.GET('/attempts/{id}', { params: { path: { id } } }))
   },
   async saveAnswers(id, body) {
     return unwrapResponse(
-      await httpClient.PUT('/attempts/{id}/answers', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.PUT('/attempts/{id}/answers', { params: { path: { id } }, body }),
     )
   },
   async submitAttempt(id, body) {
     return unwrapResponse(
-      await httpClient.POST('/attempts/{id}/submit', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.POST('/attempts/{id}/submit', { params: { path: { id } }, body }),
     )
   },
   async getResult(id) {
     return unwrapResponse(
-      await httpClient.GET('/attempts/{id}/result', {
-        params: { path: { id } },
-      }),
+      await httpClient.GET('/attempts/{id}/result', { params: { path: { id } } }),
     )
   },
   async listCards(id) {
     return unwrapResponse(
-      await httpClient.GET('/activities/{id}/cards', {
-        params: { path: { id } },
-      }),
+      await httpClient.GET('/activities/{id}/cards', { params: { path: { id } } }),
     )
   },
   async personalCards() {
@@ -277,22 +304,14 @@ const httpLearningService: LearningService = {
     return unwrapResponse(await httpClient.POST('/me/cards', { body }))
   },
   async editCard(id, body) {
-    return unwrapResponse(
-      await httpClient.PUT('/me/cards/{id}', {
-        params: { path: { id } },
-        body,
-      }),
-    )
+    return unwrapResponse(await httpClient.PUT('/me/cards/{id}', { params: { path: { id } }, body }))
   },
   async deleteCard(id) {
     await httpClient.DELETE('/me/cards/{id}', { params: { path: { id } } })
   },
   async rateCard(id, body) {
     return unwrapResponse(
-      await httpClient.POST('/cards/{id}/reviews', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.POST('/cards/{id}/reviews', { params: { path: { id } }, body }),
     )
   },
   async listReviews() {
@@ -300,10 +319,7 @@ const httpLearningService: LearningService = {
   },
   async rescheduleReview(id, body) {
     return unwrapResponse(
-      await httpClient.PUT('/me/reviews/{id}', {
-        params: { path: { id } },
-        body,
-      }),
+      await httpClient.PUT('/me/reviews/{id}', { params: { path: { id } }, body }),
     )
   },
   async getPlanner() {
@@ -315,6 +331,186 @@ const httpLearningService: LearningService = {
         params: { path: { courseId }, query: runId ? { runId } : undefined },
       }),
     )
+  },
+  async login(body) {
+    return unwrapResponse(await httpClient.POST('/auth/login', { body }))
+  },
+  async register(body) {
+    return unwrapResponse(await httpClient.POST('/auth/register', { body }))
+  },
+  async logout() {
+    await httpClient.POST('/auth/logout')
+  },
+  async forgotPassword(body) {
+    await httpClient.POST('/auth/forgot', { body })
+  },
+  async resetPassword(body) {
+    await httpClient.POST('/auth/reset', { body })
+  },
+  async changePassword(body) {
+    await httpClient.POST('/auth/password', { body })
+  },
+  async updateProfile(body) {
+    return unwrapResponse(await httpClient.PUT('/me', { body }))
+  },
+  async createCourse(body) {
+    return unwrapResponse(await httpClient.POST('/courses', { body }))
+  },
+  async editCourse(courseId, body) {
+    return unwrapResponse(
+      await httpClient.PUT('/courses/{courseId}', { params: { path: { courseId } }, body }),
+    )
+  },
+  async deleteCourse(courseId) {
+    await httpClient.DELETE('/courses/{courseId}', { params: { path: { courseId } } })
+  },
+  async createChapter(courseId, body) {
+    return unwrapResponse(
+      await httpClient.POST('/courses/{courseId}/chapters', {
+        params: { path: { courseId } },
+        body,
+      }),
+    )
+  },
+  async createLesson(id, body) {
+    return unwrapResponse(
+      await httpClient.POST('/chapters/{id}/lessons', { params: { path: { id } }, body }),
+    )
+  },
+  async editLesson(id, body) {
+    return unwrapResponse(await httpClient.PUT('/lessons/{id}', { params: { path: { id } }, body }))
+  },
+  async createActivity(id, body) {
+    return unwrapResponse(
+      await httpClient.POST('/lessons/{id}/activities', { params: { path: { id } }, body }),
+    )
+  },
+  async getAuthorPaper(id) {
+    return unwrapResponse(
+      await httpClient.GET('/activities/{id}/paper', { params: { path: { id } } }),
+    )
+  },
+  async savePaper(id, body) {
+    return unwrapResponse(
+      await httpClient.PUT('/activities/{id}/paper', { params: { path: { id } }, body }),
+    )
+  },
+  async saveDeck(id, body) {
+    return unwrapResponse(
+      await httpClient.PUT('/activities/{id}/deck', { params: { path: { id } }, body }),
+    )
+  },
+  async setVisibility(courseId, body) {
+    return unwrapResponse(
+      await httpClient.PUT('/courses/{courseId}/visibility', {
+        params: { path: { courseId } },
+        body,
+      }),
+    )
+  },
+  async listGrants(courseId) {
+    return unwrapResponse(
+      await httpClient.GET('/courses/{courseId}/grants', { params: { path: { courseId } } }),
+    )
+  },
+  async setGrant(courseId, body) {
+    return unwrapResponse(
+      await httpClient.PUT('/courses/{courseId}/grants', {
+        params: { path: { courseId } },
+        body,
+      }),
+    )
+  },
+  async revokeGrant(courseId, userId) {
+    await httpClient.DELETE('/courses/{courseId}/grants/{userId}', {
+      params: { path: { courseId, userId } },
+    })
+  },
+  async duplicateCourse(courseId) {
+    return unwrapResponse(
+      await httpClient.POST('/courses/{courseId}/copies', { params: { path: { courseId } } }),
+    )
+  },
+  async browseLibrary(courseId, folderId, q) {
+    return unwrapResponse(
+      await httpClient.GET('/courses/{courseId}/library', {
+        params: {
+          path: { courseId },
+          query: { folderId: folderId ?? undefined, q: q || undefined },
+        },
+      }),
+    )
+  },
+  async createFolder(courseId, body) {
+    return unwrapResponse(
+      await httpClient.POST('/courses/{courseId}/folders', {
+        params: { path: { courseId } },
+        body,
+      }),
+    )
+  },
+  async prepareUpload(courseId, body) {
+    return unwrapResponse(
+      await httpClient.POST('/courses/{courseId}/uploads', {
+        params: { path: { courseId } },
+        body,
+      }),
+    )
+  },
+  async editAsset(id, body) {
+    return unwrapResponse(await httpClient.PUT('/assets/{id}', { params: { path: { id } }, body }))
+  },
+  async deleteAsset(id) {
+    await httpClient.DELETE('/assets/{id}', { params: { path: { id } } })
+  },
+  async listTrash() {
+    return unwrapResponse(await httpClient.GET('/me/trash'))
+  },
+  async restoreItem(id) {
+    await httpClient.POST('/me/trash/{id}/restore', { params: { path: { id } } })
+  },
+  async previewImport(courseId, body) {
+    return unwrapResponse(
+      await httpClient.POST('/courses/{courseId}/imports', {
+        params: { path: { courseId } },
+        body,
+      }),
+    )
+  },
+  async getPreview(id) {
+    return unwrapResponse(await httpClient.GET('/imports/{id}', { params: { path: { id } } }))
+  },
+  async commitImport(id, body) {
+    return unwrapResponse(
+      await httpClient.POST('/imports/{id}/commit', { params: { path: { id } }, body }),
+    )
+  },
+  async listInvites() {
+    return unwrapResponse(await httpClient.GET('/admin/invites'))
+  },
+  async createInvite(body) {
+    return unwrapResponse(await httpClient.POST('/admin/invites', { body }))
+  },
+  async disableInvite(id) {
+    await httpClient.DELETE('/admin/invites/{id}', { params: { path: { id } } })
+  },
+  async listUsers(q) {
+    return unwrapResponse(
+      await httpClient.GET('/admin/users', { params: { query: q ? { q } : undefined } }),
+    )
+  },
+  async getUserStats(id) {
+    return unwrapResponse(
+      await httpClient.GET('/admin/users/{id}/stats', { params: { path: { id } } }),
+    )
+  },
+  async inspectResource(id, body) {
+    return unwrapResponse(
+      await httpClient.POST('/admin/users/{id}/inspections', { params: { path: { id } }, body }),
+    )
+  },
+  async listIncidents() {
+    return unwrapResponse(await httpClient.GET('/admin/incidents'))
   },
 }
 

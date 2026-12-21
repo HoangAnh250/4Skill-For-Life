@@ -11,11 +11,13 @@ import {
   CheckCircle2,
   Circle,
   Crown,
+  Edit3,
   Eye,
   GitBranch,
   LayoutGrid,
   List,
   PlayCircle,
+  Share2,
   X,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
@@ -25,7 +27,7 @@ import {
   formatTemplateLabel,
   formatVisibilityLabel,
 } from '@/lib/format'
-import { canReorderCourse, formatPermissionLabel, isCourseOwner } from '@/lib/permissions'
+import { canEditCourse, canReorderCourse, formatPermissionLabel, isCourseOwner } from '@/lib/permissions'
 import { getCourseVisualTheme } from '@/lib/courseVisuals'
 import { Badge, Button, Card, ProgressRing } from '@/components/ui/Primitives'
 import {
@@ -155,6 +157,7 @@ export function CourseDetailPage() {
   const visual = getCourseVisualTheme(course.template)
   const VisualIcon = visual.Icon
   const owner = isCourseOwner(course, profileQuery.data)
+  const canEdit = canEditCourse(course, profileQuery.data)
   const canReorder = canReorderCourse(course, profileQuery.data)
 
   const allLessons: Array<{ chapterTitle: string; lesson: LessonSummary }> = chapters.flatMap(
@@ -263,6 +266,20 @@ export function CourseDetailPage() {
                 <Button size="lg" variant="secondary">
                   <BarChart3 className="h-4 w-4" />
                   Thống kê
+                </Button>
+              </Link>
+              {canEdit && (
+                <Link to={`/courses/${course.id}/edit`}>
+                  <Button size="lg" variant="outline">
+                    <Edit3 className="h-4 w-4" />
+                    Biên soạn
+                  </Button>
+                </Link>
+              )}
+              <Link to={`/courses/${course.id}/sharing`}>
+                <Button size="lg" variant="outline">
+                  <Share2 className="h-4 w-4" />
+                  Chia sẻ
                 </Button>
               </Link>
             </div>

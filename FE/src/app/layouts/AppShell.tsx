@@ -37,7 +37,7 @@ const PRIMARY_NAV = [
   { to: '/flashcards', label: 'Flashcard', icon: Layers, end: false, phase: 1 },
   { to: '/planner', label: 'Lịch học', icon: CalendarDays, end: false, phase: 1 },
   { to: '/marks', label: 'Đã đánh dấu', icon: Bookmark, end: false, phase: 1 },
-  { to: '/library', label: 'Kho tài liệu', icon: FolderArchive, end: false, phase: 3 },
+  { to: '/library', label: 'Kho tài liệu', icon: FolderArchive, end: false, phase: 1 },
 ]
 
 export function AppShell() {
