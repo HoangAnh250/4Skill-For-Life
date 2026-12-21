@@ -44,7 +44,7 @@ function resolveTargetHref(item: TileItem): string | null {
       return `/attempts/${item.targetId}`
     case 'review':
     case 'card':
-      return `/flashcards`
+      return item.targetId ? `/flashcards/${item.targetId}` : '/flashcards'
     case 'mark':
       return `/marks`
     case 'plan':
@@ -470,7 +470,7 @@ export function DashboardPage() {
 
             {showW08 && (
               <Link
-                to="/lessons/00000000-0000-4000-8000-000000000602"
+                to="/flashcards/00000000-0000-4000-8000-000000000603"
                 className="mt-4 block"
               >
                 <Button variant="secondary" size="sm" className="w-full justify-center">

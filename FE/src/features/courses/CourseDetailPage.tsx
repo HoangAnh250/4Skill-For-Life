@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BarChart3,
   Calendar,
   CheckCircle2,
   Circle,
@@ -258,6 +259,12 @@ export function CourseDetailPage() {
                 <Calendar className="h-4 w-4" />
                 {planQuery.data ? 'Chỉnh kế hoạch' : 'Lập kế hoạch'}
               </Button>
+              <Link to={`/courses/${course.id}/stats`}>
+                <Button size="lg" variant="secondary">
+                  <BarChart3 className="h-4 w-4" />
+                  Thống kê
+                </Button>
+              </Link>
             </div>
           </div>
         </div>

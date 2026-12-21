@@ -3,8 +3,15 @@ import {
   type Access,
   type AccessInput,
   type Activity,
+  type Answers,
+  type Asset,
+  type Attempt,
+  type AttemptSummary,
+  type Card,
+  type CardInput,
   type Checkpoint,
   type Course,
+  type Feedback,
   type Flags,
   type Lesson,
   type LessonAction,
@@ -13,14 +20,25 @@ import {
   type MarkInput,
   type Move,
   type Outline,
+  type PersonalCard,
   type Plan,
   type PlanInput,
   type Preferences,
   type Profile,
+  type Question,
+  type Result,
+  type Review,
+  type ReviewInput,
   type Run,
   type RunInput,
+  type Schedule,
   type Skill,
+  type Start,
+  type Stats,
+  type Task,
   type Tile,
+  type Upload,
+  type UploadInput,
   type Usage,
 } from '@/api/types'
 import {
@@ -28,9 +46,10 @@ import {
   getMockDb,
   getMockScenarios,
   persistMockDb,
+  SAMPLE_SUBMITTED_ATTEMPT_ID,
 } from './mockStore'
 
-const delay = (ms = 140) => new Promise((resolve) => setTimeout(resolve, ms))
+const delay = (ms = 130) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function deepClone<T>(val: T): T {
   return JSON.parse(JSON.stringify(val)) as T
@@ -160,6 +179,77 @@ function recalculateProgress(lessonId: string): void {
   persistMockDb()
 }
 
+/** Answer keys for mock auto-grading of objective questions (kept in mock layer, never exposed before submit) */
+const MOCK_ANSWER_KEYS: Record<string, { expected: string[]; explanation: string }> = {
+  '00000000-0000-4000-8000-000000000510': {
+    expected: ['B'],
+    explanation: '8:45 là giờ có mặt (Arrive by 8:45). Buổi workshop bắt đầu lúc 9:00 am.',
+  },
+  '00000000-0000-4000-8000-000000000511': {
+    expected: ['B'],
+    explanation: 'Địa điểm tổ chức ghi rõ trong thông báo là Room 4.',
+  },
+}
+
+function buildQuestionsForActivity(activity: Activity): Question[] {
+  if (activity.id === '00000000-0000-4000-8000-000000000503') {
+    const templateAttempt = getMockDb().attempts['00000000-0000-4000-8000-000000000505']
+    if (templateAttempt) return deepClone(templateAttempt.questions)
+  }
+  if (activity.type === 'ACT09') {
+    return [
+      {
+        id: '00000000-0000-4000-8000-000000000391',
+        type: 'text',
+        prompt: 'Nghe đoạn Câu 1–8 và chép lại các cụm từ bạn nghe được.',
+        part: 1,
+        resources: activity.resources.slice(0, 1),
+        tags: ['dictation', 'part1'],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000392',
+        type: 'text',
+        prompt: 'Nghe đoạn Câu 9–16 và chép lại các cụm từ bạn nghe được.',
+        part: 1,
+        resources: activity.resources.slice(1, 2),
+        tags: ['dictation', 'part1'],
+      },
+    ]
+  }
+  if (activity.type === 'ACT11') {
+    return [
+      {
+        id: '00000000-0000-4000-8000-000000000491',
+        type: 'speaking',
+        prompt: activity.text || 'Describe a busy train station in your own words.',
+        resources: activity.resources,
+        tags: ['speaking', 'describe-picture'],
+      },
+    ]
+  }
+  if (activity.type === 'ACT12') {
+    return [
+      {
+        id: '00000000-0000-4000-8000-000000000492',
+        type: 'writing',
+        prompt: activity.text || 'A client asks to move a meeting. Suggest two available times.',
+        resources: activity.resources,
+        tags: ['writing', 'email'],
+      },
+    ]
+  }
+  return []
+}
+
+function findActivityById(activityId: string): { lesson: Lesson; activity: Activity } | null {
+  const db = getMockDb()
+  for (const lesson of Object.values(db.lessons)) {
+    const act = lesson.activities.find((a) => a.id === activityId)
+    if (act) return { lesson, activity: act }
+  }
+  return null
+}
+
 let expiredTriggeredAssets = new Set<string>()
 
 export function resetExpiredTriggerCache(): void {
@@ -191,7 +281,7 @@ export const mockLearningService = {
   },
 
   async getDashboard(): Promise<Tile[]> {
-    await delay(150)
+    await delay(140)
     maybeThrowNetworkOrForbidden(false)
     const scenarios = getMockScenarios()
     if (scenarios.emptyDashboard) {
@@ -202,7 +292,6 @@ export const mockLearningService = {
     const profile = getActiveMockProfile()
     const tiles: Tile[] = deepClone(db.dashboardBase)
 
-    // Ensure W05 reflects latest lesson progress / title
     const w05 = tiles.find((t) => t.widget === 'W05')
     if (w05 && w05.items[0]?.targetId) {
       const targetLesson = db.lessons[w05.items[0].targetId]
@@ -211,7 +300,12 @@ export const mockLearningService = {
       }
     }
 
-    // Supplement remaining widgets from contract schema so Dashboard customization works seamlessly
+    const w08 = tiles.find((t) => t.widget === 'W08')
+    if (w08 && w08.items[0]) {
+      const dueCount = db.reviews.filter((r) => r.kind === 'card').length
+      w08.items[0].value = dueCount
+    }
+
     const extraTiles: Tile[] = [
       {
         widget: 'W01',
@@ -252,10 +346,10 @@ export const mockLearningService = {
             targetId: '00000000-0000-4000-8000-000000000202',
           },
           {
-            title: 'Ôn 3 thẻ Flashcard đến hạn',
+            title: `Ôn ${db.reviews.filter((r) => r.kind === 'card').length} thẻ Flashcard đến hạn`,
             detail: 'Từ vựng Flashcard',
-            target: 'lesson',
-            targetId: '00000000-0000-4000-8000-000000000602',
+            target: 'review',
+            targetId: '00000000-0000-4000-8000-000000000603',
           },
         ],
       },
@@ -272,7 +366,7 @@ export const mockLearningService = {
       },
       {
         widget: 'W07',
-        items: [{ title: 'Từ vựng đã học', value: 42, unit: 'từ trong tháng' }],
+        items: [{ title: 'Từ vựng đã học', value: 42 + db.personalCards.length, unit: 'từ trong tháng' }],
       },
       {
         widget: 'W09',
@@ -295,16 +389,14 @@ export const mockLearningService = {
       },
       {
         widget: 'W13',
-        items: [
-          {
-            title: 'Mini Test · Reading',
-            detail: 'Đã nộp (mẫu minh họa)',
-            value: 50,
-            unit: '%',
-            target: 'lesson',
-            targetId: '00000000-0000-4000-8000-000000000502',
-          },
-        ],
+        items: db.attemptSummaries.slice(0, 3).map((a) => ({
+          title: a.title,
+          detail: a.state === 'submitted' ? 'Đã nộp' : 'Đang làm dở',
+          value: a.scorePercent ?? undefined,
+          unit: a.scorePercent !== null ? '%' : undefined,
+          target: 'attempt',
+          targetId: a.id,
+        })),
       },
       {
         widget: 'W15',
@@ -318,9 +410,9 @@ export const mockLearningService = {
       {
         widget: 'W16',
         items: [
-          { title: 'Ôn Flashcard', detail: '3 thẻ đến hạn', target: 'lesson', targetId: '00000000-0000-4000-8000-000000000602' },
           { title: 'Luyện nghe Part 1', detail: '10 audio tracks + PDF', target: 'lesson', targetId: '00000000-0000-4000-8000-000000000202' },
-          { title: 'Khám phá khóa học', detail: '6 khóa hiện có', target: 'course', targetId: '00000000-0000-4000-8000-000000000001' },
+          { title: 'Ôn Flashcard SRS', detail: 'Day 01 · At work', target: 'card', targetId: '00000000-0000-4000-8000-000000000603' },
+          { title: 'Làm Mini Test Reading', detail: 'Part 7 · Đoạn văn chung', target: 'attempt', targetId: '00000000-0000-4000-8000-000000000505' },
         ],
       },
       {
@@ -349,8 +441,8 @@ export const mockLearningService = {
           {
             title: 'Thử thách 2 phút · Part 7 Notice',
             detail: 'Đọc nhanh thông báo ngắn và trả lời 2 câu hỏi',
-            target: 'lesson',
-            targetId: '00000000-0000-4000-8000-000000000502',
+            target: 'attempt',
+            targetId: '00000000-0000-4000-8000-000000000505',
           },
         ],
       },
@@ -359,8 +451,8 @@ export const mockLearningService = {
         items: db.marks.slice(0, 3).map((m) => ({
           title: m.body || m.quote || 'Đánh dấu bài học',
           detail: m.labels.join(', ') || m.kind,
-          target: 'lesson',
-          targetId: m.lessonId,
+          target: 'mark',
+          targetId: m.id,
         })),
       },
     ]
@@ -375,7 +467,7 @@ export const mockLearningService = {
   },
 
   async listCourses(params: ListCoursesParams = {}): Promise<Course[]> {
-    await delay(140)
+    await delay(130)
     maybeThrowNetworkOrForbidden(false)
     const scenarios = getMockScenarios()
     if (scenarios.emptyCourses) {
@@ -445,7 +537,7 @@ export const mockLearningService = {
   },
 
   async getOutline(courseId: string): Promise<Outline> {
-    await delay(140)
+    await delay(130)
     maybeThrowNetworkOrForbidden(true)
     const db = getMockDb()
     const outline = db.outlines[courseId]
@@ -471,7 +563,7 @@ export const mockLearningService = {
   },
 
   async savePlan(courseId: string, input: PlanInput): Promise<Plan> {
-    await delay(140)
+    await delay(130)
     const db = getMockDb()
     const outline = db.outlines[courseId]
     const totalLessons = outline
@@ -492,7 +584,7 @@ export const mockLearningService = {
   },
 
   async getLesson(lessonId: string): Promise<Lesson> {
-    await delay(150)
+    await delay(130)
     maybeThrowNetworkOrForbidden(true)
     const db = getMockDb()
     const lesson = db.lessons[lessonId]
@@ -518,7 +610,6 @@ export const mockLearningService = {
     if (!db.runs[courseId]) db.runs[courseId] = []
     db.runs[courseId].unshift(run)
 
-    // Attach runId to lessons in this course
     for (const lesson of Object.values(db.lessons)) {
       if (lesson.courseId === courseId && !lesson.runId) {
         lesson.runId = runId
@@ -528,8 +619,15 @@ export const mockLearningService = {
     return deepClone(run)
   },
 
+  async listRuns(courseId: string): Promise<Run[]> {
+    await delay(100)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    return deepClone(db.runs[courseId] ?? [])
+  },
+
   async requestAccess(assetId: string, input: AccessInput): Promise<Access> {
-    await delay(110)
+    await delay(100)
     maybeThrowNetworkOrForbidden(true)
     const scenarios = getMockScenarios()
 
@@ -549,25 +647,74 @@ export const mockLearningService = {
     }
   },
 
+  async preparePrivateUpload(input: UploadInput, _purpose: 'avatar' | 'recording' | 'submission' = 'recording'): Promise<Upload> {
+    await delay(120)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    const personal = db.usage.personal
+    if (personal.usedBytes + personal.reservedBytes + input.bytes > personal.limitBytes) {
+      throw new ApiError(409, {
+        code: 'QUOTA_EXCEEDED',
+        message: 'Dung lượng cá nhân (1 GB) không đủ để lưu bản ghi này.',
+        errors: [],
+      })
+    }
+    const id = crypto.randomUUID()
+    db.pendingUploads[id] = {
+      displayName: input.displayName,
+      originalName: input.originalName,
+      mimeType: input.mimeType,
+      bytes: input.bytes,
+    }
+    db.usage.personal.reservedBytes += input.bytes
+    persistMockDb()
+    return {
+      id,
+      putUrl: `https://example.org/r2-private-upload/${id}`,
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      contentType: input.mimeType,
+    }
+  },
+
+  async finishUpload(uploadId: string): Promise<Asset> {
+    await delay(120)
+    const db = getMockDb()
+    const profile = getActiveMockProfile()
+    const existing = db.privateAssets[uploadId]
+    if (existing) return deepClone(existing)
+
+    const pending = db.pendingUploads[uploadId]
+    const bytes = pending?.bytes ?? 48_000
+    db.usage.personal.reservedBytes = Math.max(0, db.usage.personal.reservedBytes - bytes)
+    db.usage.personal.usedBytes += bytes
+    db.usage.system.usedBytes += bytes
+
+    const asset: Asset = {
+      id: uploadId,
+      displayName: pending?.displayName ?? 'Speaking recording',
+      folderId: null,
+      originalName: pending?.originalName ?? 'recording.webm',
+      relativePath: pending?.originalName ?? 'recording.webm',
+      mimeType: pending?.mimeType ?? 'audio/webm',
+      bytes,
+      provider: 'r2',
+      uploaderId: profile.id,
+    }
+    db.privateAssets[uploadId] = asset
+    delete db.pendingUploads[uploadId]
+    persistMockDb()
+    return deepClone(asset)
+  },
+
   async saveProgress(activityId: string, checkpoint: Checkpoint): Promise<Activity> {
     await delay(110)
     maybeThrowNetworkOrForbidden(true)
     const db = getMockDb()
-
-    let foundLesson: Lesson | undefined
-    let foundActivity: Activity | undefined
-    for (const lesson of Object.values(db.lessons)) {
-      const act = lesson.activities.find((a) => a.id === activityId)
-      if (act) {
-        foundLesson = lesson
-        foundActivity = act
-        break
-      }
-    }
-
-    if (!foundLesson || !foundActivity) {
+    const found = findActivityById(activityId)
+    if (!found) {
       throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy hoạt động.' })
     }
+    const { lesson: foundLesson, activity: foundActivity } = found
 
     const delta = Math.min(120, Math.max(0, checkpoint.elapsedSeconds))
     foundActivity.actualSeconds += delta
@@ -616,6 +763,7 @@ export const mockLearningService = {
 
   async listMarks(lessonId?: string): Promise<Mark[]> {
     await delay(90)
+    maybeThrowNetworkOrForbidden(false)
     const db = getMockDb()
     const list = lessonId
       ? db.marks.filter((m) => m.lessonId === lessonId)
@@ -634,6 +782,17 @@ export const mockLearningService = {
     db.marks.unshift(mark)
     persistMockDb()
     return deepClone(mark)
+  },
+
+  async updateMark(markId: string, input: MarkInput): Promise<Mark> {
+    await delay(100)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    const idx = db.marks.findIndex((m) => m.id === markId)
+    if (idx === -1) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy ghi chú.' })
+    db.marks[idx] = { ...input, id: markId }
+    persistMockDb()
+    return deepClone(db.marks[idx])
   },
 
   async deleteMark(markId: string): Promise<void> {
@@ -669,5 +828,413 @@ export const mockLearningService = {
       persistMockDb()
     }
   },
-}
 
+  // ================= PHASE 2: PRACTICE & ATTEMPTS =================
+
+  async listAttempts(): Promise<AttemptSummary[]> {
+    await delay(120)
+    maybeThrowNetworkOrForbidden(false)
+    return deepClone(getMockDb().attemptSummaries)
+  },
+
+  async startAttempt(activityId: string, body: Start): Promise<Attempt> {
+    await delay(140)
+    maybeThrowNetworkOrForbidden(true)
+    const db = getMockDb()
+
+    // Per contract: startAttempt resumes active attempt for same activity & run if one exists
+    const activeExisting = Object.values(db.attempts).find(
+      (a) => a.activityId === activityId && a.state === 'active',
+    )
+    if (activeExisting) {
+      return deepClone(activeExisting)
+    }
+
+    const found = findActivityById(activityId)
+    const title = found?.activity.title ?? 'Bài luyện tập'
+    const questions = found ? buildQuestionsForActivity(found.activity) : []
+    const id = crypto.randomUUID()
+
+    const attempt: Attempt = {
+      id,
+      activityId,
+      runId: body.runId,
+      startedAt: new Date().toISOString(),
+      deadline: null,
+      state: 'active',
+      answers: [],
+      questions,
+    }
+
+    db.attempts[id] = attempt
+    db.attemptSummaries.unshift({
+      id,
+      activityId,
+      title,
+      startedAt: attempt.startedAt,
+      state: 'active',
+      scorePercent: null,
+    })
+    persistMockDb()
+    return deepClone(attempt)
+  },
+
+  async getAttempt(attemptId: string): Promise<Attempt> {
+    await delay(120)
+    maybeThrowNetworkOrForbidden(true)
+    const attempt = getMockDb().attempts[attemptId]
+    if (!attempt) {
+      throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy lượt làm bài.' })
+    }
+    return deepClone(attempt)
+  },
+
+  async saveAnswers(attemptId: string, body: Answers): Promise<Attempt> {
+    await delay(110)
+    maybeThrowNetworkOrForbidden(true)
+    const db = getMockDb()
+    const attempt = db.attempts[attemptId]
+    if (!attempt) {
+      throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy lượt làm bài.' })
+    }
+    if (attempt.state !== 'active') {
+      throw new ApiError(409, { code: 'ALREADY_SUBMITTED', message: 'Lượt làm bài đã được chốt nộp.' })
+    }
+    attempt.answers = deepClone(body.answers)
+    persistMockDb()
+    return deepClone(attempt)
+  },
+
+  async submitAttempt(attemptId: string, body: Answers): Promise<Result> {
+    await delay(180)
+    maybeThrowNetworkOrForbidden(true)
+    const db = getMockDb()
+    const attempt = db.attempts[attemptId]
+    if (!attempt) {
+      throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy lượt làm bài.' })
+    }
+
+    // Idempotent return if already submitted
+    if (attempt.state === 'submitted' && db.results[attemptId]) {
+      return deepClone(db.results[attemptId])
+    }
+
+    attempt.answers = deepClone(body.answers)
+    attempt.state = 'submitted'
+
+    const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]))
+    let objectiveTotal = 0
+    let objectiveCorrect = 0
+
+    const feedback: Feedback[] = attempt.questions.map((q) => {
+      const userAns = answerMap.get(q.id)
+      const key = MOCK_ANSWER_KEYS[q.id]
+      if (key && (q.type === 'single' || q.type === 'multiple')) {
+        objectiveTotal += 1
+        const chosen = [...(userAns?.values ?? [])].sort().join(',')
+        const expected = [...key.expected].sort().join(',')
+        const isCorrect = chosen !== '' && chosen === expected
+        if (isCorrect) objectiveCorrect += 1
+        else {
+          // Wrong answer adds a spaced review item
+          if (!db.reviews.some((r) => r.kind === 'question' && r.targetId === q.id)) {
+            db.reviews.unshift({
+              id: crypto.randomUUID(),
+              kind: 'question',
+              targetId: q.id,
+              title: `Câu sai · ${q.prompt}`,
+              dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+            })
+          }
+        }
+        return {
+          questionId: q.id,
+          correct: isCorrect,
+          expected: key.expected,
+          explanation: key.explanation,
+        }
+      }
+
+      // Subjective (writing/speaking/dictation) -> null score until graded
+      return {
+        questionId: q.id,
+        correct: null,
+        explanation: 'Câu tự luận / ghi âm được lưu thành công. Phần chấm tự động hoặc phản hồi chi tiết sẽ kết nối với Backend.',
+      }
+    })
+
+    const scorePercent =
+      objectiveTotal > 0 ? Math.round((objectiveCorrect / objectiveTotal) * 100) : null
+
+    const result: Result = {
+      attempt: deepClone(attempt),
+      submittedAt: new Date().toISOString(),
+      scorePercent,
+      feedback,
+    }
+
+    db.results[attemptId] = result
+
+    const summary = db.attemptSummaries.find((s) => s.id === attemptId)
+    if (summary) {
+      summary.state = 'submitted'
+      summary.scorePercent = scorePercent
+    }
+
+    // Mark parent activity completed
+    const found = findActivityById(attempt.activityId)
+    if (found) {
+      found.activity.completed = true
+      found.activity.actualSeconds += 120
+      recalculateProgress(found.lesson.id)
+    }
+
+    persistMockDb()
+    return deepClone(result)
+  },
+
+  async getResult(attemptId: string): Promise<Result> {
+    await delay(120)
+    maybeThrowNetworkOrForbidden(true)
+    const db = getMockDb()
+    const result = db.results[attemptId]
+    if (!result) {
+      throw new ApiError(404, {
+        code: 'RESULT_NOT_AVAILABLE',
+        message: 'Chưa có kết quả chữa bài. Dữ liệu chữa bài chỉ mở sau khi bạn nộp bài.',
+      })
+    }
+    return deepClone(result)
+  },
+
+  // ================= PHASE 2: FLASHCARDS & REVIEWS =================
+
+  async listCards(activityId: string): Promise<Card[]> {
+    await delay(120)
+    maybeThrowNetworkOrForbidden(true)
+    const db = getMockDb()
+    return deepClone(db.decks[activityId] ?? [])
+  },
+
+  async personalCards(): Promise<Card[]> {
+    await delay(100)
+    maybeThrowNetworkOrForbidden(false)
+    return deepClone(getMockDb().personalCards)
+  },
+
+  async addCard(input: PersonalCard): Promise<Card> {
+    await delay(110)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    const card: Card = {
+      id: crypto.randomUUID(),
+      front: input.front.trim(),
+      back: input.back.trim(),
+      example: input.example?.trim() || undefined,
+      audioId: input.audioId,
+      imageId: input.imageId,
+      dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+    }
+    db.personalCards.unshift(card)
+    persistMockDb()
+    return deepClone(card)
+  },
+
+  async editCard(cardId: string, input: CardInput): Promise<Card> {
+    await delay(100)
+    const db = getMockDb()
+    const idx = db.personalCards.findIndex((c) => c.id === cardId)
+    if (idx === -1) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy thẻ từ.' })
+    db.personalCards[idx] = { ...db.personalCards[idx], ...input }
+    persistMockDb()
+    return deepClone(db.personalCards[idx])
+  },
+
+  async deleteCard(cardId: string): Promise<void> {
+    await delay(90)
+    const db = getMockDb()
+    db.personalCards = db.personalCards.filter((c) => c.id !== cardId)
+    persistMockDb()
+  },
+
+  async rateCard(cardId: string, input: ReviewInput): Promise<Review> {
+    await delay(100)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+
+    const offsetMsMap: Record<ReviewInput['rating'], number> = {
+      again: 10 * 60_000, // 10 phút
+      hard: 12 * 3600_000, // 12 giờ
+      good: 3 * 86_400_000, // 3 ngày
+      easy: 7 * 86_400_000, // 7 ngày
+    }
+    const nextDue = new Date(Date.now() + offsetMsMap[input.rating]).toISOString()
+
+    // Find card title across decks or personal notebook
+    let cardTitle = 'Thẻ từ vựng'
+    for (const cards of Object.values(db.decks)) {
+      const c = cards.find((x) => x.id === cardId)
+      if (c) {
+        c.dueAt = nextDue
+        cardTitle = `${c.front} — ${c.back}`
+        break
+      }
+    }
+    const pCard = db.personalCards.find((x) => x.id === cardId)
+    if (pCard) {
+      pCard.dueAt = nextDue
+      cardTitle = `${pCard.front} — ${pCard.back}`
+    }
+
+    const existing = db.reviews.find((r) => r.kind === 'card' && r.targetId === cardId)
+    if (existing) {
+      existing.dueAt = nextDue
+      persistMockDb()
+      return deepClone(existing)
+    }
+
+    const review: Review = {
+      id: crypto.randomUUID(),
+      kind: 'card',
+      targetId: cardId,
+      title: cardTitle,
+      dueAt: nextDue,
+    }
+    db.reviews.unshift(review)
+    persistMockDb()
+    return deepClone(review)
+  },
+
+  async listReviews(): Promise<Review[]> {
+    await delay(100)
+    maybeThrowNetworkOrForbidden(false)
+    return deepClone(getMockDb().reviews)
+  },
+
+  async rescheduleReview(reviewId: string, body: Schedule): Promise<Review> {
+    await delay(100)
+    const db = getMockDb()
+    const item = db.reviews.find((r) => r.id === reviewId)
+    if (!item) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy lịch ôn tập.' })
+    item.dueAt = body.dueAt
+    persistMockDb()
+    return deepClone(item)
+  },
+
+  // ================= PHASE 2: PLANNER & COURSE STATS =================
+
+  async getPlanner(): Promise<Task[]> {
+    await delay(120)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    const now = new Date()
+    const tasks: Task[] = []
+
+    const dayLessons = [
+      {
+        courseId: '00000000-0000-4000-8000-000000000001',
+        lessonId: '00000000-0000-4000-8000-000000000004',
+        dayOffset: 0,
+      },
+      {
+        courseId: '00000000-0000-4000-8000-000000000200',
+        lessonId: '00000000-0000-4000-8000-000000000202',
+        dayOffset: 1,
+      },
+      {
+        courseId: '00000000-0000-4000-8000-000000000300',
+        lessonId: '00000000-0000-4000-8000-000000000302',
+        dayOffset: 2,
+      },
+      {
+        courseId: '00000000-0000-4000-8000-000000000400',
+        lessonId: '00000000-0000-4000-8000-000000000402',
+        dayOffset: 3,
+      },
+      {
+        courseId: '00000000-0000-4000-8000-000000000500',
+        lessonId: '00000000-0000-4000-8000-000000000502',
+        dayOffset: 4,
+      },
+    ]
+
+    for (const entry of dayLessons) {
+      const ls = db.lessons[entry.lessonId]
+      if (!ls) continue
+      const plan = db.plans[entry.courseId]
+      const timeStr = plan?.localTime ?? '20:00'
+      const [hh, mm] = timeStr.split(':').map((n) => Number(n) || 0)
+      const scheduled = new Date(now.getFullYear(), now.getMonth(), now.getDate() + entry.dayOffset, hh, mm)
+      tasks.push({
+        courseId: entry.courseId,
+        lessonId: entry.lessonId,
+        title: ls.title,
+        scheduledAt: scheduled.toISOString(),
+        done: ls.progress.percent === 100,
+      })
+    }
+
+    return tasks
+  },
+
+  async courseStats(courseId: string, runId?: string): Promise<Stats> {
+    await delay(140)
+    maybeThrowNetworkOrForbidden(true)
+    const db = getMockDb()
+    const outline = db.outlines[courseId]
+    if (!outline) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy khóa học.' })
+
+    const runs = db.runs[courseId] ?? []
+    const matchedRun = runId ? runs.find((r) => r.id === runId) : runs[0]
+    const isOlderRun = matchedRun && runs.length > 1 && matchedRun.id === runs[0].id
+
+    const submittedResults = Object.values(db.results).filter((r) => r.attempt.id !== SAMPLE_SUBMITTED_ATTEMPT_ID)
+    const latestScored = submittedResults.find((r) => r.scorePercent !== null)
+    const accuracy = isOlderRun
+      ? 72
+      : latestScored?.scorePercent ?? (courseId === '00000000-0000-4000-8000-000000000500' ? 50 : null)
+
+    const baseDate = Date.now()
+    const series = Array.from({ length: 7 }).map((_, i) => {
+      const d = new Date(baseDate - (6 - i) * 86_400_000).toISOString().slice(0, 10)
+      const secs = isOlderRun ? [900, 1500, 1800, 1200, 2100, 1600, 2400][i] : [600, 1200, 900, 1800, 1500, 2100, db.todayStudySeconds][i]
+      return {
+        day: d,
+        seconds: secs,
+        accuracy: accuracy !== null ? Math.min(100, Math.max(40, accuracy - 10 + i * 3)) : null,
+      }
+    })
+
+    const reviewLessons = db.marks
+      .filter((m) => m.kind === 'review' || m.kind === 'difficult')
+      .map((m) => m.lessonId)
+
+    const wrongQuestions = db.reviews
+      .filter((r) => r.kind === 'question')
+      .map((r) => r.title)
+
+    const learnedCards = [
+      ...(db.decks['00000000-0000-4000-8000-000000000603'] ?? []).map((c) => `${c.front} — ${c.back}`),
+      ...db.personalCards.map((c) => `${c.front} — ${c.back}`),
+    ]
+
+    const suggestedCourses = db.courses
+      .filter((c) => c.id !== courseId)
+      .slice(0, 2)
+      .map((c) => c.id)
+
+    return {
+      progress: matchedRun ? deepClone(matchedRun.progress) : deepClone(outline.course.progress),
+      seconds: matchedRun ? matchedRun.seconds : db.todayStudySeconds,
+      words: learnedCards.length,
+      accuracy,
+      series,
+      reviewLessons: Array.from(new Set(reviewLessons)),
+      wrongQuestions,
+      learnedCards,
+      entryScore: 450,
+      finalScore: isOlderRun ? 580 : 640,
+      suggestedCourses,
+    }
+  },
+}

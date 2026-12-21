@@ -33,10 +33,10 @@ import { cn } from '@/lib/cn'
 const PRIMARY_NAV = [
   { to: '/', label: 'Tổng quan', icon: LayoutDashboard, end: true, phase: 1 },
   { to: '/courses', label: 'Khóa học', icon: BookOpen, end: false, phase: 1 },
-  { to: '/practice', label: 'Luyện đề', icon: ClipboardCheck, end: false, phase: 2 },
-  { to: '/flashcards', label: 'Flashcard', icon: Layers, end: false, phase: 2 },
-  { to: '/planner', label: 'Lịch học', icon: CalendarDays, end: false, phase: 2 },
-  { to: '/marks', label: 'Đã đánh dấu', icon: Bookmark, end: false, phase: 2 },
+  { to: '/practice', label: 'Luyện đề', icon: ClipboardCheck, end: false, phase: 1 },
+  { to: '/flashcards', label: 'Flashcard', icon: Layers, end: false, phase: 1 },
+  { to: '/planner', label: 'Lịch học', icon: CalendarDays, end: false, phase: 1 },
+  { to: '/marks', label: 'Đã đánh dấu', icon: Bookmark, end: false, phase: 1 },
   { to: '/library', label: 'Kho tài liệu', icon: FolderArchive, end: false, phase: 3 },
 ]
 

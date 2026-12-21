@@ -4,6 +4,14 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { CourseLibraryPage } from '@/features/courses/CourseLibraryPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { LessonPlayerPage } from '@/features/lesson/LessonPlayerPage'
+import { PracticeHubPage } from '@/features/practice/PracticeHubPage'
+import { ExamAttemptPage } from '@/features/practice/ExamAttemptPage'
+import { ExamResultPage } from '@/features/practice/ExamResultPage'
+import { FlashcardHubPage } from '@/features/flashcards/FlashcardHubPage'
+import { FlashcardStudyPage } from '@/features/flashcards/FlashcardStudyPage'
+import { PlannerPage } from '@/features/planner/PlannerPage'
+import { MarksPage } from '@/features/planner/MarksPage'
+import { CourseStatsPage } from '@/features/planner/CourseStatsPage'
 import { PhasePlaceholderPage } from '@/components/feedback/PhasePlaceholderPage'
 
 export const router = createBrowserRouter([
@@ -14,56 +22,15 @@ export const router = createBrowserRouter([
       { index: true, element: <DashboardPage /> },
       { path: 'courses', element: <CourseLibraryPage /> },
       { path: 'courses/:courseId', element: <CourseDetailPage /> },
-      {
-        path: 'practice',
-        element: (
-          <PhasePlaceholderPage
-            title="Luyện đề & Chữa đề TOEIC"
-            phase={2}
-            description="Làm đề Full Test / Mini Test với đoạn văn chung Part 7, bảng chuyển câu kiểu Study4, tự lưu bản nháp và chữa đề chi tiết sau khi nộp."
-            operations={['startAttempt', 'getAttempt', 'saveAnswers', 'submitAttempt', 'getResult']}
-            quickLessonId="00000000-0000-4000-8000-000000000502"
-            quickLessonLabel="Xem bài Mini Test · Reading"
-          />
-        ),
-      },
-      {
-        path: 'flashcards',
-        element: (
-          <PhasePlaceholderPage
-            title="Từ vựng Flashcard & Ôn cách quãng"
-            phase={2}
-            description="Lật thẻ bằng phím Space, tự đánh giá 4 mức (Again / Hard / Good / Easy), phát âm và quản lý sổ từ cá nhân."
-            operations={['listCards', 'personalCards', 'addCard', 'rateCard', 'listReviews']}
-            quickLessonId="00000000-0000-4000-8000-000000000602"
-            quickLessonLabel="Xem bài Day 01 · At work"
-          />
-        ),
-      },
-      {
-        path: 'planner',
-        element: (
-          <PhasePlaceholderPage
-            title="Lịch học tập (Study Planner)"
-            phase={2}
-            description="Đồng bộ kế hoạch học từng khóa theo lịch tuần, quản lý nhiệm vụ ngày cũ và dời buổi học."
-            operations={['getPlanner', 'savePlan', 'listRuns', 'courseStats']}
-          />
-        ),
-      },
-      {
-        path: 'marks',
-        element: (
-          <PhasePlaceholderPage
-            title="Ghi chú & Mục đã đánh dấu"
-            phase={2}
-            description="Tổng hợp toàn bộ ghi chú, trang PDF, mốc audio khó nghe và bài cần ôn. Hiện tại bạn đã có thể tạo & mở ghi chú trực tiếp trong Trình học bài."
-            operations={['listMarks', 'createMark', 'updateMark', 'deleteMark']}
-            quickLessonId="00000000-0000-4000-8000-000000000004"
-            quickLessonLabel="Mở ghi chú trong Day 01"
-          />
-        ),
-      },
+      { path: 'courses/:courseId/stats', element: <CourseStatsPage /> },
+      // Phase 2 live routes
+      { path: 'practice', element: <PracticeHubPage /> },
+      { path: 'attempts/:id/result', element: <ExamResultPage /> },
+      { path: 'flashcards', element: <FlashcardHubPage /> },
+      { path: 'flashcards/:activityId', element: <FlashcardStudyPage /> },
+      { path: 'planner', element: <PlannerPage /> },
+      { path: 'marks', element: <MarksPage /> },
+      // Phase 3 placeholder routes
       {
         path: 'library',
         element: (
@@ -111,9 +78,13 @@ export const router = createBrowserRouter([
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
+  // Focus Shells (no main sidebar)
   {
     path: '/lessons/:lessonId',
     element: <LessonPlayerPage />,
   },
+  {
+    path: '/attempts/:id',
+    element: <ExamAttemptPage />,
+  },
 ])
-

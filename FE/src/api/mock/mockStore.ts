@@ -1,6 +1,10 @@
 import rawFixtures from './fixtures.json'
 import { ALL_WIDGETS } from '@/lib/format'
 import type {
+  Asset,
+  Attempt,
+  AttemptSummary,
+  Card,
   Course,
   Lesson,
   Mark,
@@ -8,17 +12,22 @@ import type {
   Plan,
   Preferences,
   Profile,
+  Result,
+  Review,
   Run,
   Tile,
   Usage,
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v1'
+const STORAGE_KEY = '4sfl_mock_state_v2'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
 export const VIEWER_USER_ID = '00000000-0000-4000-8000-000000000099'
+
+/** Separate ID for the read-only sample submitted result in fixtures.json so new user attempts never collide */
+export const SAMPLE_SUBMITTED_ATTEMPT_ID = '00000000-0000-4000-8000-000000000599'
 
 export interface MockDbState {
   courses: Course[]
@@ -32,6 +41,15 @@ export interface MockDbState {
   usage: Usage
   todayStudySeconds: number
   recentOpened: Array<{ title: string; detail: string; lessonId: string }>
+  // Phase 2 state
+  attempts: Record<string, Attempt>
+  results: Record<string, Result>
+  attemptSummaries: AttemptSummary[]
+  decks: Record<string, Card[]>
+  personalCards: Card[]
+  reviews: Review[]
+  pendingUploads: Record<string, { displayName: string; originalName: string; mimeType: string; bytes: number }>
+  privateAssets: Record<string, Asset>
 }
 
 function deepClone<T>(value: T): T {
@@ -59,6 +77,15 @@ export function createInitialMockDb(): MockDbState {
   const dashboardBase = deepClone(rawFixtures.getDashboard.returning) as Tile[]
   const usage = deepClone(rawFixtures.getUsage.nearLimit) as Usage
 
+  const activeAttempt = deepClone(rawFixtures.getAttempt.active) as Attempt
+  const submittedSample = deepClone(rawFixtures.getResult.submitted) as Result
+  submittedSample.attempt.id = SAMPLE_SUBMITTED_ATTEMPT_ID
+
+  const decks = deepClone(rawFixtures.listCards) as Record<string, Card[]>
+
+  const now = Date.now()
+  const dayMs = 86_400_000
+
   const defaultMarks: Mark[] = [
     {
       id: '00000000-0000-4000-8000-000000000901',
@@ -69,6 +96,89 @@ export function createInitialMockDb(): MockDbState {
       body: 'Lưu ý phân biệt thể khẳng định và phủ định của to be với chủ ngữ số ít / số nhiều.',
       labels: ['ngữ pháp', 'cần nhớ'],
     },
+    {
+      id: '00000000-0000-4000-8000-000000000902',
+      kind: 'difficult',
+      lessonId: '00000000-0000-4000-8000-000000000202',
+      activityId: '00000000-0000-4000-8000-000000000203',
+      resourceIndex: 3,
+      startMs: 14000,
+      body: 'Track 4 nói nối âm nhanh ở đáp án B, cần nghe lại chế độ 0.75x.',
+      labels: ['listening', 'part 1'],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000903',
+      kind: 'review',
+      lessonId: '00000000-0000-4000-8000-000000000502',
+      activityId: '00000000-0000-4000-8000-000000000503',
+      body: 'Cẩn thận bẫy giờ có mặt (8:45) vs giờ bắt đầu workshop (9:00) trong Part 7.',
+      labels: ['part 7', 'bẫy đề'],
+    },
+  ]
+
+  const defaultRuns: Record<string, Run[]> = {
+    '00000000-0000-4000-8000-000000000001': [
+      {
+        id: '00000000-0000-4000-8000-000000000801',
+        kind: 'course',
+        targetId: '00000000-0000-4000-8000-000000000001',
+        startedAt: new Date(now - 10 * dayMs).toISOString(),
+        progress: { done: 1, total: 1, percent: 100, firstCompletedAt: new Date(now - 8 * dayMs).toISOString() },
+        seconds: 2400,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000802',
+        kind: 'course',
+        targetId: '00000000-0000-4000-8000-000000000001',
+        startedAt: new Date(now - 2 * dayMs).toISOString(),
+        progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+        seconds: 960,
+      },
+    ],
+    '00000000-0000-4000-8000-000000000500': [
+      {
+        id: '00000000-0000-4000-8000-000000000504',
+        kind: 'course',
+        targetId: '00000000-0000-4000-8000-000000000500',
+        startedAt: '2026-12-21T03:00:00Z',
+        progress: { done: 0, total: 1, percent: 0, firstCompletedAt: null },
+        seconds: 1200,
+      },
+    ],
+  }
+
+  const defaultReviews: Review[] = [
+    {
+      id: '00000000-0000-4000-8000-000000000701',
+      kind: 'card',
+      targetId: '00000000-0000-4000-8000-000000000610',
+      title: 'deadline — hạn chót',
+      dueAt: new Date(now - 3600_000).toISOString(),
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000702',
+      kind: 'card',
+      targetId: '00000000-0000-4000-8000-000000000611',
+      title: 'agenda — chương trình họp',
+      dueAt: new Date(now + 2 * 3600_000).toISOString(),
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000703',
+      kind: 'question',
+      targetId: '00000000-0000-4000-8000-000000000510',
+      title: 'Part 7 · When does the workshop start?',
+      dueAt: new Date(now + dayMs).toISOString(),
+    },
+  ]
+
+  const defaultPersonalCards: Card[] = [
+    {
+      id: '00000000-0000-4000-8000-000000000690',
+      front: 'itinerary',
+      back: 'lịch trình chuyến đi',
+      example: 'Please review the travel itinerary before Friday.',
+      dueAt: new Date(now + dayMs).toISOString(),
+    },
   ]
 
   return {
@@ -77,11 +187,21 @@ export function createInitialMockDb(): MockDbState {
     lessons,
     dashboardBase,
     preferences: buildInitialPreferences(),
-    plans: {},
+    plans: {
+      '00000000-0000-4000-8000-000000000001': {
+        courseId: '00000000-0000-4000-8000-000000000001',
+        startDate: new Date().toISOString().slice(0, 10),
+        lessonsPerDay: 1,
+        weekdays: [1, 2, 3, 4, 5],
+        localTime: '20:00',
+        catchUp: true,
+        finishDate: new Date(now + 7 * dayMs).toISOString().slice(0, 10),
+      },
+    },
     marks: defaultMarks,
-    runs: {},
+    runs: defaultRuns,
     usage,
-    todayStudySeconds: 1380, // 23 phút mẫu
+    todayStudySeconds: 1380,
     recentOpened: [
       {
         title: 'Day 01 · To be',
@@ -94,6 +214,36 @@ export function createInitialMockDb(): MockDbState {
         lessonId: '00000000-0000-4000-8000-000000000202',
       },
     ],
+    attempts: {
+      [activeAttempt.id]: activeAttempt,
+      [SAMPLE_SUBMITTED_ATTEMPT_ID]: submittedSample.attempt,
+    },
+    results: {
+      [SAMPLE_SUBMITTED_ATTEMPT_ID]: submittedSample,
+    },
+    attemptSummaries: [
+      {
+        id: activeAttempt.id,
+        activityId: activeAttempt.activityId,
+        title: 'Mini Test · Reading (Đang làm dở)',
+        startedAt: activeAttempt.startedAt,
+        state: 'active',
+        scorePercent: null,
+      },
+      {
+        id: SAMPLE_SUBMITTED_ATTEMPT_ID,
+        activityId: submittedSample.attempt.activityId,
+        title: 'Mini Test · Reading (Lượt mẫu đã nộp)',
+        startedAt: submittedSample.attempt.startedAt,
+        state: 'submitted',
+        scorePercent: submittedSample.scorePercent,
+      },
+    ],
+    decks,
+    personalCards: defaultPersonalCards,
+    reviews: defaultReviews,
+    pendingUploads: {},
+    privateAssets: {},
   }
 }
 
@@ -201,4 +351,3 @@ export function getActiveMockProfile(): Profile {
     ],
   }
 }
-

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -30,6 +30,7 @@ import { cn } from '@/lib/cn'
 
 export function LessonPlayerPage() {
   const { lessonId = '' } = useParams()
+  const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const { theme, toggleTheme, pushToast } = useUiStore()
   const stopAllMedia = useMediaStore((s) => s.stopAll)
@@ -111,20 +112,33 @@ export function LessonPlayerPage() {
 
   const activities = lessonQuery.data?.activities ?? []
 
-  // Initialize primary & secondary activity when lesson loads
+  // Initialize primary & secondary activity when lesson loads (supports ?activityId=&page= deep links from /marks)
   useEffect(() => {
     if (activities.length === 0) return
+    const paramActId = searchParams.get('activityId')
+    const paramPage = Number(searchParams.get('page'))
+    const paramResIdx = Number(searchParams.get('resourceIndex'))
+
     const exists = activities.some((a) => a.id === primaryActivityId)
     if (!exists) {
-      setPrimaryActivityId(activities[0].id)
-      setPrimaryResIndex(0)
+      const targetAct =
+        (paramActId ? activities.find((a) => a.id === paramActId) : undefined) ?? activities[0]
+      setPrimaryActivityId(targetAct.id)
+      const resIdx = Number.isFinite(paramResIdx) && paramResIdx >= 0 ? paramResIdx : 0
+      setPrimaryResIndex(resIdx)
+      if (Number.isFinite(paramPage) && paramPage > 0) {
+        const res = targetAct.resources[resIdx]
+        if (res?.assetId) {
+          setPdfPages((prev) => ({ ...prev, [res.assetId!]: paramPage }))
+        }
+      }
     }
     const secExists = activities.some((a) => a.id === secondaryActivityId)
     if (!secExists) {
       setSecondaryActivityId(activities[1]?.id ?? activities[0].id)
       setSecondaryResIndex(activities[1] ? 0 : Math.min(1, Math.max(0, activities[0].resources.length - 1)))
     }
-  }, [activities, primaryActivityId, secondaryActivityId])
+  }, [activities, primaryActivityId, secondaryActivityId, searchParams])
 
   const savePrefsMutation = useMutation({
     mutationFn: (next: Preferences) => learningService.savePreferences(next),
@@ -540,6 +554,8 @@ export function LessonPlayerPage() {
                 {primaryActivity && (
                   <ResourceViewer
                     activity={primaryActivity}
+                    courseId={courseId}
+                    runId={lessonQuery.data?.runId}
                     resourceIndex={primaryResIndex}
                     onSelectResourceIndex={setPrimaryResIndex}
                     pdfPages={pdfPages}
@@ -584,6 +600,8 @@ export function LessonPlayerPage() {
                   >
                     <ResourceViewer
                       activity={secondaryActivity}
+                      courseId={courseId}
+                      runId={lessonQuery.data?.runId}
                       resourceIndex={secondaryResIndex}
                       onSelectResourceIndex={setSecondaryResIndex}
                       pdfPages={pdfPages}

@@ -28,6 +28,12 @@ import { formatClock } from '@/lib/format'
 import { useMediaStore } from '@/stores/useMediaStore'
 import { useUiStore } from '@/stores/useUiStore'
 import { Badge, Button } from '@/components/ui/Primitives'
+import {
+  DictationPane,
+  InteractiveActivityLaunchPane,
+  SpeakingPane,
+  WritingPane,
+} from './SkillPracticePanes'
 import { cn } from '@/lib/cn'
 
 export interface ResourceSelection {
@@ -37,6 +43,8 @@ export interface ResourceSelection {
 
 interface ResourceViewerProps {
   activity: Activity
+  courseId?: string
+  runId?: string | null
   resourceIndex: number
   onSelectResourceIndex: (index: number) => void
   pdfPages: Record<string, number>
@@ -60,6 +68,8 @@ function classifyPdfBadge(title: string): { label: string; tone: 'success' | 'wa
 
 export function ResourceViewer({
   activity,
+  courseId,
+  runId,
   resourceIndex,
   onSelectResourceIndex,
   pdfPages,
@@ -69,6 +79,53 @@ export function ResourceViewer({
   onStartActivity,
   onCompleteActivity,
 }: ResourceViewerProps) {
+  // Phase 2 specialized interactive activity panes
+  if (activity.type === 'ACT09') {
+    return (
+      <DictationPane
+        activity={activity}
+        courseId={courseId}
+        runId={runId}
+        onStartActivity={onStartActivity}
+        onCompleteActivity={onCompleteActivity}
+      />
+    )
+  }
+
+  if (activity.type === 'ACT11') {
+    return (
+      <SpeakingPane
+        activity={activity}
+        courseId={courseId}
+        runId={runId}
+        onStartActivity={onStartActivity}
+        onCompleteActivity={onCompleteActivity}
+      />
+    )
+  }
+
+  if (activity.type === 'ACT12') {
+    return (
+      <WritingPane
+        activity={activity}
+        courseId={courseId}
+        runId={runId}
+        onStartActivity={onStartActivity}
+        onCompleteActivity={onCompleteActivity}
+      />
+    )
+  }
+
+  if (activity.type === 'ACT08' || activity.type === 'ACT14' || activity.type === 'ACT07') {
+    return (
+      <InteractiveActivityLaunchPane
+        activity={activity}
+        courseId={courseId}
+        runId={runId}
+      />
+    )
+  }
+
   const resources = activity.resources ?? []
   const safeIndex = Math.min(Math.max(0, resourceIndex), Math.max(0, resources.length - 1))
   const resource: Resource | undefined = resources[safeIndex]

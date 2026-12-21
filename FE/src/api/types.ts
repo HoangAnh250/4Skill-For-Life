@@ -21,6 +21,9 @@ export type Flags = Schemas['Flags']
 export type Move = Schemas['Move']
 export type AccessInput = Schemas['AccessInput']
 export type Access = Schemas['Access']
+export type UploadInput = Schemas['UploadInput']
+export type Upload = Schemas['Upload']
+export type Asset = Schemas['Asset']
 export type RunInput = Schemas['RunInput']
 export type Run = Schemas['Run']
 export type Checkpoint = Schemas['Checkpoint']
@@ -34,6 +37,26 @@ export type Tile = Schemas['Tile']
 export type TileItem = Schemas['TileItem']
 export type PlanInput = Schemas['PlanInput']
 export type Plan = Schemas['Plan']
+export type Task = Schemas['Task']
+export type Stats = Schemas['Stats']
+export type Point = Schemas['Point']
+
+// Phase 2 Practice & Flashcard schemas
+export type Start = Schemas['Start']
+export type Question = Schemas['Question']
+export type Option = Schemas['Option']
+export type Answer = Schemas['Answer']
+export type Answers = Schemas['Answers']
+export type Attempt = Schemas['Attempt']
+export type Feedback = Schemas['Feedback']
+export type Result = Schemas['Result']
+export type AttemptSummary = Schemas['AttemptSummary']
+export type CardInput = Schemas['CardInput']
+export type Card = Schemas['Card']
+export type PersonalCard = Schemas['PersonalCard']
+export type ReviewInput = Schemas['ReviewInput']
+export type Review = Schemas['Review']
+export type Schedule = Schemas['Schedule']
 
 export type CourseTab =
   | 'all'
@@ -73,4 +96,3 @@ export class ApiError extends Error {
 export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError
 }
-
