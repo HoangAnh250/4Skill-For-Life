@@ -1,0 +1,34 @@
+# Học liệu thật & dữ liệu cục bộ (không đưa lên git theo GEMINI.md & handoff/SAMPLES.md)
+Data*/
+Data */
+_Transfer/
+New folder/
+4Skill-Gemini-v1.zip
+*.pdf
+*.mp3
+*.mp4
+*.zip
+*.rar
+*.7z
+*.url
+*.lnk
+
+# Node / Vite / Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+
+# .NET / Backend
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

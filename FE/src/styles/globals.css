@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+:root {
+  /* Outer soft lavender-ice backdrop (inspired by Figma canvas) */
+  --bg-backdrop: linear-gradient(135deg, #e3ebf8 0%, #ececf7 52%, #f1e9f6 100%);
+
+  /* Inner workspace canvas & surfaces */
+  --bg-canvas: #f7f8fc;
+  --bg-surface: #ffffff;
+  --bg-surface-glass: rgba(255, 255, 255, 0.88);
+  --bg-muted: #eff1f8;
+  --bg-subtle: #e4e7f2;
+
+  /* Anchored Deep Plum-Charcoal Sidebar (harmonized with Figma #3A314C) */
+  --sidebar-bg: #352f4a;
+  --sidebar-bg-elevated: rgba(255, 255, 255, 0.09);
+  --sidebar-text: #e2e0ef;
+  --sidebar-text-muted: #9e9ab8;
+  --sidebar-divider: rgba(255, 255, 255, 0.14);
+
+  --border-default: rgba(63, 39, 102, 0.07);
+  --border-strong: rgba(63, 39, 102, 0.15);
+
+  --text-primary: #242730;
+  --text-secondary: #62687a;
+  --text-muted: #959ba5;
+
+  /* Refined Brand Palette: Indigo-Violet Primary + Sky-Aqua Secondary */
+  --brand-primary: #6355e8;
+  --brand-primary-hover: #5244d6;
+  --brand-primary-soft: #f1effe;
+  --brand-primary-tint: #dcd8fc;
+  --brand-on-primary: #ffffff;
+
+  --brand-secondary: #2cb5d8;
+  --brand-secondary-soft: #eaf9fd;
+
+  --status-success: #16805c;
+  --status-success-bg: #e2f7ef;
+  --status-warning: #c26d15;
+  --status-warning-bg: #fef3e2;
+  --status-danger: #c92a54;
+  --status-danger-bg: #fdebf0;
+  --status-info: #227fb5;
+  --status-info-bg: #e8f5fc;
+
+  /* Soft violet-tinted ambient shadows (matching Figma #3F27661A) */
+  --shadow-shell: 0 22px 70px -18px rgba(63, 39, 102, 0.16), 0 4px 16px -4px rgba(63, 39, 102, 0.06);
+  --shadow-card: 0 12px 40px -12px rgba(63, 39, 102, 0.09), 0 2px 8px -2px rgba(63, 39, 102, 0.04);
+  --shadow-card-hover: 0 20px 52px -14px rgba(99, 85, 232, 0.18), 0 4px 14px -4px rgba(63, 39, 102, 0.07);
+  --shadow-pill: 0 8px 28px -8px rgba(63, 39, 102, 0.12);
+
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-reading: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  --bg-backdrop: linear-gradient(135deg, #0d0c18 0%, #121020 55%, #171226 100%);
+
+  --bg-canvas: #141322;
+  --bg-surface: #1c1b2e;
+  --bg-surface-glass: rgba(28, 27, 46, 0.9);
+  --bg-muted: #25243b;
+  --bg-subtle: #312f4c;
+
+  --sidebar-bg: #0f0e1b;
+  --sidebar-bg-elevated: rgba(255, 255, 255, 0.06);
+  --sidebar-text: #dfddf0;
+  --sidebar-text-muted: #8b87a8;
+  --sidebar-divider: rgba(255, 255, 255, 0.09);
+
+  --border-default: rgba(180, 175, 224, 0.12);
+  --border-strong: rgba(180, 175, 224, 0.22);
+
+  --text-primary: #f3f4fa;
+  --text-secondary: #a5a8bd;
+  --text-muted: #7c8098;
+
+  --brand-primary: #8b7ef8;
+  --brand-primary-hover: #a095fa;
+  --brand-primary-soft: rgba(139, 126, 248, 0.16);
+  --brand-primary-tint: rgba(139, 126, 248, 0.3);
+  --brand-on-primary: #ffffff;
+
+  --brand-secondary: #56d4ef;
+  --brand-secondary-soft: rgba(86, 212, 239, 0.14);
+
+  --status-success: #4ade80;
+  --status-success-bg: rgba(74, 222, 128, 0.14);
+  --status-warning: #fbbf24;
+  --status-warning-bg: rgba(251, 191, 36, 0.14);
+  --status-danger: #fb7185;
+  --status-danger-bg: rgba(251, 113, 133, 0.15);
+  --status-info: #56d4ef;
+  --status-info-bg: rgba(86, 212, 239, 0.14);
+
+  --shadow-shell: 0 24px 70px -16px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 14px 40px -12px rgba(0, 0, 0, 0.42);
+  --shadow-card-hover: 0 22px 52px -12px rgba(139, 126, 248, 0.22);
+  --shadow-pill: 0 8px 28px -8px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-backdrop);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+
+.font-reading {
+  font-family: var(--font-reading);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Figma curved cutout active pill seamlessly merging into workspace canvas */
+.sidebar-active-pill {
+  position: relative;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+}
+
+.sidebar-active-pill::before,
+.sidebar-active-pill::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+
+.sidebar-active-pill::before {
+  top: -22px;
+  background: radial-gradient(circle at 0 0, transparent 22px, var(--bg-canvas) 22.5px);
+}
+
+.sidebar-active-pill::after {
+  bottom: -22px;
+  background: radial-gradient(circle at 0 100%, transparent 22px, var(--bg-canvas) 22.5px);
+}
+
+@keyframes fadeUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-in {
+  animation: fadeUpIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

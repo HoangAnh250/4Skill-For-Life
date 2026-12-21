@@ -1,0 +1,6694 @@
+openapi: 3.1.0
+info:
+  title: 4Skill For Life
+  version: 1.0.0
+  description: Vietnamese learning platform. See README.md for permission and lifecycle rules. HTTPS, same origin,
+    cookie session. Times in UTC.
+  license:
+    name: Private
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+security:
+  - Session: []
+tags:
+  - name: Account
+    description: Account operations
+  - name: Admin
+    description: Admin operations
+  - name: Courses
+    description: Courses operations
+  - name: Storage
+    description: Storage operations
+  - name: Practice
+    description: Practice operations
+  - name: Learning
+    description: Learning operations
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Account
+      operationId: register
+      summary: Register
+      description: Access — anonymous
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Register"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /auth/login:
+    post:
+      tags:
+        - Account
+      operationId: login
+      summary: Login
+      description: Access — anonymous
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /auth/logout:
+    post:
+      tags:
+        - Account
+      operationId: logout
+      summary: Logout
+      description: Access — member
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /auth/forgot:
+    post:
+      tags:
+        - Account
+      operationId: forgotPassword
+      summary: Forgot password
+      description: Access — anonymous
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Forgot"
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /auth/reset:
+    post:
+      tags:
+        - Account
+      operationId: resetPassword
+      summary: Reset password
+      description: Access — anonymous
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Reset"
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /auth/password:
+    post:
+      tags:
+        - Account
+      operationId: changePassword
+      summary: Change password
+      description: Access — member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Change"
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me:
+    get:
+      tags:
+        - Account
+      operationId: getProfile
+      summary: Get profile
+      description: Access — self
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Account
+      operationId: updateProfile
+      summary: Update profile
+      description: Access — self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/storage:
+    get:
+      tags:
+        - Account
+      operationId: getUsage
+      summary: Get usage
+      description: Access — self
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usage"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/invites:
+    get:
+      tags:
+        - Admin
+      operationId: listInvites
+      summary: List invites
+      description: Access — admin
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invite"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Admin
+      operationId: createInvite
+      summary: Create invite
+      description: Access — admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/invites/{id}:
+    delete:
+      tags:
+        - Admin
+      operationId: disableInvite
+      summary: Disable invite
+      description: Access — admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/users:
+    get:
+      tags:
+        - Admin
+      operationId: listUsers
+      summary: List users
+      description: Access — admin
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/users/{id}/stats:
+    get:
+      tags:
+        - Admin
+      operationId: getUserStats
+      summary: Get user stats
+      description: Access — admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/users/{id}/inspections:
+    post:
+      tags:
+        - Admin
+      operationId: inspectResource
+      summary: Inspect resource
+      description: Access — admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inspection"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/incidents:
+    get:
+      tags:
+        - Admin
+      operationId: listIncidents
+      summary: List incidents
+      description: Access — admin
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses:
+    get:
+      tags:
+        - Courses
+      operationId: listCourses
+      summary: List courses
+      description: Access — member
+      parameters:
+        - name: tab
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - owned
+              - learning
+              - completed
+              - shared
+              - public
+              - favorite
+              - archived
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: skill
+          in: query
+          schema:
+            $ref: "#/components/schemas/Skill"
+        - name: certificate
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: category
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: level
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: tag
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: targetScore
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+              examples:
+                available:
+                  value:
+                    - title: 48 ngày lấy gốc
+                      category: Nền tảng
+                      template: dayBased
+                      id: 00000000-0000-4000-8000-000000000001
+                      owner:
+                        id: 00000000-0000-4000-8000-000000000002
+                        username: learner
+                        fullName: Minh
+                      visibility: private
+                      permissions:
+                        - viewer
+                        - editor
+                        - contributor
+                        - download
+                        - duplicate
+                      progress:
+                        done: 0
+                        total: 1
+                        percent: 0
+                        firstCompletedAt: null
+                      videoSeconds: null
+                      favorite: false
+                      archived: false
+                empty:
+                  value: []
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Courses
+      operationId: createCourse
+      summary: Create course
+      description: Access — member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseInput"
+            example:
+              title: 48 ngày lấy gốc
+              category: Nền tảng
+              template: dayBased
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+              example:
+                title: 48 ngày lấy gốc
+                category: Nền tảng
+                template: dayBased
+                id: 00000000-0000-4000-8000-000000000001
+                owner:
+                  id: 00000000-0000-4000-8000-000000000002
+                  username: learner
+                  fullName: Minh
+                visibility: private
+                permissions:
+                  - viewer
+                  - editor
+                  - contributor
+                  - download
+                  - duplicate
+                progress:
+                  done: 0
+                  total: 1
+                  percent: 0
+                  firstCompletedAt: null
+                videoSeconds: null
+                favorite: false
+                archived: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}:
+    get:
+      tags:
+        - Courses
+      operationId: getOutline
+      summary: Get outline
+      description: Access — viewer
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outline"
+              example:
+                course:
+                  title: 48 ngày lấy gốc
+                  category: Nền tảng
+                  template: dayBased
+                  id: 00000000-0000-4000-8000-000000000001
+                  owner:
+                    id: 00000000-0000-4000-8000-000000000002
+                    username: learner
+                    fullName: Minh
+                  visibility: private
+                  permissions:
+                    - viewer
+                    - editor
+                    - contributor
+                    - download
+                    - duplicate
+                  progress:
+                    done: 0
+                    total: 1
+                    percent: 0
+                    firstCompletedAt: null
+                  videoSeconds: null
+                  favorite: false
+                  archived: false
+                chapters:
+                  - id: 00000000-0000-4000-8000-000000000003
+                    title: Tuần 1
+                    lessons:
+                      - id: 00000000-0000-4000-8000-000000000004
+                        title: Day 01 · To be
+                        day: 1
+                        status: published
+                        allowManual: true
+                        progress:
+                          done: 0
+                          total: 1
+                          percent: 0
+                          firstCompletedAt: null
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Courses
+      operationId: editCourse
+      summary: Edit course
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Storage
+      operationId: deleteCourse
+      summary: Delete course
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/visibility:
+    put:
+      tags:
+        - Courses
+      operationId: setVisibility
+      summary: Set visibility
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Scope"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/flags:
+    put:
+      tags:
+        - Courses
+      operationId: setFlags
+      summary: Set flags
+      description: Access — viewer
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Flags"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/grants:
+    get:
+      tags:
+        - Courses
+      operationId: listGrants
+      summary: List grants
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Grant"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Courses
+      operationId: setGrant
+      summary: Set grant
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Grant"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/grants/{userId}:
+    delete:
+      tags:
+        - Courses
+      operationId: revokeGrant
+      summary: Revoke grant
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/copies:
+    post:
+      tags:
+        - Courses
+      operationId: duplicateCourse
+      summary: Duplicate course
+      description: Access — duplicate
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/order:
+    put:
+      tags:
+        - Courses
+      operationId: moveItem
+      summary: Move item
+      description: Access — owner
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Move"
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/chapters:
+    post:
+      tags:
+        - Courses
+      operationId: createChapter
+      summary: Create chapter
+      description: Access — editor
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChapterInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chapter"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /chapters/{id}:
+    put:
+      tags:
+        - Courses
+      operationId: editChapter
+      summary: Edit chapter
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChapterInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chapter"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Storage
+      operationId: deleteChapter
+      summary: Delete chapter
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /chapters/{id}/lessons:
+    post:
+      tags:
+        - Courses
+      operationId: createLesson
+      summary: Create lesson
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LessonInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /lessons/{id}:
+    get:
+      tags:
+        - Courses
+      operationId: getLesson
+      summary: Get lesson
+      description: Access — viewer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+              example:
+                id: 00000000-0000-4000-8000-000000000004
+                title: Day 01 · To be
+                day: 1
+                status: published
+                allowManual: true
+                progress:
+                  done: 0
+                  total: 1
+                  percent: 0
+                  firstCompletedAt: null
+                chapterId: 00000000-0000-4000-8000-000000000003
+                courseId: 00000000-0000-4000-8000-000000000001
+                runId: null
+                activities:
+                  - id: 00000000-0000-4000-8000-000000000005
+                    type: ACT01
+                    title: Bài giảng
+                    required: true
+                    estimatedSeconds: 600
+                    resources:
+                      - kind: driveVideo
+                        title: Mở trên Drive
+                        url: https://example.org/video
+                    completed: false
+                    actualSeconds: 0
+                  - id: 00000000-0000-4000-8000-000000000006
+                    type: ACT03
+                    title: Unit 1
+                    required: false
+                    estimatedSeconds: 300
+                    resources:
+                      - kind: pdf
+                        title: Tài liệu
+                        assetId: 00000000-0000-4000-8000-000000000007
+                      - kind: pdf
+                        title: Đề
+                        assetId: 00000000-0000-4000-8000-000000000008
+                      - kind: pdf
+                        title: Đáp án
+                        assetId: 00000000-0000-4000-8000-000000000009
+                    completed: false
+                    actualSeconds: 0
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Courses
+      operationId: editLesson
+      summary: Edit lesson
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LessonInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Storage
+      operationId: deleteLesson
+      summary: Delete lesson
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /lessons/{id}/activities:
+    post:
+      tags:
+        - Courses
+      operationId: createActivity
+      summary: Create activity
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}:
+    put:
+      tags:
+        - Courses
+      operationId: editActivity
+      summary: Edit activity
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Storage
+      operationId: deleteActivity
+      summary: Delete activity
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/library:
+    get:
+      tags:
+        - Storage
+      operationId: browseLibrary
+      summary: Browse library
+      description: Access — editorOrContributor
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: folderId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Library"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/folders:
+    post:
+      tags:
+        - Storage
+      operationId: createFolder
+      summary: Create folder
+      description: Access — editorOrContributor
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FolderInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /folders/{id}:
+    put:
+      tags:
+        - Storage
+      operationId: editFolder
+      summary: Edit folder
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FolderInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Storage
+      operationId: deleteFolder
+      summary: Delete folder
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/uploads:
+    post:
+      tags:
+        - Storage
+      operationId: prepareUpload
+      summary: Prepare upload
+      description: Access — editorOrContributor
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/uploads:
+    post:
+      tags:
+        - Storage
+      operationId: preparePrivateUpload
+      summary: Prepare private upload
+      description: Access — self
+      parameters:
+        - name: purpose
+          in: query
+          schema:
+            type: string
+            enum:
+              - avatar
+              - recording
+              - submission
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /uploads/{id}/complete:
+    post:
+      tags:
+        - Storage
+      operationId: finishUpload
+      summary: Finish upload
+      description: Access — uploader
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /assets/{id}:
+    put:
+      tags:
+        - Storage
+      operationId: editAsset
+      summary: Edit asset
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Storage
+      operationId: deleteAsset
+      summary: Delete asset
+      description: Access — editorOrPrivateOwner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /assets/{id}/access:
+    post:
+      tags:
+        - Storage
+      operationId: requestAccess
+      summary: Request access
+      description: Access — authorized
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Access"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/trash:
+    get:
+      tags:
+        - Storage
+      operationId: listTrash
+      summary: List trash
+      description: Access — self
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrashItem"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/trash/{id}/restore:
+    post:
+      tags:
+        - Storage
+      operationId: restoreItem
+      summary: Restore item
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/imports:
+    post:
+      tags:
+        - Storage
+      operationId: previewImport
+      summary: Preview import
+      description: Access — editor
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preview"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /imports/{id}:
+    get:
+      tags:
+        - Storage
+      operationId: getPreview
+      summary: Get preview
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preview"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /imports/{id}/commit:
+    post:
+      tags:
+        - Storage
+      operationId: commitImport
+      summary: Commit import
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Commit"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}/paper:
+    get:
+      tags:
+        - Practice
+      operationId: getAuthorPaper
+      summary: Get author paper
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Paper"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Practice
+      operationId: savePaper
+      summary: Save paper
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Paper"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Paper"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}/generated-papers:
+    post:
+      tags:
+        - Practice
+      operationId: generatePaper
+      summary: Generate paper
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Generate"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Paper"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}/attempts:
+    post:
+      tags:
+        - Practice
+      operationId: startAttempt
+      summary: Start attempt
+      description: Access — viewer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Start"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /attempts/{id}:
+    get:
+      tags:
+        - Practice
+      operationId: getAttempt
+      summary: Get attempt
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /attempts/{id}/answers:
+    put:
+      tags:
+        - Practice
+      operationId: saveAnswers
+      summary: Save answers
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Answers"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attempt"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /attempts/{id}/submit:
+    post:
+      tags:
+        - Practice
+      operationId: submitAttempt
+      summary: Submit attempt
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Answers"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /attempts/{id}/result:
+    get:
+      tags:
+        - Practice
+      operationId: getResult
+      summary: Get result
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/attempts:
+    get:
+      tags:
+        - Practice
+      operationId: listAttempts
+      summary: List attempts
+      description: Access — self
+      parameters:
+        - name: courseId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: activityId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttemptSummary"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}/deck:
+    put:
+      tags:
+        - Practice
+      operationId: saveDeck
+      summary: Save deck
+      description: Access — editor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Deck"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}/cards:
+    get:
+      tags:
+        - Practice
+      operationId: listCards
+      summary: List cards
+      description: Access — viewer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/cards:
+    get:
+      tags:
+        - Practice
+      operationId: personalCards
+      summary: Personal cards
+      description: Access — self
+      parameters:
+        - name: courseId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Practice
+      operationId: addCard
+      summary: Add card
+      description: Access — self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonalCard"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/cards/{id}:
+    put:
+      tags:
+        - Practice
+      operationId: editCard
+      summary: Edit card
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Practice
+      operationId: deleteCard
+      summary: Delete card
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /cards/{id}/reviews:
+    post:
+      tags:
+        - Practice
+      operationId: rateCard
+      summary: Rate card
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/reviews:
+    get:
+      tags:
+        - Practice
+      operationId: listReviews
+      summary: List reviews
+      description: Access — self
+      parameters:
+        - name: until
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/reviews/{id}:
+    put:
+      tags:
+        - Practice
+      operationId: rescheduleReview
+      summary: Reschedule review
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Schedule"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/runs:
+    post:
+      tags:
+        - Learning
+      operationId: startRun
+      summary: Start run
+      description: Access — viewer
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    get:
+      tags:
+        - Learning
+      operationId: listRuns
+      summary: List runs
+      description: Access — self
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Run"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /activities/{id}/progress:
+    put:
+      tags:
+        - Learning
+      operationId: saveProgress
+      summary: Save progress
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Checkpoint"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /lessons/{id}/progress:
+    put:
+      tags:
+        - Learning
+      operationId: setLessonProgress
+      summary: Set lesson progress
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LessonAction"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/marks:
+    get:
+      tags:
+        - Learning
+      operationId: listMarks
+      summary: List marks
+      description: Access — self
+      parameters:
+        - name: lessonId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: label
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Mark"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Learning
+      operationId: createMark
+      summary: Create mark
+      description: Access — self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mark"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/marks/{id}:
+    put:
+      tags:
+        - Learning
+      operationId: updateMark
+      summary: Update mark
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mark"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Learning
+      operationId: deleteMark
+      summary: Delete mark
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Completed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/dashboard:
+    get:
+      tags:
+        - Learning
+      operationId: getDashboard
+      summary: Get dashboard
+      description: Access — self
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tile"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/preferences:
+    get:
+      tags:
+        - Learning
+      operationId: getPreferences
+      summary: Get preferences
+      description: Access — self
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Learning
+      operationId: savePreferences
+      summary: Save preferences
+      description: Access — self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Preferences"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/plan:
+    get:
+      tags:
+        - Learning
+      operationId: getPlan
+      summary: Get plan
+      description: Access — self
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Learning
+      operationId: savePlan
+      summary: Save plan
+      description: Access — self
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/planner:
+    get:
+      tags:
+        - Learning
+      operationId: getPlanner
+      summary: Get planner
+      description: Access — self
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/roadmaps:
+    get:
+      tags:
+        - Learning
+      operationId: listRoadmaps
+      summary: List roadmaps
+      description: Access — self
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Roadmap"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Learning
+      operationId: createRoadmap
+      summary: Create roadmap
+      description: Access — self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoadmapInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /me/roadmaps/{id}:
+    put:
+      tags:
+        - Learning
+      operationId: editRoadmap
+      summary: Edit roadmap
+      description: Access — self
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoadmapInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /admin/roadmaps:
+    post:
+      tags:
+        - Learning
+      operationId: createTemplate
+      summary: Create template
+      description: Access — admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoadmapInput"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Roadmap"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /courses/{courseId}/stats:
+    get:
+      tags:
+        - Learning
+      operationId: courseStats
+      summary: Course stats
+      description: Access — self
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: runId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "410":
+          $ref: "#/components/responses/Error410"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+components:
+  securitySchemes:
+    Session:
+      type: apiKey
+      in: cookie
+      name: __Host-4sfl
+  schemas:
+    Issue:
+      type: object
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          minLength: 1
+          maxLength: 255
+        message:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - field
+        - message
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 255
+        message:
+          type: string
+          minLength: 1
+          maxLength: 255
+        traceId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Issue"
+      required:
+        - code
+        - message
+        - traceId
+        - errors
+    Login:
+      type: object
+      additionalProperties: false
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        remember:
+          type: boolean
+      required:
+        - identifier
+        - password
+        - remember
+    Register:
+      type: object
+      additionalProperties: false
+      properties:
+        inviteCode:
+          type: string
+          minLength: 1
+          maxLength: 255
+        username:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - inviteCode
+        - username
+        - email
+        - password
+        - fullName
+    Reset:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+      required:
+        - token
+        - password
+    Change:
+      type: object
+      additionalProperties: false
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 255
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+      required:
+        - currentPassword
+        - newPassword
+    Forgot:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+        - email
+    InviteInput:
+      type: object
+      additionalProperties: false
+      properties:
+        maxUses:
+          type: integer
+          minimum: 1
+        expiresAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - maxUses
+        - expiresAt
+    Identity:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          minLength: 1
+          maxLength: 255
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - id
+        - username
+        - fullName
+    Invite:
+      type: object
+      additionalProperties: false
+      properties:
+        maxUses:
+          type: integer
+          minimum: 1
+        expiresAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 255
+        link:
+          type: string
+          format: uri
+          pattern: ^https://
+        disabled:
+          type: boolean
+        usedBy:
+          type: array
+          items:
+            $ref: "#/components/schemas/Identity"
+      required:
+        - maxUses
+        - expiresAt
+        - id
+        - code
+        - link
+        - disabled
+        - usedBy
+    Skill:
+      type: string
+      enum:
+        - listening
+        - reading
+        - speaking
+        - writing
+    Score:
+      type: object
+      additionalProperties: false
+      properties:
+        skill:
+          $ref: "#/components/schemas/Skill"
+        current:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        target:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+      required:
+        - skill
+        - current
+        - target
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        avatarId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        birthDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        level:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 255
+            - type: "null"
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/Score"
+        goals:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        dailyMinutes:
+          type: integer
+          minimum: 1
+        dailyWords:
+          type: integer
+          minimum: 1
+        weak:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+        priority:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          uniqueItems: true
+          minItems: 1
+          maxItems: 7
+        timeZone:
+          type: string
+          minLength: 1
+          maxLength: 255
+        onboarding:
+          type: string
+          enum:
+            - pending
+            - skipped
+            - done
+      required:
+        - fullName
+        - timeZone
+        - onboarding
+    Profile:
+      type: object
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        avatarId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        birthDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        level:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 255
+            - type: "null"
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/Score"
+        goals:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        dailyMinutes:
+          type: integer
+          minimum: 1
+        dailyWords:
+          type: integer
+          minimum: 1
+        weak:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+        priority:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          uniqueItems: true
+          minItems: 1
+          maxItems: 7
+        timeZone:
+          type: string
+          minLength: 1
+          maxLength: 255
+        onboarding:
+          type: string
+          enum:
+            - pending
+            - skipped
+            - done
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - admin
+            - user
+        username:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+      required:
+        - fullName
+        - timeZone
+        - onboarding
+        - id
+        - role
+        - username
+        - email
+    Quota:
+      type: object
+      additionalProperties: false
+      properties:
+        usedBytes:
+          type: integer
+          minimum: 0
+        reservedBytes:
+          type: integer
+          minimum: 0
+        limitBytes:
+          type: integer
+          minimum: 1
+      required:
+        - usedBytes
+        - reservedBytes
+        - limitBytes
+    Usage:
+      type: object
+      additionalProperties: false
+      properties:
+        personal:
+          $ref: "#/components/schemas/Quota"
+        system:
+          $ref: "#/components/schemas/Quota"
+      required:
+        - personal
+        - system
+    AdminUser:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          minLength: 1
+          maxLength: 255
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - admin
+            - user
+        storage:
+          $ref: "#/components/schemas/Quota"
+        fileCount:
+          type: integer
+          minimum: 0
+        courseCount:
+          type: integer
+          minimum: 0
+      required:
+        - id
+        - username
+        - fullName
+        - email
+        - role
+        - storage
+        - fileCount
+        - courseCount
+    IncidentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          maxLength: 100000
+          minLength: 1
+        ticket:
+          type: string
+          minLength: 1
+          maxLength: 255
+        resourceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - note
+            - deck
+            - recording
+            - writing
+            - file
+            - course
+      required:
+        - reason
+        - ticket
+        - resourceId
+        - kind
+    Incident:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          maxLength: 100000
+          minLength: 1
+        ticket:
+          type: string
+          minLength: 1
+          maxLength: 255
+        resourceId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - note
+            - deck
+            - recording
+            - writing
+            - file
+            - course
+        id:
+          type: string
+          format: uuid
+        adminId:
+          type: string
+          format: uuid
+        subjectId:
+          type: string
+          format: uuid
+        openedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - reason
+        - ticket
+        - resourceId
+        - kind
+        - id
+        - adminId
+        - subjectId
+        - openedAt
+        - expiresAt
+    Inspection:
+      type: object
+      additionalProperties: false
+      properties:
+        incident:
+          $ref: "#/components/schemas/Incident"
+        body:
+          type: string
+          maxLength: 100000
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        course:
+          $ref: "#/components/schemas/Course"
+      required:
+        - incident
+    Permission:
+      type: string
+      enum:
+        - viewer
+        - editor
+        - contributor
+        - download
+        - duplicate
+    GrantInput:
+      type: object
+      additionalProperties: false
+      properties:
+        recipient:
+          type: string
+          minLength: 1
+          maxLength: 255
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+          uniqueItems: true
+          minItems: 1
+      required:
+        - recipient
+        - permissions
+    Grant:
+      type: object
+      additionalProperties: false
+      properties:
+        user:
+          $ref: "#/components/schemas/Identity"
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+          uniqueItems: true
+          minItems: 1
+      required:
+        - user
+        - permissions
+    Visibility:
+      type: string
+      enum:
+        - private
+        - shared
+        - public
+    Progress:
+      type: object
+      additionalProperties: false
+      properties:
+        done:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+        percent:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 100
+            - type: "null"
+        firstCompletedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - done
+        - total
+        - percent
+        - firstCompletedAt
+    CourseInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        category:
+          type: string
+          minLength: 1
+          maxLength: 255
+        template:
+          type: string
+          enum:
+            - standard
+            - dayBased
+            - skillBased
+            - practice
+            - examPreparation
+            - vocabulary
+            - custom
+          default: standard
+        coverId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        summary:
+          type: string
+          maxLength: 100000
+        description:
+          type: string
+          maxLength: 100000
+        level:
+          type: string
+          minLength: 1
+          maxLength: 255
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+        certificates:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        categories:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        entryScore:
+          type: integer
+          minimum: 0
+        targetScore:
+          type: integer
+          minimum: 0
+        estimatedDays:
+          type: integer
+          minimum: 1
+        instructor:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - title
+        - category
+    Course:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        category:
+          type: string
+          minLength: 1
+          maxLength: 255
+        template:
+          type: string
+          enum:
+            - standard
+            - dayBased
+            - skillBased
+            - practice
+            - examPreparation
+            - vocabulary
+            - custom
+        coverId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        summary:
+          type: string
+          maxLength: 100000
+        description:
+          type: string
+          maxLength: 100000
+        level:
+          type: string
+          minLength: 1
+          maxLength: 255
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/Skill"
+        certificates:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        categories:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        entryScore:
+          type: integer
+          minimum: 0
+        targetScore:
+          type: integer
+          minimum: 0
+        estimatedDays:
+          type: integer
+          minimum: 1
+        instructor:
+          type: string
+          minLength: 1
+          maxLength: 255
+        id:
+          type: string
+          format: uuid
+        owner:
+          $ref: "#/components/schemas/Identity"
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+        progress:
+          $ref: "#/components/schemas/Progress"
+        videoSeconds:
+          anyOf:
+            - type: integer
+              minimum: 0
+            - type: "null"
+        favorite:
+          type: boolean
+        archived:
+          type: boolean
+      required:
+        - title
+        - category
+        - id
+        - owner
+        - visibility
+        - permissions
+        - progress
+        - videoSeconds
+        - favorite
+        - archived
+    Scope:
+      type: object
+      additionalProperties: false
+      properties:
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+          default: private
+      required:
+        - visibility
+    Flags:
+      type: object
+      additionalProperties: false
+      properties:
+        favorite:
+          type: boolean
+        archived:
+          type: boolean
+      required:
+        - favorite
+        - archived
+    ChapterInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - title
+    LessonInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        status:
+          type: string
+          enum:
+            - published
+            - unpublished
+        day:
+          type: integer
+          minimum: 1
+        allowManual:
+          type: boolean
+      required:
+        - title
+        - status
+        - allowManual
+    LessonSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        status:
+          type: string
+          enum:
+            - published
+            - unpublished
+        day:
+          type: integer
+          minimum: 1
+        allowManual:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        progress:
+          $ref: "#/components/schemas/Progress"
+      required:
+        - title
+        - status
+        - allowManual
+        - id
+        - progress
+    Chapter:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        id:
+          type: string
+          format: uuid
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonSummary"
+      required:
+        - title
+        - id
+        - lessons
+    Outline:
+      type: object
+      additionalProperties: false
+      properties:
+        course:
+          $ref: "#/components/schemas/Course"
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/Chapter"
+      required:
+        - course
+        - chapters
+    Move:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - chapter
+            - lesson
+            - activity
+        itemId:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+        index:
+          type: integer
+          minimum: 0
+      required:
+        - kind
+        - itemId
+        - parentId
+        - index
+    Resource:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - youtube
+            - driveVideo
+            - external
+            - audio
+            - pdf
+            - image
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        assetId:
+          type: string
+          format: uuid
+        youtubeId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+        durationSeconds:
+          type: integer
+          minimum: 0
+      required:
+        - kind
+        - title
+      oneOf:
+        - properties:
+            kind:
+              enum:
+                - pdf
+                - image
+                - audio
+          required:
+            - assetId
+        - properties:
+            kind:
+              const: youtube
+          required:
+            - youtubeId
+        - properties:
+            kind:
+              enum:
+                - driveVideo
+                - external
+          required:
+            - url
+    Cue:
+      type: object
+      additionalProperties: false
+      properties:
+        startMs:
+          type: integer
+          minimum: 0
+        endMs:
+          type: integer
+          minimum: 0
+        text:
+          type: string
+          maxLength: 100000
+      required:
+        - startMs
+        - text
+    ActivityInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        type:
+          $ref: "#/components/schemas/ActivityType"
+        required:
+          type: boolean
+        estimatedSeconds:
+          type: integer
+          minimum: 0
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        text:
+          type: string
+          maxLength: 100000
+        cues:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cue"
+        minWatchPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        minScorePercent:
+          type: number
+          minimum: 0
+          maximum: 100
+      required:
+        - title
+        - type
+        - required
+        - estimatedSeconds
+        - resources
+    ActivityType:
+      type: string
+      enum:
+        - ACT01
+        - ACT02
+        - ACT03
+        - ACT04
+        - ACT05
+        - ACT06
+        - ACT07
+        - ACT08
+        - ACT09
+        - ACT10
+        - ACT11
+        - ACT12
+        - ACT13
+        - ACT14
+        - ACT15
+        - ACT16
+        - ACT17
+      description: ACT01 video, ACT02 audio, ACT03 PDF, ACT04 image, ACT05 rich text, ACT06 link, ACT07 quiz, ACT08 deck,
+        ACT09 dictation, ACT10 shadowing, ACT11 recorded speaking, ACT12 writing, ACT13 assignment, ACT14 exam,
+        ACT15 gap fill, ACT16 matching, ACT17 ordering.
+    Activity:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        type:
+          $ref: "#/components/schemas/ActivityType"
+        required:
+          type: boolean
+        estimatedSeconds:
+          type: integer
+          minimum: 0
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        text:
+          type: string
+          maxLength: 100000
+        cues:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cue"
+        minWatchPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        minScorePercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        id:
+          type: string
+          format: uuid
+        completed:
+          type: boolean
+        actualSeconds:
+          type: integer
+          minimum: 0
+        positionMs:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+      required:
+        - title
+        - type
+        - required
+        - estimatedSeconds
+        - resources
+        - id
+        - completed
+        - actualSeconds
+    Lesson:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        status:
+          type: string
+          enum:
+            - published
+            - unpublished
+        day:
+          type: integer
+          minimum: 1
+        allowManual:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        progress:
+          $ref: "#/components/schemas/Progress"
+        chapterId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        runId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        activities:
+          type: array
+          items:
+            $ref: "#/components/schemas/Activity"
+      required:
+        - title
+        - status
+        - allowManual
+        - id
+        - progress
+        - chapterId
+        - courseId
+        - runId
+        - activities
+    FolderInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        parentId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+      required:
+        - name
+        - parentId
+    AssetInput:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        folderId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+      required:
+        - displayName
+        - folderId
+    Asset:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        folderId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        id:
+          type: string
+          format: uuid
+        originalName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        relativePath:
+          type: string
+          minLength: 1
+          maxLength: 255
+        mimeType:
+          type: string
+          minLength: 1
+          maxLength: 255
+        bytes:
+          type: integer
+          minimum: 1
+        provider:
+          type: string
+          enum:
+            - drive
+            - r2
+        uploaderId:
+          type: string
+          format: uuid
+      required:
+        - displayName
+        - folderId
+        - id
+        - originalName
+        - relativePath
+        - mimeType
+        - bytes
+        - provider
+        - uploaderId
+    Folder:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        parentId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        id:
+          type: string
+          format: uuid
+      required:
+        - name
+        - parentId
+        - id
+    Library:
+      type: object
+      additionalProperties: false
+      properties:
+        folders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Folder"
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/Asset"
+      required:
+        - folders
+        - files
+    UploadInput:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        folderId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        originalName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        relativePath:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Relative path including original filename. Use / separators. No absolute paths or traversal.
+        mimeType:
+          type: string
+          minLength: 1
+          maxLength: 255
+        bytes:
+          type: integer
+          minimum: 1
+      required:
+        - displayName
+        - folderId
+        - originalName
+        - relativePath
+        - mimeType
+        - bytes
+    Upload:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        putUrl:
+          type: string
+          format: uri
+          pattern: ^https://
+        expiresAt:
+          type: string
+          format: date-time
+        contentType:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - id
+        - putUrl
+        - expiresAt
+        - contentType
+    AccessInput:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+            - view
+            - download
+      required:
+        - action
+    Access:
+      type: object
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+        expiresAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        mode:
+          type: string
+          enum:
+            - stream
+            - external
+      required:
+        - url
+        - expiresAt
+        - mode
+    TrashItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 255
+        deletedAt:
+          type: string
+          format: date-time
+        restoreUntil:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - kind
+        - deletedAt
+        - restoreUntil
+    ImportInput:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - csv
+            - xlsx
+            - youtubeList
+            - playlist
+            - pdf
+        assetId:
+          type: string
+          format: uuid
+        links:
+          type: array
+          items:
+            type: string
+            format: uri
+            pattern: ^https://
+        lessonId:
+          type: string
+          format: uuid
+          description: Destination lesson in the specified course.
+      required:
+        - kind
+        - lessonId
+    ImportRow:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+        question:
+          $ref: "#/components/schemas/AuthorQuestion"
+        error:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - title
+    Preview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+            - pending
+            - ready
+            - failed
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportRow"
+        error:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - id
+        - state
+        - rows
+    Commit:
+      type: object
+      additionalProperties: false
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportRow"
+      required:
+        - rows
+    Option:
+      type: object
+      additionalProperties: false
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 255
+        text:
+          type: string
+          maxLength: 100000
+      required:
+        - key
+        - text
+    AuthorQuestion:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - single
+            - multiple
+            - text
+            - matching
+            - ordering
+            - speaking
+            - writing
+            - file
+        prompt:
+          type: string
+          maxLength: 100000
+        group:
+          type: string
+          minLength: 1
+          maxLength: 255
+        passage:
+          type: string
+          maxLength: 100000
+        part:
+          type: integer
+          minimum: 1
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        answer:
+          type: array
+          items:
+            type: string
+            maxLength: 100000
+        explanation:
+          type: string
+          maxLength: 100000
+      required:
+        - type
+        - prompt
+        - resources
+        - tags
+    Question:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - single
+            - multiple
+            - text
+            - matching
+            - ordering
+            - speaking
+            - writing
+            - file
+        prompt:
+          type: string
+          maxLength: 100000
+        group:
+          type: string
+          minLength: 1
+          maxLength: 255
+        passage:
+          type: string
+          maxLength: 100000
+        part:
+          type: integer
+          minimum: 1
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Resource"
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        id:
+          type: string
+          format: uuid
+      required:
+        - type
+        - prompt
+        - resources
+        - tags
+        - id
+    Paper:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        durationSeconds:
+          anyOf:
+            - type: integer
+              minimum: 1
+            - type: "null"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthorQuestion"
+      required:
+        - title
+        - durationSeconds
+        - questions
+    Generate:
+      type: object
+      additionalProperties: false
+      properties:
+        count:
+          type: integer
+          minimum: 1
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        parts:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+      required:
+        - count
+        - tags
+        - parts
+    Answer:
+      type: object
+      additionalProperties: false
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        values:
+          type: array
+          items:
+            type: string
+            maxLength: 100000
+        assetId:
+          type: string
+          format: uuid
+      required:
+        - questionId
+        - values
+      description: Choice keys, ordered keys, left=right pairs, or text values in blank order. For speech/file provide
+        assetId and empty values.
+    Attempt:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        activityId:
+          type: string
+          format: uuid
+        runId:
+          type: string
+          format: uuid
+        startedAt:
+          type: string
+          format: date-time
+        deadline:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Answer"
+        state:
+          type: string
+          enum:
+            - active
+            - submitted
+            - expired
+      required:
+        - id
+        - activityId
+        - runId
+        - startedAt
+        - deadline
+        - questions
+        - answers
+        - state
+    Answers:
+      type: object
+      additionalProperties: false
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Answer"
+      required:
+        - answers
+    Feedback:
+      type: object
+      additionalProperties: false
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        correct:
+          anyOf:
+            - type: boolean
+            - type: "null"
+        expected:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        explanation:
+          type: string
+          maxLength: 100000
+      required:
+        - questionId
+        - correct
+    Result:
+      type: object
+      additionalProperties: false
+      properties:
+        attempt:
+          $ref: "#/components/schemas/Attempt"
+        submittedAt:
+          type: string
+          format: date-time
+        scorePercent:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 100
+            - type: "null"
+        feedback:
+          type: array
+          items:
+            $ref: "#/components/schemas/Feedback"
+      required:
+        - attempt
+        - submittedAt
+        - scorePercent
+        - feedback
+    AttemptSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        activityId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        startedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+            - active
+            - submitted
+            - expired
+        scorePercent:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 100
+            - type: "null"
+      required:
+        - id
+        - activityId
+        - title
+        - startedAt
+        - state
+        - scorePercent
+    CardInput:
+      type: object
+      additionalProperties: false
+      properties:
+        front:
+          type: string
+          maxLength: 100000
+        back:
+          type: string
+          maxLength: 100000
+        example:
+          type: string
+          maxLength: 100000
+        audioId:
+          type: string
+          format: uuid
+        imageId:
+          type: string
+          format: uuid
+      required:
+        - front
+        - back
+    Card:
+      type: object
+      additionalProperties: false
+      properties:
+        front:
+          type: string
+          maxLength: 100000
+        back:
+          type: string
+          maxLength: 100000
+        example:
+          type: string
+          maxLength: 100000
+        audioId:
+          type: string
+          format: uuid
+        imageId:
+          type: string
+          format: uuid
+        id:
+          type: string
+          format: uuid
+        dueAt:
+          type: string
+          format: date-time
+      required:
+        - front
+        - back
+        - id
+    Deck:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/CardInput"
+      required:
+        - title
+        - cards
+    ReviewInput:
+      type: object
+      additionalProperties: false
+      properties:
+        rating:
+          type: string
+          enum:
+            - again
+            - hard
+            - good
+            - easy
+      required:
+        - rating
+    Review:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - lesson
+            - card
+            - question
+        targetId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        dueAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - kind
+        - targetId
+        - title
+        - dueAt
+    Schedule:
+      type: object
+      additionalProperties: false
+      properties:
+        dueAt:
+          type: string
+          format: date-time
+      required:
+        - dueAt
+    RunInput:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - course
+            - chapter
+            - lesson
+            - activity
+        targetId:
+          type: string
+          format: uuid
+      required:
+        - kind
+        - targetId
+    Run:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - course
+            - chapter
+            - lesson
+            - activity
+        targetId:
+          type: string
+          format: uuid
+        id:
+          type: string
+          format: uuid
+        startedAt:
+          type: string
+          format: date-time
+        progress:
+          $ref: "#/components/schemas/Progress"
+        seconds:
+          type: integer
+          minimum: 0
+      required:
+        - kind
+        - targetId
+        - id
+        - startedAt
+        - progress
+        - seconds
+    Checkpoint:
+      type: object
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        elapsedSeconds:
+          type: integer
+          minimum: 0
+          maximum: 120
+        positionMs:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        watched:
+          type: array
+          items:
+            $ref: "#/components/schemas/Span"
+        action:
+          type: string
+          enum:
+            - save
+            - complete
+            - reopen
+      required:
+        - runId
+        - eventId
+        - elapsedSeconds
+        - action
+    Span:
+      type: object
+      additionalProperties: false
+      properties:
+        startMs:
+          type: integer
+          minimum: 0
+        endMs:
+          type: integer
+          minimum: 0
+      required:
+        - startMs
+        - endMs
+    LessonAction:
+      type: object
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+            - complete
+            - reopen
+      required:
+        - runId
+        - action
+    MarkInput:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - note
+            - bookmark
+            - later
+            - review
+            - highlight
+            - difficult
+        activityId:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        resourceIndex:
+          type: integer
+          minimum: 0
+        startMs:
+          type: integer
+          minimum: 0
+        endMs:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        quote:
+          type: string
+          maxLength: 100000
+        body:
+          type: string
+          maxLength: 100000
+        labels:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+      required:
+        - kind
+        - lessonId
+        - labels
+    Mark:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - note
+            - bookmark
+            - later
+            - review
+            - highlight
+            - difficult
+        activityId:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        resourceIndex:
+          type: integer
+          minimum: 0
+        startMs:
+          type: integer
+          minimum: 0
+        endMs:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        quote:
+          type: string
+          maxLength: 100000
+        body:
+          type: string
+          maxLength: 100000
+        labels:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        id:
+          type: string
+          format: uuid
+      required:
+        - kind
+        - lessonId
+        - labels
+        - id
+    Layout:
+      type: object
+      additionalProperties: false
+      properties:
+        widget:
+          $ref: "#/components/schemas/Widget"
+        visible:
+          type: boolean
+      required:
+        - widget
+        - visible
+    Widget:
+      type: string
+      enum:
+        - W01
+        - W02
+        - W03
+        - W04
+        - W05
+        - W06
+        - W07
+        - W08
+        - W09
+        - W11
+        - W13
+        - W15
+        - W16
+        - W17
+        - W18
+        - W19
+        - W20
+    Preferences:
+      type: object
+      additionalProperties: false
+      properties:
+        widgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Layout"
+          minItems: 17
+          maxItems: 17
+        sidebar:
+          type: string
+          enum:
+            - left
+            - right
+        autoplay:
+          type: boolean
+        autoNext:
+          type: boolean
+        dayView:
+          type: string
+          enum:
+            - grid
+            - list
+            - timeline
+        splitPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+      required:
+        - widgets
+        - sidebar
+        - autoplay
+        - autoNext
+        - dayView
+        - splitPercent
+    Tile:
+      type: object
+      additionalProperties: false
+      properties:
+        widget:
+          $ref: "#/components/schemas/Widget"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TileItem"
+      required:
+        - widget
+        - items
+    TileItem:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        detail:
+          type: string
+          maxLength: 100000
+        value:
+          type: integer
+          minimum: 0
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 255
+        target:
+          type: string
+          enum:
+            - course
+            - lesson
+            - activity
+            - review
+            - attempt
+            - mark
+            - card
+            - plan
+        targetId:
+          type: string
+          format: uuid
+      required:
+        - title
+    PlanInput:
+      type: object
+      additionalProperties: false
+      properties:
+        startDate:
+          type: string
+          format: date
+        lessonsPerDay:
+          type: integer
+          minimum: 1
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          uniqueItems: true
+          minItems: 1
+          maxItems: 7
+        localTime:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        catchUp:
+          type: boolean
+      required:
+        - startDate
+        - lessonsPerDay
+        - weekdays
+        - localTime
+        - catchUp
+    Plan:
+      type: object
+      additionalProperties: false
+      properties:
+        startDate:
+          type: string
+          format: date
+        lessonsPerDay:
+          type: integer
+          minimum: 1
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          uniqueItems: true
+          minItems: 1
+          maxItems: 7
+        localTime:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        catchUp:
+          type: boolean
+        courseId:
+          type: string
+          format: uuid
+        finishDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+      required:
+        - startDate
+        - lessonsPerDay
+        - weekdays
+        - localTime
+        - catchUp
+        - courseId
+        - finishDate
+    Task:
+      type: object
+      additionalProperties: false
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        scheduledAt:
+          type: string
+          format: date-time
+        done:
+          type: boolean
+      required:
+        - courseId
+        - lessonId
+        - title
+        - scheduledAt
+        - done
+    RoadmapInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        lessonIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - title
+        - lessonIds
+    Roadmap:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        lessonIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          enum:
+            - personal
+            - template
+            - suggested
+      required:
+        - title
+        - lessonIds
+        - id
+        - source
+    Point:
+      type: object
+      additionalProperties: false
+      properties:
+        day:
+          type: string
+          format: date
+        seconds:
+          type: integer
+          minimum: 0
+        accuracy:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 100
+            - type: "null"
+      required:
+        - day
+        - seconds
+        - accuracy
+    Stats:
+      type: object
+      additionalProperties: false
+      properties:
+        progress:
+          $ref: "#/components/schemas/Progress"
+        seconds:
+          type: integer
+          minimum: 0
+        words:
+          type: integer
+          minimum: 0
+        accuracy:
+          anyOf:
+            - type: number
+              minimum: 0
+              maximum: 100
+            - type: "null"
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/Point"
+        reviewLessons:
+          type: array
+          items:
+            type: string
+            format: uuid
+        wrongQuestions:
+          type: array
+          items:
+            type: string
+            format: uuid
+        learnedCards:
+          type: array
+          items:
+            type: string
+            format: uuid
+        entryScore:
+          type: integer
+          minimum: 0
+        finalScore:
+          type: integer
+          minimum: 0
+        suggestedCourses:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+        - progress
+        - seconds
+        - words
+        - accuracy
+        - series
+        - reviewLessons
+        - wrongQuestions
+        - learnedCards
+        - suggestedCourses
+    AdminStats:
+      type: object
+      additionalProperties: false
+      properties:
+        seconds:
+          type: integer
+          minimum: 0
+        courses:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourseMetric"
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttemptSummary"
+      required:
+        - seconds
+        - courses
+        - attempts
+    CourseMetric:
+      type: object
+      additionalProperties: false
+      properties:
+        courseId:
+          type: string
+          format: uuid
+        progress:
+          $ref: "#/components/schemas/Progress"
+      required:
+        - courseId
+        - progress
+    Start:
+      type: object
+      additionalProperties: false
+      properties:
+        runId:
+          type: string
+          format: uuid
+      required:
+        - runId
+    PersonalCard:
+      type: object
+      additionalProperties: false
+      properties:
+        front:
+          type: string
+          maxLength: 100000
+        back:
+          type: string
+          maxLength: 100000
+        example:
+          type: string
+          maxLength: 100000
+        audioId:
+          type: string
+          format: uuid
+        imageId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+      required:
+        - front
+        - back
+        - courseId
+  responses:
+    Error400:
+      description: Malformed request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: BAD_REQUEST
+            message: BAD_REQUEST
+            traceId: demo
+            errors: []
+    Error401:
+      description: Session required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: SESSION_REQUIRED
+            message: SESSION_REQUIRED
+            traceId: demo
+            errors: []
+    Error403:
+      description: Permission denied
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: ACCESS_DENIED
+            message: ACCESS_DENIED
+            traceId: demo
+            errors: []
+    Error404:
+      description: Missing or hidden resource
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: NOT_FOUND
+            message: NOT_FOUND
+            traceId: demo
+            errors: []
+    Error409:
+      description: Conflict or quota exceeded
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: QUOTA_EXCEEDED
+            message: QUOTA_EXCEEDED
+            traceId: demo
+            errors: []
+    Error410:
+      description: Expired or revoked
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: EXPIRED
+            message: EXPIRED
+            traceId: demo
+            errors: []
+    Error413:
+      description: Upload too large
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: TOO_LARGE
+            message: TOO_LARGE
+            traceId: demo
+            errors: []
+    Error422:
+      description: Invalid fields or rule
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: VALIDATION_FAILED
+            message: VALIDATION_FAILED
+            traceId: demo
+            errors:
+              - field: title
+                message: Nhập tên khóa học
+    Error429:
+      description: Rate limit reached
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: RATE_LIMITED
+            message: RATE_LIMITED
+            traceId: demo
+            errors: []
+    Error500:
+      description: Unexpected error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            code: INTERNAL_ERROR
+            message: INTERNAL_ERROR
+            traceId: demo
+            errors: []

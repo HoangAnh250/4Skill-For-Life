@@ -1,0 +1,651 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Columns2,
+  Crown,
+  Eye,
+  Moon,
+  PlayCircle,
+  Sun,
+} from 'lucide-react'
+import { learningService } from '@/api/service'
+import { isApiError, type Activity, type Mark, type MarkInput, type Preferences } from '@/api/types'
+import { canReorderCourse, isCourseOwner } from '@/lib/permissions'
+import { useUiStore } from '@/stores/useUiStore'
+import { useMediaStore } from '@/stores/useMediaStore'
+import { DevMockToolbar } from '@/components/dev/DevMockToolbar'
+import {
+  ErrorState,
+  ForbiddenState,
+  PageSkeleton,
+  ToastViewport,
+} from '@/components/feedback/StateViews'
+import { Badge, Button } from '@/components/ui/Primitives'
+import { ResourceViewer } from './ResourceViewer'
+import { LessonSidePanel } from './LessonSidePanel'
+import { cn } from '@/lib/cn'
+
+export function LessonPlayerPage() {
+  const { lessonId = '' } = useParams()
+  const queryClient = useQueryClient()
+  const { theme, toggleTheme, pushToast } = useUiStore()
+  const stopAllMedia = useMediaStore((s) => s.stopAll)
+
+  // Local player states
+  const [primaryActivityId, setPrimaryActivityId] = useState<string>('')
+  const [primaryResIndex, setPrimaryResIndex] = useState<number>(0)
+
+  const [splitEnabled, setSplitEnabled] = useState<boolean>(false)
+  const [secondaryActivityId, setSecondaryActivityId] = useState<string>('')
+  const [secondaryResIndex, setSecondaryResIndex] = useState<number>(0)
+
+  // Persistent PDF pages keyed by assetId so switching Audio Track 2 → 10 keeps PDF page intact!
+  const [pdfPages, setPdfPages] = useState<Record<string, number>>({})
+  const [splitPercent, setSplitPercent] = useState<number>(52)
+  const [mobilePane, setMobilePane] = useState<'content' | 'side'>('content')
+  const [runtimeForbidden, setRuntimeForbidden] = useState<string | null>(null)
+
+  const splitContainerRef = useRef<HTMLDivElement | null>(null)
+  const draggingRef = useRef(false)
+
+  const profileQuery = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => learningService.getProfile(),
+  })
+
+  const prefsQuery = useQuery({
+    queryKey: ['preferences'],
+    queryFn: () => learningService.getPreferences(),
+  })
+
+  const lessonQuery = useQuery({
+    queryKey: ['lesson', lessonId],
+    queryFn: () => learningService.getLesson(lessonId),
+    enabled: Boolean(lessonId),
+    retry: false,
+  })
+
+  const courseId = lessonQuery.data?.courseId
+
+  const outlineQuery = useQuery({
+    queryKey: ['outline', courseId],
+    queryFn: () => learningService.getOutline(courseId!),
+    enabled: Boolean(courseId),
+    retry: false,
+  })
+
+  const marksQuery = useQuery({
+    queryKey: ['marks', lessonId],
+    queryFn: () => learningService.listMarks(lessonId),
+    enabled: Boolean(lessonId),
+  })
+
+  // Sync splitPercent from Preferences
+  useEffect(() => {
+    if (prefsQuery.data?.splitPercent) {
+      setSplitPercent(prefsQuery.data.splitPercent)
+    }
+  }, [prefsQuery.data?.splitPercent])
+
+  // Reset runtime forbidden & stop media when navigating to a new lesson
+  useEffect(() => {
+    setRuntimeForbidden(null)
+    setSplitEnabled(false)
+    setPrimaryResIndex(0)
+    setSecondaryResIndex(0)
+    stopAllMedia()
+  }, [lessonId, stopAllMedia])
+
+  // Stop audio immediately when 403 occurs
+  useEffect(() => {
+    if (
+      runtimeForbidden ||
+      (lessonQuery.isError && isApiError(lessonQuery.error) && lessonQuery.error.status === 403)
+    ) {
+      stopAllMedia()
+    }
+  }, [runtimeForbidden, lessonQuery.isError, lessonQuery.error, stopAllMedia])
+
+  const activities = lessonQuery.data?.activities ?? []
+
+  // Initialize primary & secondary activity when lesson loads
+  useEffect(() => {
+    if (activities.length === 0) return
+    const exists = activities.some((a) => a.id === primaryActivityId)
+    if (!exists) {
+      setPrimaryActivityId(activities[0].id)
+      setPrimaryResIndex(0)
+    }
+    const secExists = activities.some((a) => a.id === secondaryActivityId)
+    if (!secExists) {
+      setSecondaryActivityId(activities[1]?.id ?? activities[0].id)
+      setSecondaryResIndex(activities[1] ? 0 : Math.min(1, Math.max(0, activities[0].resources.length - 1)))
+    }
+  }, [activities, primaryActivityId, secondaryActivityId])
+
+  const savePrefsMutation = useMutation({
+    mutationFn: (next: Preferences) => learningService.savePreferences(next),
+    onSuccess: (saved) => queryClient.setQueryData(['preferences'], saved),
+  })
+
+  const startRunMutation = useMutation({
+    mutationFn: () =>
+      learningService.startRun(courseId!, {
+        kind: 'course',
+        targetId: courseId!,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] })
+      pushToast({
+        tone: 'success',
+        title: 'Đã bắt đầu lượt học mới',
+        description: 'Tiến độ và thời gian học sẽ được lưu tự động.',
+      })
+    },
+  })
+
+  const saveProgressMutation = useMutation({
+    mutationFn: async ({
+      activity,
+      action,
+      page,
+    }: {
+      activity: Activity
+      action: 'save' | 'complete' | 'reopen'
+      page?: number
+    }) => {
+      let activeRunId = lessonQuery.data?.runId
+      if (!activeRunId && courseId) {
+        const run = await learningService.startRun(courseId, {
+          kind: 'course',
+          targetId: courseId,
+        })
+        activeRunId = run.id
+      }
+      return learningService.saveProgress(activity.id, {
+        runId: activeRunId ?? crypto.randomUUID(),
+        eventId: crypto.randomUUID(),
+        elapsedSeconds: action === 'complete' ? 30 : 5,
+        page,
+        action,
+      })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] })
+      if (courseId) void queryClient.invalidateQueries({ queryKey: ['outline', courseId] })
+      void queryClient.invalidateQueries({ queryKey: ['courses'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+  })
+
+  const lessonManualMutation = useMutation({
+    mutationFn: async (action: 'complete' | 'reopen') => {
+      let activeRunId = lessonQuery.data?.runId
+      if (!activeRunId && courseId) {
+        const run = await learningService.startRun(courseId, {
+          kind: 'course',
+          targetId: courseId,
+        })
+        activeRunId = run.id
+      }
+      return learningService.setLessonProgress(lessonId, {
+        runId: activeRunId ?? crypto.randomUUID(),
+        action,
+      })
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['lesson', lessonId], updated)
+      if (courseId) void queryClient.invalidateQueries({ queryKey: ['outline', courseId] })
+      void queryClient.invalidateQueries({ queryKey: ['courses'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      pushToast({
+        tone: 'success',
+        title:
+          updated.progress.percent === 100
+            ? 'Đã đánh dấu hoàn thành bài học'
+            : 'Đã mở lại bài học',
+      })
+    },
+  })
+
+  const moveActivityMutation = useMutation({
+    mutationFn: ({ activityId, index }: { activityId: string; index: number }) =>
+      learningService.moveItem(courseId!, {
+        kind: 'activity',
+        itemId: activityId,
+        parentId: lessonId,
+        index,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] })
+      pushToast({ tone: 'success', title: 'Đã đổi thứ tự hoạt động' })
+    },
+  })
+
+  const createMarkMutation = useMutation({
+    mutationFn: (input: MarkInput) => learningService.createMark(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['marks', lessonId] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      pushToast({ tone: 'success', title: 'Đã lưu ghi chú cá nhân' })
+    },
+  })
+
+  const deleteMarkMutation = useMutation({
+    mutationFn: (markId: string) => learningService.deleteMark(markId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['marks', lessonId] })
+    },
+  })
+
+  const primaryActivity = useMemo(
+    () => activities.find((a) => a.id === primaryActivityId) ?? activities[0],
+    [activities, primaryActivityId],
+  )
+
+  const secondaryActivity = useMemo(
+    () => activities.find((a) => a.id === secondaryActivityId) ?? activities[1] ?? activities[0],
+    [activities, secondaryActivityId],
+  )
+
+  // Drag handler for Split View divider
+  const startDragging = () => {
+    draggingRef.current = true
+    const onMove = (e: MouseEvent) => {
+      if (!draggingRef.current || !splitContainerRef.current) return
+      const rect = splitContainerRef.current.getBoundingClientRect()
+      const pct = Math.round(((e.clientX - rect.left) / rect.width) * 100)
+      setSplitPercent(Math.max(28, Math.min(72, pct)))
+    }
+    const onUp = () => {
+      draggingRef.current = false
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      if (prefsQuery.data) {
+        savePrefsMutation.mutate({ ...prefsQuery.data, splitPercent })
+      }
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
+
+  const handleToggleSidebarSide = () => {
+    if (!prefsQuery.data) return
+    const nextSide = prefsQuery.data.sidebar === 'right' ? 'left' : 'right'
+    savePrefsMutation.mutate({ ...prefsQuery.data, sidebar: nextSide })
+  }
+
+  const handleToggleSplitView = () => {
+    setSplitEnabled((prev) => {
+      const next = !prev
+      if (next && activities.length > 1 && secondaryActivityId === primaryActivityId) {
+        const other = activities.find((a) => a.id !== primaryActivityId)
+        if (other) {
+          setSecondaryActivityId(other.id)
+          setSecondaryResIndex(0)
+        }
+      }
+      return next
+    })
+  }
+
+  const handleJumpToMark = (mark: Mark) => {
+    if (mark.activityId) {
+      setPrimaryActivityId(mark.activityId)
+      const act = activities.find((a) => a.id === mark.activityId)
+      const res = act?.resources[mark.resourceIndex ?? 0]
+      if (mark.page && res?.assetId) {
+        setPdfPages((prev) => ({ ...prev, [res.assetId!]: mark.page! }))
+      }
+    }
+    setMobilePane('content')
+    pushToast({ tone: 'info', title: 'Đã mở vị trí ghi chú' })
+  }
+
+  const course = outlineQuery.data?.course
+  const owner = isCourseOwner(course, profileQuery.data)
+  const canReorder = canReorderCourse(course, profileQuery.data)
+  const canDownload = Boolean(owner || course?.permissions.includes('download'))
+  const sidebarOnLeft = prefsQuery.data?.sidebar === 'left'
+
+  const currentPrimaryResource = primaryActivity?.resources[primaryResIndex]
+  const currentPdfPage =
+    currentPrimaryResource?.kind === 'pdf' && currentPrimaryResource.assetId
+      ? (pdfPages[currentPrimaryResource.assetId] ?? 1)
+      : undefined
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Focus Shell Topbar */}
+      <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-3 lg:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            to={courseId ? `/courses/${courseId}` : '/courses'}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+            aria-label="Quay lại khóa học"
+            title="Quay lại khóa học"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+              <span className="truncate">{course?.title ?? 'Đang tải khóa học...'}</span>
+              {course && (
+                owner ? (
+                  <Badge tone="success" className="py-0 text-[10px]">
+                    <Crown className="h-2.5 w-2.5" /> Chủ khóa
+                  </Badge>
+                ) : (
+                  <Badge tone="info" className="py-0 text-[10px]">
+                    <Eye className="h-2.5 w-2.5" /> Viewer
+                  </Badge>
+                )
+              )}
+            </div>
+            <h1
+              className="truncate text-sm font-bold text-[var(--text-primary)]"
+              title={lessonQuery.data?.title}
+            >
+              {lessonQuery.data?.title ?? 'Trình học bài'}
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {lessonQuery.data && lessonQuery.data.runId === null && courseId && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={startRunMutation.isPending}
+              onClick={() => startRunMutation.mutate()}
+            >
+              <PlayCircle className="h-3.5 w-3.5" />
+              Bắt đầu lượt học
+            </Button>
+          )}
+
+          <Button
+            size="sm"
+            variant={splitEnabled ? 'primary' : 'outline'}
+            onClick={handleToggleSplitView}
+            title="Hiển thị 2 tài nguyên song song (VD: Audio cạnh PDF)"
+          >
+            <Columns2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Split View</span>
+          </Button>
+
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={handleToggleSidebarSide}
+            aria-label="Đổi vị trí bảng mục lục trái hoặc phải"
+            title="Đổi vị trí bảng mục lục (Trái / Phải)"
+            className="hidden lg:inline-flex"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+          </Button>
+
+          <DevMockToolbar />
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Chuyển giao diện sáng hoặc tối"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] cursor-pointer"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Narrow Screen Pane Switcher (keeps state alive!) */}
+      <div className="grid grid-cols-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)] p-1 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane('content')}
+          className={cn(
+            'rounded-md py-1.5 text-xs font-semibold cursor-pointer',
+            mobilePane === 'content'
+              ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+              : 'text-[var(--text-secondary)]',
+          )}
+        >
+          Nội dung học
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('side')}
+          className={cn(
+            'rounded-md py-1.5 text-xs font-semibold cursor-pointer',
+            mobilePane === 'side'
+              ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+              : 'text-[var(--text-secondary)]',
+          )}
+        >
+          Checklist & Ghi chú
+        </button>
+      </div>
+
+      {/* Main Workspace */}
+      {lessonQuery.isLoading ? (
+        <div className="flex-1 overflow-auto p-6">
+          <PageSkeleton cards={2} />
+        </div>
+      ) : runtimeForbidden ||
+        (lessonQuery.isError && isApiError(lessonQuery.error) && lessonQuery.error.status === 403) ? (
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-xl">
+            <ForbiddenState
+              title="Đã đóng tài nguyên do mất quyền truy cập (403)"
+              description={
+                runtimeForbidden ??
+                (lessonQuery.error instanceof Error
+                  ? lessonQuery.error.message
+                  : 'Bạn không còn quyền mở bài học này. Mọi luồng phát audio/video đã được dừng.')
+              }
+              action={
+                <Link to="/courses">
+                  <Button variant="outline">
+                    <ArrowLeft className="h-4 w-4" />
+                    Quay về Thư viện khóa học
+                  </Button>
+                </Link>
+              }
+            />
+          </div>
+        </div>
+      ) : lessonQuery.isError ? (
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-xl">
+            <ErrorState
+              message={
+                lessonQuery.error instanceof Error
+                  ? lessonQuery.error.message
+                  : 'Không thể tải nội dung bài học.'
+              }
+              onRetry={() => void lessonQuery.refetch()}
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 overflow-hidden',
+            sidebarOnLeft ? 'lg:flex-row-reverse' : 'lg:flex-row',
+          )}
+        >
+          {/* Main Resource Pane */}
+          <div
+            className={cn(
+              'min-w-0 flex-1 flex-col overflow-hidden',
+              mobilePane === 'content' ? 'flex' : 'hidden lg:flex',
+            )}
+          >
+            {/* Split View Resource Selectors */}
+            {splitEnabled && activities.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-muted)]/60 px-4 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-[var(--text-secondary)]">Khung trái:</span>
+                  <select
+                    value={primaryActivity?.id ?? ''}
+                    onChange={(e) => {
+                      setPrimaryActivityId(e.target.value)
+                      setPrimaryResIndex(0)
+                    }}
+                    aria-label="Chọn hoạt động khung trái"
+                    className="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
+                  >
+                    {activities.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.title} ({a.type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-[var(--text-secondary)]">Khung phải:</span>
+                  <select
+                    value={secondaryActivity?.id ?? ''}
+                    onChange={(e) => {
+                      setSecondaryActivityId(e.target.value)
+                      setSecondaryResIndex(0)
+                    }}
+                    aria-label="Chọn hoạt động khung phải"
+                    className="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
+                  >
+                    {activities.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.title} ({a.type})
+                      </option>
+                    ))}
+                  </select>
+                  <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    {splitPercent}% / {100 - splitPercent}%
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Single or Split View Body */}
+            <div ref={splitContainerRef} className="flex min-h-0 flex-1 overflow-hidden">
+              <div
+                className="min-w-0 h-full overflow-hidden"
+                style={{ width: splitEnabled ? `${splitPercent}%` : '100%' }}
+              >
+                {primaryActivity && (
+                  <ResourceViewer
+                    activity={primaryActivity}
+                    resourceIndex={primaryResIndex}
+                    onSelectResourceIndex={setPrimaryResIndex}
+                    pdfPages={pdfPages}
+                    onChangePdfPage={(key, p) => setPdfPages((prev) => ({ ...prev, [key]: p }))}
+                    canDownload={canDownload}
+                    onForbidden={(msg) => setRuntimeForbidden(msg)}
+                    onStartActivity={() => {
+                      if (lessonQuery.data?.runId === null && courseId && !startRunMutation.isPending) {
+                        startRunMutation.mutate()
+                      }
+                    }}
+                    onCompleteActivity={() =>
+                      saveProgressMutation.mutate({
+                        activity: primaryActivity,
+                        action: primaryActivity.completed ? 'reopen' : 'complete',
+                        page: currentPdfPage,
+                      })
+                    }
+                  />
+                )}
+              </div>
+
+              {splitEnabled && secondaryActivity && (
+                <>
+                  {/* Draggable Resize Handle */}
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label="Kéo để thay đổi độ rộng Split View"
+                    tabIndex={0}
+                    onMouseDown={startDragging}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowLeft') setSplitPercent((p) => Math.max(28, p - 4))
+                      if (e.key === 'ArrowRight') setSplitPercent((p) => Math.min(72, p + 4))
+                    }}
+                    className="w-1.5 shrink-0 cursor-col-resize bg-[var(--border-default)] hover:bg-[var(--brand-primary)] transition-colors"
+                  />
+
+                  <div
+                    className="min-w-0 h-full overflow-hidden"
+                    style={{ width: `${100 - splitPercent}%` }}
+                  >
+                    <ResourceViewer
+                      activity={secondaryActivity}
+                      resourceIndex={secondaryResIndex}
+                      onSelectResourceIndex={setSecondaryResIndex}
+                      pdfPages={pdfPages}
+                      onChangePdfPage={(key, p) => setPdfPages((prev) => ({ ...prev, [key]: p }))}
+                      canDownload={canDownload}
+                      onForbidden={(msg) => setRuntimeForbidden(msg)}
+                      onStartActivity={() => {
+                        if (lessonQuery.data?.runId === null && courseId && !startRunMutation.isPending) {
+                          startRunMutation.mutate()
+                        }
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Side Panel (Checklist / Outline / Notes) */}
+          <aside
+            className={cn(
+              'w-full shrink-0 border-[var(--border-default)] lg:w-[350px] xl:w-[376px] overflow-hidden',
+              sidebarOnLeft ? 'lg:border-r' : 'lg:border-l',
+              mobilePane === 'side' ? 'flex flex-col' : 'hidden lg:flex lg:flex-col',
+            )}
+          >
+            <LessonSidePanel
+              lesson={lessonQuery.data!}
+              outline={outlineQuery.data}
+              marks={marksQuery.data ?? []}
+              activeActivityId={primaryActivity?.id ?? ''}
+              canReorder={canReorder}
+              currentPdfPage={currentPdfPage}
+              onSelectActivity={(actId) => {
+                setPrimaryActivityId(actId)
+                setPrimaryResIndex(0)
+                setMobilePane('content')
+              }}
+              onToggleActivityComplete={(act) =>
+                saveProgressMutation.mutate({
+                  activity: act,
+                  action: act.completed ? 'reopen' : 'complete',
+                })
+              }
+              onToggleLessonManualComplete={() =>
+                lessonManualMutation.mutate(
+                  lessonQuery.data!.progress.percent === 100 ? 'reopen' : 'complete',
+                )
+              }
+              onMoveActivity={(activityId, index) =>
+                moveActivityMutation.mutate({ activityId, index })
+              }
+              onCreateMark={(input) => createMarkMutation.mutate(input)}
+              onDeleteMark={(markId) => deleteMarkMutation.mutate(markId)}
+              onJumpToMark={handleJumpToMark}
+            />
+          </aside>
+        </div>
+      )}
+
+      <ToastViewport />
+    </div>
+  )
+}
+
