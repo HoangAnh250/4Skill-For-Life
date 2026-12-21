@@ -14,6 +14,7 @@ import {
   Flag,
   Headphones,
   Image as ImageIcon,
+  LayoutGrid,
   Lock,
   Mic,
   Pause,
@@ -147,6 +148,7 @@ export function ExamAttemptPage() {
   const [flagged, setFlagged] = useState<Record<string, boolean>>({})
   const [activeIndex, setActiveIndex] = useState(0)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
@@ -379,12 +381,20 @@ export function ExamAttemptPage() {
             className="font-mono-num"
           >
             <Clock className="h-3.5 w-3.5" />
-            {remainingSeconds === null ? 'Không giới hạn thời gian' : formatClock(remainingSeconds)}
+            <span className="hidden sm:inline">
+              {remainingSeconds === null ? 'Không giới hạn thời gian' : formatClock(remainingSeconds)}
+            </span>
+            <span className="sm:hidden">
+              {remainingSeconds === null ? '∞' : formatClock(remainingSeconds)}
+            </span>
           </Badge>
 
-          <DevMockToolbar />
+          <div className="hidden sm:block">
+            <DevMockToolbar />
+          </div>
 
           <Button
+            size="sm"
             disabled={submitMutation.isPending || questions.length === 0}
             onClick={() => setConfirmOpen(true)}
           >
@@ -462,7 +472,7 @@ export function ExamAttemptPage() {
       )}
 
       {/* Main Exam Body — Adaptive 2-col (Part 2 / Part 5) vs 3-col (Part 1, 3, 4, 6, 7) */}
-      <main className="mx-auto w-full max-w-[1520px] flex-1 p-4 lg:p-6">
+      <main className="mx-auto w-full max-w-[1520px] flex-1 p-4 pb-24 lg:p-6">
         {attemptQuery.isLoading ? (
           <PageSkeleton cards={2} />
         ) : attemptQuery.isError ? (
@@ -773,7 +783,7 @@ export function ExamAttemptPage() {
                 )
               })}
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="hidden lg:flex items-center justify-between pt-2">
                 <Button
                   variant="outline"
                   disabled={sameGroupIndices[0] <= 0}
@@ -793,8 +803,8 @@ export function ExamAttemptPage() {
               </div>
             </div>
 
-            {/* RIGHT QUESTION PALETTE (Grouped cleanly by Part) */}
-            <aside>
+            {/* RIGHT QUESTION PALETTE (Desktop sticky sidebar; mobile uses Bottom Sheet Drawer below) */}
+            <aside className="hidden lg:block">
               <Card className="p-5 space-y-4 lg:sticky lg:top-20">
                 <div>
                   <h2 className="text-sm font-bold text-[var(--text-primary)]">Bảng chuyển câu</h2>
@@ -889,6 +899,145 @@ export function ExamAttemptPage() {
           </div>
         )}
       </main>
+
+      {/* Mobile Sticky Bottom Exam Navigation Bar (< lg) */}
+      {questions.length > 0 && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-default)] bg-[var(--bg-surface)]/95 px-3 py-2.5 backdrop-blur-md lg:hidden"
+          style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
+        >
+          <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={sameGroupIndices[0] <= 0}
+              onClick={() => jumpGroup(-1)}
+              className="flex-1 justify-center"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Trước
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setMobilePaletteOpen(true)}
+              className="flex-[1.3] justify-center font-mono-num"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Bảng câu ({answeredCount}/{questions.length})
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={sameGroupIndices[sameGroupIndices.length - 1] >= questions.length - 1}
+              onClick={() => jumpGroup(1)}
+              className="flex-1 justify-center"
+            >
+              Tiếp
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Question Palette Bottom Sheet */}
+      {mobilePaletteOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+            onClick={() => setMobilePaletteOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bảng chuyển câu hỏi"
+            className="relative z-10 w-full max-w-lg rounded-t-[28px] border-t border-[var(--border-default)] bg-[var(--bg-surface)] p-5 shadow-2xl space-y-4 max-h-[80vh] flex flex-col"
+            style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-[var(--text-primary)]">
+                  Bảng chuyển câu ({answeredCount}/{questions.length})
+                </h2>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Chọn nhanh câu muốn làm theo từng phần
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobilePaletteOpen(false)}
+                aria-label="Đóng bảng chuyển câu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-muted)] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
+              {partSummaries.map((ps) => {
+                const partQuestions = questions
+                  .map((q, idx) => ({ q, idx }))
+                  .filter(({ q }) => getQuestionSection(q).key === ps.section.key)
+                return (
+                  <div key={ps.section.key} className="space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                      {ps.section.label} ({ps.answered}/{ps.total})
+                    </p>
+                    <div className="grid grid-cols-6 gap-2">
+                      {partQuestions.map(({ q, idx }) => {
+                        const isAnswered =
+                          (answersMap[q.id]?.length ?? 0) > 0 || Boolean(assetIdsMap[q.id])
+                        const isCurrent = idx === activeIndex
+                        const isFlagged = Boolean(flagged[q.id])
+                        return (
+                          <button
+                            key={q.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveIndex(idx)
+                              setMobilePaletteOpen(false)
+                            }}
+                            className={cn(
+                              'relative font-mono-num flex h-10 items-center justify-center rounded-xl border text-xs font-bold cursor-pointer',
+                              isCurrent
+                                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                                : isAnswered
+                                  ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                                  : 'border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
+                            )}
+                          >
+                            {idx + 1}
+                            {isFlagged && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[var(--status-warning)] ring-2 ring-[var(--bg-surface)]"
+                              />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <Button
+              className="w-full justify-center"
+              disabled={submitMutation.isPending}
+              onClick={() => {
+                setMobilePaletteOpen(false)
+                setConfirmOpen(true)
+              }}
+            >
+              <Send className="h-3.5 w-3.5" />
+              Nộp bài ({answeredCount}/{questions.length})
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Submit Confirmation Modal */}
       {confirmOpen && (
@@ -1022,7 +1171,7 @@ function ExamAudioStimulus({
         </Badge>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3">
         <Button
           size="sm"
           disabled={locked}
@@ -1072,7 +1221,7 @@ function ExamAudioStimulus({
             seekTo(Number(e.target.value))
           }}
           aria-label="Tiến trình audio bài thi"
-          className="flex-1 accent-[var(--brand-primary)] disabled:opacity-60 cursor-pointer"
+          className="min-w-[120px] flex-1 accent-[var(--brand-primary)] disabled:opacity-60 cursor-pointer"
         />
 
         <span className="font-mono-num text-xs text-[var(--text-muted)] shrink-0">

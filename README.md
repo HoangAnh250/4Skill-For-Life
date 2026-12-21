@@ -18,4 +18,5 @@ npm install
 npm run dev
 ```
 
-> Mặc định FE chạy chế độ Mock (`VITE_API_MODE=mock`). Để ghép Backend ASP.NET Core thật, đặt `VITE_API_MODE=http` trong `FE/.env.local` và xem chi tiết tại [handoff/CONTRACT-NOTES.md](handoff/CONTRACT-NOTES.md).
+- **Hỗ trợ thiết bị**: Ưu tiên Desktop/Laptop (R04), đồng thời đã tối ưu responsive cho điện thoại (Bottom Navigation 5 tab, Flashcard vuốt trái/phải, thanh đáy + Bottom Sheet bảng câu hỏi ở Phòng làm đề, và tab chuyển nhanh Audio/PDF/Checklist trong Bài học).
+- **Chế độ dữ liệu**: Mặc định FE chạy chế độ Mock (`VITE_API_MODE=mock`). Để ghép Backend ASP.NET Core thật, đặt `VITE_API_MODE=http` trong `FE/.env.local` và xem chi tiết tại [handoff/CONTRACT-NOTES.md](handoff/CONTRACT-NOTES.md).

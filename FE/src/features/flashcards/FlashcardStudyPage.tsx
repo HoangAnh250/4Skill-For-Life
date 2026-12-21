@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -116,6 +116,7 @@ export function FlashcardStudyPage() {
   const [showTermsList, setShowTermsList] = useState(true)
   const [ratedMap, setRatedMap] = useState<Record<string, ReviewInput['rating']>>({})
   const [lastScheduledText, setLastScheduledText] = useState<string | null>(null)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 
   const cardsQuery = useQuery({
     queryKey: ['flashcards', activityId, decksParam],
@@ -316,7 +317,7 @@ export function FlashcardStudyPage() {
           <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
             {studyCards.length === 0 ? '0 / 0' : `${Math.min(index + 1, studyCards.length)} / ${studyCards.length}`}
           </span>
-          <Badge tone="neutral">
+          <Badge tone="neutral" className="hidden sm:inline-flex">
             <Keyboard className="h-3.5 w-3.5" />
             Space lật · ←/→ chuyển · 1–4 SRS
           </Badge>
@@ -474,8 +475,25 @@ export function FlashcardStudyPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {/* Quizlet 3D Flip Card Stage */}
-          <div className="flashcard-scene">
+          {/* Quizlet 3D Flip Card Stage (supports touch swipe left/right on mobile!) */}
+          <div
+            className="flashcard-scene touch-pan-y"
+            onTouchStart={(e) => {
+              const t = e.touches[0]
+              touchStartRef.current = { x: t.clientX, y: t.clientY }
+            }}
+            onTouchEnd={(e) => {
+              if (!touchStartRef.current) return
+              const t = e.changedTouches[0]
+              const dx = t.clientX - touchStartRef.current.x
+              const dy = t.clientY - touchStartRef.current.y
+              touchStartRef.current = null
+              if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                if (dx < 0) goNext()
+                else goPrev()
+              }
+            }}
+          >
             <div
               role="button"
               tabIndex={0}
@@ -543,8 +561,8 @@ export function FlashcardStudyPage() {
                   </div>
                 </div>
 
-                <div className="my-auto py-6 text-center space-y-4">
-                  <p className="font-reading text-4xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)]">
+                <div className="my-auto py-4 sm:py-6 text-center space-y-4">
+                  <p className="font-reading text-3xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)] break-words">
                     {frontText}
                   </p>
                   {showHint && (
@@ -555,7 +573,10 @@ export function FlashcardStudyPage() {
                 </div>
 
                 <div className="text-center text-xs text-[var(--text-muted)]">
-                  Nhấn vào thẻ hoặc phím <kbd className="rounded-md bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono-num">Space</kbd> để lật thẻ
+                  <span className="sm:hidden">Chạm vào thẻ để lật · Vuốt trái/phải để chuyển thẻ</span>
+                  <span className="hidden sm:inline">
+                    Nhấn vào thẻ hoặc phím <kbd className="rounded-md bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono-num">Space</kbd> để lật thẻ
+                  </span>
                 </div>
               </Card>
 
@@ -638,10 +659,11 @@ export function FlashcardStudyPage() {
               ))}
             </div>
           ) : (
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-2 sm:gap-3">
               <Button
                 variant="outline"
                 size="lg"
+                className="flex-1 sm:flex-none justify-center"
                 disabled={index <= 0}
                 onClick={goPrev}
                 aria-label="Thẻ trước"
@@ -651,14 +673,15 @@ export function FlashcardStudyPage() {
               </Button>
               <Button
                 size="lg"
-                className="min-w-[168px] justify-center"
+                className="flex-[1.5] sm:flex-none sm:min-w-[168px] justify-center"
                 onClick={() => setFlipped((f) => !f)}
               >
-                {flipped ? 'Lật lại mặt trước' : 'Lật xem đáp án'}
+                {flipped ? 'Lật lại' : 'Lật xem đáp án'}
               </Button>
               <Button
                 variant="outline"
                 size="lg"
+                className="flex-1 sm:flex-none justify-center"
                 onClick={goNext}
                 aria-label="Thẻ tiếp theo"
               >

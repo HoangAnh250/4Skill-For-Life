@@ -52,6 +52,12 @@ Tham khảo thêm mô tả chi tiết bố cục ETS tại [updateformatPractice
 - **Hết hạn URL & Thu hồi quyền (`requestAccess`)**:
   - URL tạm của R2 hết hạn → FE gọi lại `requestAccess` 1 lần và giữ nguyên trang PDF / mốc phát.
   - Khi BE trả `403` → FE dừng toàn bộ audio đang phát ngay lập tức và hiển thị trạng thái thiếu quyền.
+- **Tối ưu Mobile Responsive (`< 1024px`, vẫn giữ trọng tâm Desktop theo R04)**:
+  - `AppShell`: Có thanh **Bottom Navigation Bar** cố định (5 tab chính: *Tổng quan · Khóa học · Luyện đề · Flashcard · Lịch học*) và hỗ trợ `safe-area-inset-bottom`.
+  - `FlashcardStudyPage`: Hỗ trợ **vuốt trái/phải (touch swipe)** để chuyển thẻ, ẩn gợi ý phím tắt PC, tự động ẩn danh sách thuật ngữ khi ở chế độ kiểm tra (*Trắc nghiệm* / *Gõ chữ*).
+  - `ExamAttemptPage`: Có thanh điều hướng đáy cố định (`Trước | Bảng câu (x/y) | Tiếp`) kèm **Bottom Sheet Bảng câu hỏi** gom theo từng Part/kỹ năng.
+  - `LessonPlayerPage`: Tự tắt Split View chia đôi ngang trên `< 1024px` và thay bằng dải tab chuyển 1 chạm giữa từng hoạt động (*Audio nghe · Tài liệu PDF · Luyện Speaking/Writing · Checklist & Ghi chú*).
+  - **Không phát sinh thay đổi API Contract**: Toàn bộ tối ưu mobile thuần phía giao diện FE.
 
 ### 2.4. Quy ước `null` vs `0`, Quyền sở hữu & Hạn mức R2
 

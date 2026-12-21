@@ -40,6 +40,8 @@ const PRIMARY_NAV = [
   { to: '/library', label: 'Kho tài liệu', icon: FolderArchive, end: false, phase: 1 },
 ]
 
+const MOBILE_BOTTOM_NAV = PRIMARY_NAV.slice(0, 5) // Tổng quan, Khóa học, Luyện đề, Flashcard, Lịch học
+
 export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -368,7 +370,9 @@ export function AppShell() {
             </div>
 
             <div className="flex items-center gap-2">
-              <DevMockToolbar />
+              <div className="hidden sm:block">
+                <DevMockToolbar />
+              </div>
               <Link
                 to="/marks"
                 aria-label="Mục đã đánh dấu"
@@ -391,12 +395,43 @@ export function AppShell() {
 
           <main
             key={location.pathname}
-            className="animate-page-in mx-auto w-full max-w-[1440px] flex-1 px-5 pb-8 pt-3 lg:px-7 xl:px-9"
+            className="animate-page-in mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-3 sm:px-5 lg:px-7 lg:pb-8 xl:px-9"
           >
             <Outlet />
           </main>
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (5 thumb-friendly primary destinations) */}
+      <nav
+        aria-label="Điều hướng nhanh trên điện thoại"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-default)] bg-[var(--bg-surface)]/95 backdrop-blur-md lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1.5">
+          {MOBILE_BOTTOM_NAV.map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-[10.5px] font-semibold transition-colors',
+                    isActive
+                      ? 'bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  )
+                }
+              >
+                <Icon className="h-5 w-5 shrink-0" strokeWidth={2} />
+                <span className="truncate max-w-full">{item.label}</span>
+              </NavLink>
+            )
+          })}
+        </div>
+      </nav>
 
       <ToastViewport />
     </div>

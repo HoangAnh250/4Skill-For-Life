@@ -50,8 +50,20 @@ export function LessonPlayerPage() {
   const [splitPercent, setSplitPercent] = useState<number>(52)
   const [sidePanelVisible, setSidePanelVisible] = useState<boolean>(true)
   const [mobilePane, setMobilePane] = useState<'content' | 'side'>('content')
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  )
   const [runtimeForbidden, setRuntimeForbidden] = useState<string | null>(null)
   const autoSplitAppliedForLessonRef = useRef<string>('')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches)
+    setIsDesktop(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   const splitContainerRef = useRef<HTMLDivElement | null>(null)
   const draggingRef = useRef(false)
@@ -357,6 +369,8 @@ export function LessonPlayerPage() {
   const canReorder = canReorderCourse(course, profileQuery.data)
   const canDownload = Boolean(owner || course?.permissions.includes('download'))
   const sidebarOnLeft = prefsQuery.data?.sidebar === 'left'
+  // Automatically disable horizontal Split View on mobile/tablet (< lg) so panes stay full-width
+  const effectiveSplitEnabled = splitEnabled && isDesktop
 
   const currentPrimaryResource = primaryActivity?.resources[primaryResIndex]
   const currentPdfPage =
@@ -409,6 +423,7 @@ export function LessonPlayerPage() {
               variant="secondary"
               disabled={startRunMutation.isPending}
               onClick={() => startRunMutation.mutate()}
+              className="hidden sm:inline-flex"
             >
               <PlayCircle className="h-3.5 w-3.5" />
               Bắt đầu lượt học
@@ -420,9 +435,10 @@ export function LessonPlayerPage() {
             variant={splitEnabled ? 'primary' : 'outline'}
             onClick={handleToggleSplitView}
             title="Hiển thị 2 tài nguyên song song (VD: Audio trái + Đề PDF phải)"
+            className="hidden lg:inline-flex"
           >
             <Columns2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Split View</span>
+            <span>Split View</span>
           </Button>
 
           <Button
@@ -451,7 +467,9 @@ export function LessonPlayerPage() {
             <ArrowLeftRight className="h-4 w-4" />
           </Button>
 
-          <DevMockToolbar />
+          <div className="hidden sm:block">
+            <DevMockToolbar />
+          </div>
 
           <button
             type="button"
@@ -464,28 +482,63 @@ export function LessonPlayerPage() {
         </div>
       </header>
 
-      {/* Narrow Screen Pane Switcher (keeps state alive!) */}
-      <div className="grid grid-cols-2 border-b border-[var(--border-default)] bg-[var(--bg-surface)] p-1 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobilePane('content')}
-          className={cn(
-            'rounded-md py-1.5 text-xs font-semibold cursor-pointer',
-            mobilePane === 'content'
-              ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
-              : 'text-[var(--text-secondary)]',
-          )}
-        >
-          Nội dung học
-        </button>
+      {/* Mobile / Tablet 1-Tap Activity & Checklist Strip (replaces horizontal Split View on < lg) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-2 lg:hidden">
+        {activities.length > 1 ? (
+          activities.map((act) => {
+            const active = mobilePane === 'content' && primaryActivity?.id === act.id
+            const shortLabel =
+              act.type === 'ACT02'
+                ? 'Audio nghe'
+                : act.type === 'ACT03'
+                  ? 'Tài liệu PDF'
+                  : act.type === 'ACT11'
+                    ? 'Luyện Speaking'
+                    : act.type === 'ACT12'
+                      ? 'Luyện Writing'
+                      : act.title
+            return (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => {
+                  setPrimaryActivityId(act.id)
+                  setPrimaryResIndex(0)
+                  setMobilePane('content')
+                }}
+                className={cn(
+                  'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+                  active
+                    ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)] shadow-xs'
+                    : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
+                )}
+              >
+                {shortLabel}
+              </button>
+            )
+          })
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMobilePane('content')}
+            className={cn(
+              'flex-1 rounded-full py-1.5 text-xs font-semibold cursor-pointer',
+              mobilePane === 'content'
+                ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
+                : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
+            )}
+          >
+            Nội dung học
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setMobilePane('side')}
           className={cn(
-            'rounded-md py-1.5 text-xs font-semibold cursor-pointer',
+            'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
             mobilePane === 'side'
-              ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)]'
-              : 'text-[var(--text-secondary)]',
+              ? 'bg-[var(--brand-primary)] text-[var(--brand-on-primary)] shadow-xs'
+              : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
           )}
         >
           Checklist & Ghi chú
@@ -548,7 +601,7 @@ export function LessonPlayerPage() {
             )}
           >
             {/* Split View Resource Selectors */}
-            {splitEnabled && activities.length > 0 && (
+            {effectiveSplitEnabled && activities.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] bg-[var(--bg-muted)]/60 px-4 py-2 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[var(--text-secondary)]">Khung trái:</span>
@@ -613,7 +666,7 @@ export function LessonPlayerPage() {
             <div ref={splitContainerRef} className="flex min-h-0 flex-1 overflow-hidden">
               <div
                 className="min-w-0 h-full overflow-hidden"
-                style={{ width: splitEnabled ? `${splitPercent}%` : '100%' }}
+                style={{ width: effectiveSplitEnabled ? `${splitPercent}%` : '100%' }}
               >
                 {primaryActivity && (
                   <ResourceViewer
@@ -642,7 +695,7 @@ export function LessonPlayerPage() {
                 )}
               </div>
 
-              {splitEnabled && secondaryActivity && (
+              {effectiveSplitEnabled && secondaryActivity && (
                 <>
                   {/* Draggable Resize Handle */}
                   <div
