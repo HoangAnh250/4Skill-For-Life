@@ -15,11 +15,11 @@ import { Badge, Button } from '@/components/ui/Primitives'
 import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
 
-function parseTagNumber(tags: string[], prefix: string, fallback: number): number {
+function parseTagNumber(tags: string[], prefix: string, fallback: number, allowZero = false): number {
   const hit = tags.find((t) => t.startsWith(prefix))
   if (!hit) return fallback
   const n = Number(hit.slice(prefix.length))
-  return Number.isFinite(n) && n > 0 ? n : fallback
+  return Number.isFinite(n) && (allowZero ? n >= 0 : n > 0) ? n : fallback
 }
 
 /** Interactive Speaking Recorder inside ExamAttemptPage (saves assetId into Answer) */
@@ -32,8 +32,9 @@ export function ExamSpeakingRecorder({
   savedAssetId?: string
   onUploadedAsset: (assetId: string) => void
 }) {
-  const prepTarget = parseTagNumber(question.tags, 'prep:', 45)
-  const respTarget = parseTagNumber(question.tags, 'resp:', 30)
+  // C04: Prefer explicit v1.1 fields using ?? so prepSeconds: 0 is preserved!
+  const prepTarget = question.prepSeconds ?? parseTagNumber(question.tags, 'prep:', 45, true)
+  const respTarget = question.responseSeconds ?? parseTagNumber(question.tags, 'resp:', 30)
 
   const [prepCountdown, setPrepCountdown] = useState<number | null>(null)
   const [status, setStatus] = useState<'idle' | 'recording' | 'recorded' | 'denied'>('idle')
@@ -235,9 +236,11 @@ export function ExamSpeakingRecorder({
             </Button>
           ) : (
             <>
-              <Button size="sm" variant="secondary" onClick={() => setPrepCountdown(prepTarget)}>
-                <Clock className="h-3.5 w-3.5" /> Chuẩn bị {prepTarget}s → Tự ghi
-              </Button>
+              {prepTarget > 0 && (
+                <Button size="sm" variant="secondary" onClick={() => setPrepCountdown(prepTarget)}>
+                  <Clock className="h-3.5 w-3.5" /> Chuẩn bị {prepTarget}s → Tự ghi
+                </Button>
+              )}
               <Button size="sm" onClick={() => void startRecording()}>
                 <Mic className="h-3.5 w-3.5" /> {savedAssetId ? 'Ghi lại' : 'Ghi âm ngay'}
               </Button>
@@ -277,7 +280,8 @@ export function ExamWritingEditor({
   onChange: (next: string) => void
   onBlurSave: () => void
 }) {
-  const minWords = parseTagNumber(question.tags, 'minWords:', 60)
+  // C04: Prefer explicit minWords using ?? (supports 0 = no minimum word target)
+  const minWords = question.minWords ?? parseTagNumber(question.tags, 'minWords:', 60, true)
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0
 
   return (

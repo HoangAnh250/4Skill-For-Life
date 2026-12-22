@@ -41,6 +41,11 @@ export interface ResourceSelection {
   resourceIndex: number
 }
 
+/** C07: Prefer stable server-issued resourceId; fallback to assetId/index for v1.0 payloads */
+export function getResourceKey(activityId: string, resource: Resource, index: number): string {
+  return resource.resourceId ?? resource.assetId ?? `${activityId}-${index}`
+}
+
 interface ResourceViewerProps {
   activity: Activity
   courseId?: string
@@ -48,7 +53,12 @@ interface ResourceViewerProps {
   resourceIndex: number
   onSelectResourceIndex: (index: number) => void
   pdfPages: Record<string, number>
-  onChangePdfPage: (assetKey: string, page: number) => void
+  onChangePdfPage: (assetKey: string, page: number, resourceId?: string) => void
+  onSaveResourceProgress?: (payload: {
+    resourceId?: string
+    positionMs?: number
+    page?: number
+  }) => void
   canDownload: boolean
   onForbidden: (message: string) => void
   onStartActivity?: () => void
@@ -74,6 +84,7 @@ export function ResourceViewer({
   onSelectResourceIndex,
   pdfPages,
   onChangePdfPage,
+  onSaveResourceProgress,
   canDownload,
   onForbidden,
   onStartActivity,
@@ -163,17 +174,27 @@ export function ResourceViewer({
   }
 
   if (resource.kind === 'pdf') {
-    const assetKey = resource.assetId ?? `${activity.id}-${safeIndex}`
-    const currentPage = pdfPages[assetKey] ?? 1
+    const resKey = getResourceKey(activity.id, resource, safeIndex)
+    const currentPage = pdfPages[resKey] ?? 1
     return (
       <PdfViewerPane
         activity={activity}
         resources={resources}
         selectedIndex={safeIndex}
-        onSelectIndex={onSelectResourceIndex}
+        onSelectIndex={(nextIdx) => {
+          onSelectResourceIndex(nextIdx)
+          const nextRes = resources[nextIdx]
+          if (nextRes) {
+            const nextKey = getResourceKey(activity.id, nextRes, nextIdx)
+            onSaveResourceProgress?.({
+              resourceId: nextRes.resourceId,
+              page: pdfPages[nextKey] ?? 1,
+            })
+          }
+        }}
         resource={resource}
         page={currentPage}
-        onPageChange={(p) => onChangePdfPage(assetKey, p)}
+        onPageChange={(p) => onChangePdfPage(resKey, p, resource.resourceId)}
         canDownload={canDownload}
         onForbidden={onForbidden}
       />
@@ -187,6 +208,7 @@ export function ResourceViewer({
         resources={resources}
         selectedIndex={safeIndex}
         onSelectIndex={onSelectResourceIndex}
+        onSaveResourceProgress={onSaveResourceProgress}
         onForbidden={onForbidden}
         onStartActivity={onStartActivity}
       />
@@ -681,6 +703,7 @@ function AudioPlaylistPane({
   resources,
   selectedIndex,
   onSelectIndex,
+  onSaveResourceProgress,
   onForbidden,
   onStartActivity,
 }: {
@@ -688,6 +711,11 @@ function AudioPlaylistPane({
   resources: Resource[]
   selectedIndex: number
   onSelectIndex: (index: number) => void
+  onSaveResourceProgress?: (payload: {
+    resourceId?: string
+    positionMs?: number
+    page?: number
+  }) => void
   onForbidden: (message: string) => void
   onStartActivity?: () => void
 }) {
@@ -696,12 +724,15 @@ function AudioPlaylistPane({
     .filter(({ r }) => r.kind === 'audio')
 
   const current = resources[selectedIndex]
-  const currentAssetId = current?.assetId ?? `${activity.id}-${selectedIndex}`
+  const currentAssetId = current
+    ? getResourceKey(activity.id, current, selectedIndex)
+    : `${activity.id}-${selectedIndex}`
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [streamUrls, setStreamUrls] = useState<Record<string, string>>({})
   const [audioError, setAudioError] = useState<string | null>(null)
   const [retriedUrlMap, setRetriedUrlMap] = useState<Record<string, boolean>>({})
   const fetchingAssetRef = useRef<string | null>(null)
+  const lastSavedSecRef = useRef<Record<string, number>>({})
 
   const {
     activeAudioId,
@@ -738,6 +769,19 @@ function AudioPlaylistPane({
     }, 500)
     return () => window.clearInterval(timer)
   }, [isPlaying, isCurrentActive, tick])
+
+  // C07: Periodically persist real audio positionMs every ~4s while playing
+  useEffect(() => {
+    if (!isCurrentActive || !isPlaying || !current?.resourceId) return
+    const last = lastSavedSecRef.current[currentAssetId] ?? -10
+    if (Math.abs(currentSeconds - last) >= 4) {
+      lastSavedSecRef.current[currentAssetId] = currentSeconds
+      onSaveResourceProgress?.({
+        resourceId: current.resourceId,
+        positionMs: Math.round(currentSeconds * 1000),
+      })
+    }
+  }, [isCurrentActive, isPlaying, currentSeconds, current?.resourceId, currentAssetId, onSaveResourceProgress])
 
   const fetchTrackAccessUrl = async (res: Resource, trackId: string): Promise<string | null> => {
     if (!res.assetId) return res.url ?? null
@@ -792,12 +836,20 @@ function AudioPlaylistPane({
     onSelectIndex(idx)
     onStartActivity?.()
     setAudioError(null)
-    const id = res.assetId ?? `${activity.id}-${idx}`
+    const id = getResourceKey(activity.id, res, idx)
     if (res.assetId) {
       const url = await fetchTrackAccessUrl(res, id)
       if (!url && API_MODE === 'http') return
     }
     selectTrack(id, res.title, res.durationSeconds ?? 42 + idx * 3, autoPlay)
+    const restoredSec = useMediaStore.getState().positionsByAssetId[id] ?? 0
+    lastSavedSecRef.current[id] = restoredSec
+    if (res.resourceId) {
+      onSaveResourceProgress?.({
+        resourceId: res.resourceId,
+        positionMs: Math.round(restoredSec * 1000),
+      })
+    }
   }
 
   const handleTogglePlayButton = async () => {
@@ -812,6 +864,13 @@ function AudioPlaylistPane({
       setPlaying(true)
       return
     }
+    if (isPlaying && current.resourceId) {
+      lastSavedSecRef.current[currentAssetId] = currentSeconds
+      onSaveResourceProgress?.({
+        resourceId: current.resourceId,
+        positionMs: Math.round(currentSeconds * 1000),
+      })
+    }
     togglePlay()
   }
 
@@ -821,6 +880,13 @@ function AudioPlaylistPane({
       audioRef.current.currentTime = clamped
     }
     seekTo(clamped)
+    if (current?.resourceId) {
+      lastSavedSecRef.current[currentAssetId] = clamped
+      onSaveResourceProgress?.({
+        resourceId: current.resourceId,
+        positionMs: Math.round(clamped * 1000),
+      })
+    }
   }
 
   return (
@@ -849,7 +915,17 @@ function AudioPlaylistPane({
             const el = e.currentTarget
             setTrackPosition(currentAssetId, el.currentTime, el.duration)
           }}
-          onEnded={() => setPlaying(false)}
+          onEnded={() => {
+            setPlaying(false)
+            if (current?.resourceId && audioRef.current) {
+              const sec = audioRef.current.currentTime
+              lastSavedSecRef.current[currentAssetId] = sec
+              onSaveResourceProgress?.({
+                resourceId: current.resourceId,
+                positionMs: Math.round(sec * 1000),
+              })
+            }
+          }}
           onError={async () => {
             if (current && !retriedUrlMap[currentAssetId]) {
               setRetriedUrlMap((prev) => ({ ...prev, [currentAssetId]: true }))

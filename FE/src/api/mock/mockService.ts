@@ -21,6 +21,8 @@ import {
   type Course,
   type CourseInput,
   type Deck,
+  type DeckGroup,
+  type DeckSummary,
   type Feedback,
   type Flags,
   type Folder,
@@ -37,8 +39,11 @@ import {
   type Lesson,
   type LessonAction,
   type LessonInput,
+  type LessonSummary,
   type Library,
   type ListCoursesParams,
+  type ListDecksParams,
+  type ListPracticeActivitiesParams,
   type Login,
   type Mark,
   type MarkInput,
@@ -48,6 +53,7 @@ import {
   type PersonalCard,
   type Plan,
   type PlanInput,
+  type PracticeItem,
   type Preferences,
   type Preview,
   type Profile,
@@ -55,6 +61,9 @@ import {
   type Question,
   type Register,
   type Reset,
+  type Resource,
+  type ResourceInput,
+  type ResourceProgress,
   type Result,
   type Review,
   type ReviewInput,
@@ -90,6 +99,125 @@ const delay = (ms = 130) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function deepClone<T>(val: T): T {
   return JSON.parse(JSON.stringify(val)) as T
+}
+
+/** Unicode NFC + trim + collapse spaces + case-insensitive, keeping Vietnamese diacritics (C06) */
+function normalizeDeckText(value: string): string {
+  return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function resolveEffectiveRunId(
+  db: ReturnType<typeof getMockDb>,
+  courseId: string,
+  lessonRunId: string | null | undefined,
+): string | null {
+  if (lessonRunId) return lessonRunId
+  const runs = db.runs[courseId] ?? []
+  const courseRun = runs.find((r) => r.kind === 'course') ?? runs[0]
+  return courseRun?.id ?? null
+}
+
+function computeLessonV11Meta(db: ReturnType<typeof getMockDb>, lesson: Lesson) {
+  const activityTypes = Array.from(new Set(lesson.activities.map((a) => a.type)))
+  const deckActivities = lesson.activities.filter((a) => a.type === 'ACT08')
+  const deckIds = deckActivities.map((a) => a.id)
+  const cardCount = deckIds.reduce((sum, id) => sum + (db.decks[id]?.length ?? 0), 0)
+  const firstExam = lesson.activities.find(
+    (a): a is Activity & { type: 'ACT07' | 'ACT14' } => a.type === 'ACT07' || a.type === 'ACT14',
+  )
+  const primaryExamActivity = firstExam
+    ? { id: firstExam.id, title: firstExam.title, type: firstExam.type }
+    : undefined
+  return {
+    activityTypes,
+    deckIds,
+    cardCount,
+    ...(primaryExamActivity ? { primaryExamActivity } : {}),
+  }
+}
+
+function enrichLessonSummary(
+  db: ReturnType<typeof getMockDb>,
+  summary: LessonSummary,
+  courseId: string,
+): LessonSummary {
+  const full = db.lessons[summary.id]
+  if (!full) {
+    return {
+      ...summary,
+      courseId,
+      runId: resolveEffectiveRunId(db, courseId, null),
+      activityTypes: [],
+      deckIds: [],
+      cardCount: 0,
+    }
+  }
+  const meta = computeLessonV11Meta(db, full)
+  return {
+    ...summary,
+    progress: deepClone(full.progress),
+    courseId,
+    runId: resolveEffectiveRunId(db, courseId, full.runId),
+    ...meta,
+  }
+}
+
+function enrichLesson(db: ReturnType<typeof getMockDb>, lesson: Lesson): Lesson {
+  const clone = deepClone(lesson)
+  clone.runId = resolveEffectiveRunId(db, clone.courseId, clone.runId)
+  Object.assign(clone, computeLessonV11Meta(db, clone))
+  return clone
+}
+
+function isSameResourceSource(a: ResourceInput, b: Resource): boolean {
+  if (a.kind !== b.kind) return false
+  if (a.kind === 'pdf' || a.kind === 'image' || a.kind === 'audio') {
+    return a.assetId === b.assetId
+  }
+  if (a.kind === 'youtube') {
+    return a.youtubeId === b.youtubeId
+  }
+  return a.url === b.url
+}
+
+function materializeResources(inputs: ResourceInput[], existing?: Resource[]): Resource[] {
+  const prevById = new Map((existing ?? []).filter((r) => r.resourceId).map((r) => [r.resourceId!, r]))
+  return inputs.map((inp) => {
+    const prev = inp.resourceId ? prevById.get(inp.resourceId) : undefined
+    const keepId = prev && isSameResourceSource(inp, prev) ? prev.resourceId : crypto.randomUUID()
+    return {
+      ...inp,
+      resourceId: keepId,
+    }
+  })
+}
+
+function pickLatestResourceId(entries: ResourceProgress[]): string | null {
+  if (entries.length === 0) return null
+  const sorted = [...entries].sort((a, b) => {
+    const cmp = b.updatedAt.localeCompare(a.updatedAt)
+    if (cmp !== 0) return cmp
+    return a.resourceId.localeCompare(b.resourceId)
+  })
+  return sorted[0]?.resourceId ?? null
+}
+
+function syncPaperQuestionCompat(q: Paper['questions'][number]): Paper['questions'][number] {
+  const next = deepClone(q)
+  if (next.passages && next.passages.length > 0) {
+    next.passage = next.passages.join('\n---\n')
+  }
+  const tags = (next.tags ?? []).filter(
+    (t) =>
+      !(next.prepSeconds !== undefined && t.startsWith('prep:')) &&
+      !(next.responseSeconds !== undefined && t.startsWith('resp:')) &&
+      !(next.minWords !== undefined && t.startsWith('minWords:')),
+  )
+  if (next.prepSeconds !== undefined) tags.push(`prep:${next.prepSeconds}`)
+  if (next.responseSeconds !== undefined) tags.push(`resp:${next.responseSeconds}`)
+  if (next.minWords !== undefined) tags.push(`minWords:${next.minWords}`)
+  next.tags = tags
+  return next
 }
 
 function inferCourseSkills(course: Course): Skill[] {
@@ -660,6 +788,11 @@ export const mockLearningService = {
     }
     const clone = deepClone(outline)
     clone.course = applyCoursePersonaAndStress(clone.course)
+    clone.runId = resolveEffectiveRunId(db, courseId, null)
+    clone.chapters = clone.chapters.map((ch) => ({
+      ...ch,
+      lessons: ch.lessons.map((ls) => enrichLessonSummary(db, ls, courseId)),
+    }))
     return clone
   },
 
@@ -705,7 +838,7 @@ export const mockLearningService = {
     if (!lesson) {
       throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy bài học.' })
     }
-    return applyLessonStress(lesson)
+    return applyLessonStress(enrichLesson(db, lesson))
   },
 
   async startRun(courseId: string, input: RunInput): Promise<Run> {
@@ -832,30 +965,150 @@ export const mockLearningService = {
     await delay(110)
     maybeThrowNetworkOrForbidden(true)
     const db = getMockDb()
+
+    // Idempotent replay by eventId (C06/C07 — never double-count study_events)
+    if (db.processedEvents[checkpoint.eventId]) {
+      return deepClone(db.processedEvents[checkpoint.eventId])
+    }
+
     const found = findActivityById(activityId)
     if (!found) {
       throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy hoạt động.' })
     }
     const { lesson: foundLesson, activity: foundActivity } = found
 
-    const delta = Math.min(120, Math.max(0, checkpoint.elapsedSeconds))
-    foundActivity.actualSeconds += delta
-    db.todayStudySeconds += delta
-    if (checkpoint.positionMs !== undefined) foundActivity.positionMs = checkpoint.positionMs
-    if (checkpoint.page !== undefined) foundActivity.page = checkpoint.page
+    // C07: Validate resourceId when supplied
+    if (checkpoint.resourceId !== undefined) {
+      const existsRes = (foundActivity.resources ?? []).some(
+        (r) => r.resourceId === checkpoint.resourceId,
+      )
+      if (!existsRes) {
+        throw new ApiError(422, {
+          code: 'INVALID_RESOURCE',
+          message: 'Tài nguyên không thuộc hoạt động hiện tại.',
+          errors: [{ field: 'resourceId', message: 'resourceId không hợp lệ.' }],
+        })
+      }
+    }
 
-    if (checkpoint.action === 'complete') {
+    // C06: ACT08 complete validation & server-side scoring
+    if (checkpoint.action === 'complete' && foundActivity.type === 'ACT08') {
+      const dc = checkpoint.deckCompletion
+      if (!dc) {
+        throw new ApiError(422, {
+          code: 'DECK_COMPLETION_REQUIRED',
+          message: 'Hoàn thành bộ thẻ ACT08 yêu cầu trường deckCompletion.',
+          errors: [{ field: 'deckCompletion', message: 'Thiếu dữ liệu hoàn thành bộ thẻ.' }],
+        })
+      }
+
+      const deckCards = db.decks[activityId] ?? []
+      if (deckCards.length === 0) {
+        throw new ApiError(422, {
+          code: 'EMPTY_DECK',
+          message: 'Không thể hoàn thành bộ thẻ rỗng.',
+          errors: [{ field: 'deckCompletion', message: 'Bộ thẻ không có thẻ nào.' }],
+        })
+      }
+
+      const seenIds = new Set<string>()
+      for (const outcome of dc.outcomes) {
+        if (seenIds.has(outcome.cardId)) {
+          throw new ApiError(422, {
+            code: 'DUPLICATE_CARD_OUTCOME',
+            message: 'Danh sách kết quả có cardId bị lặp.',
+            errors: [{ field: 'deckCompletion.outcomes', message: 'Trùng cardId.' }],
+          })
+        }
+        seenIds.add(outcome.cardId)
+      }
+
+      const cardById = new Map(deckCards.map((c) => [c.id, c]))
+      if (seenIds.size !== deckCards.length || Array.from(seenIds).some((id) => !cardById.has(id))) {
+        throw new ApiError(422, {
+          code: 'INCOMPLETE_DECK_COVERAGE',
+          message: 'Cần hoàn thành đủ toàn bộ thẻ hiện hành của bộ thẻ.',
+          errors: [{ field: 'deckCompletion.outcomes', message: 'Tập cardId không khớp bộ thẻ hiện hành.' }],
+        })
+      }
+
+      if (dc.mode === 'flip') {
+        foundActivity.lastDeckScorePercent = null
+        foundActivity.completed = true
+      } else {
+        let correctCount = 0
+        for (const outcome of dc.outcomes) {
+          if (!outcome.response || !outcome.response.trim()) {
+            throw new ApiError(422, {
+              code: 'MISSING_RESPONSE',
+              message: 'Chế độ trắc nghiệm và gõ chữ bắt buộc gửi nội dung trả lời cho từng thẻ.',
+              errors: [{ field: 'deckCompletion.outcomes', message: 'Thiếu response.' }],
+            })
+          }
+          const card = cardById.get(outcome.cardId)!
+          const expected = dc.direction === 'frontToBack' ? card.back : card.front
+          if (normalizeDeckText(outcome.response) === normalizeDeckText(expected)) {
+            correctCount += 1
+          }
+        }
+        const deckSize = deckCards.length
+        const scorePercent = Math.round((correctCount / deckSize) * 10000) / 100
+        const passed =
+          foundActivity.minScorePercent == null
+            ? true
+            : correctCount * 100 >= foundActivity.minScorePercent * deckSize
+        foundActivity.lastDeckScorePercent = scorePercent
+        if (passed) {
+          foundActivity.completed = true
+        }
+      }
+    } else if (checkpoint.action === 'complete') {
       foundActivity.completed = true
     } else if (checkpoint.action === 'reopen') {
       foundActivity.completed = false
+    }
+
+    const delta = Math.min(120, Math.max(0, Math.round(checkpoint.elapsedSeconds)))
+    foundActivity.actualSeconds += delta
+    db.todayStudySeconds += delta
+    const runList = db.runs[foundLesson.courseId] ?? []
+    const matchedRun = runList.find((r) => r.id === checkpoint.runId)
+    if (matchedRun) matchedRun.seconds += delta
+
+    if (checkpoint.positionMs !== undefined) foundActivity.positionMs = checkpoint.positionMs
+    if (checkpoint.page !== undefined) foundActivity.page = checkpoint.page
+
+    // C07: Per-resource progress & lastResourceId
+    if (checkpoint.resourceId) {
+      const nowIso = new Date().toISOString()
+      if (!foundActivity.resourceProgress) foundActivity.resourceProgress = []
+      const existingEntry = foundActivity.resourceProgress.find(
+        (rp) => rp.resourceId === checkpoint.resourceId,
+      )
+      if (existingEntry) {
+        if (checkpoint.positionMs !== undefined) existingEntry.positionMs = checkpoint.positionMs
+        if (checkpoint.page !== undefined) existingEntry.page = checkpoint.page
+        existingEntry.updatedAt = nowIso
+      } else {
+        const entry: ResourceProgress = {
+          resourceId: checkpoint.resourceId,
+          updatedAt: nowIso,
+          ...(checkpoint.positionMs !== undefined ? { positionMs: checkpoint.positionMs } : {}),
+          ...(checkpoint.page !== undefined ? { page: checkpoint.page } : {}),
+        }
+        foundActivity.resourceProgress.push(entry)
+      }
+      foundActivity.lastResourceId = pickLatestResourceId(foundActivity.resourceProgress)
     }
 
     if (!foundLesson.runId) {
       foundLesson.runId = checkpoint.runId
     }
 
+    const snapshot = deepClone(foundActivity)
+    db.processedEvents[checkpoint.eventId] = snapshot
     recalculateProgress(foundLesson.id)
-    return deepClone(foundActivity)
+    return snapshot
   },
 
   async setLessonProgress(lessonId: string, body: LessonAction): Promise<Lesson> {
@@ -872,6 +1125,17 @@ export const mockLearningService = {
         message: 'Bài học này không bật đánh dấu hoàn thành thủ công.',
       })
     }
+    if (body.action === 'complete') {
+      const blockedByThreshold = lesson.activities.find(
+        (act) => act.required && act.minScorePercent != null && !act.completed,
+      )
+      if (blockedByThreshold) {
+        throw new ApiError(409, {
+          code: 'THRESHOLD_NOT_MET',
+          message: `Hoạt động "${blockedByThreshold.title}" yêu cầu đạt tối thiểu ${blockedByThreshold.minScorePercent}% trước khi hoàn thành bài.`,
+        })
+      }
+    }
     const targetCompleted = body.action === 'complete'
     for (const act of lesson.activities) {
       if (act.required || targetCompleted === false) {
@@ -880,7 +1144,7 @@ export const mockLearningService = {
     }
     if (!lesson.runId) lesson.runId = body.runId
     recalculateProgress(lesson.id)
-    return applyLessonStress(lesson)
+    return applyLessonStress(enrichLesson(db, lesson))
   },
 
   async listMarks(lessonId?: string): Promise<Mark[]> {
@@ -949,6 +1213,174 @@ export const mockLearningService = {
       outline.chapters.splice(Math.max(0, Math.min(move.index, outline.chapters.length)), 0, item)
       persistMockDb()
     }
+  },
+
+  // ================= API v1.1.0 CATALOGS & BATCH (C01, C02, C05) =================
+
+  async listPracticeActivities(params?: ListPracticeActivitiesParams): Promise<PracticeItem[]> {
+    await delay(110)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    const scenarios = getMockScenarios()
+    if (scenarios.emptyCourses) return []
+
+    const qNeedle = params?.q?.trim().toLowerCase() ?? ''
+    const items: PracticeItem[] = []
+
+    for (const rawCourse of db.courses) {
+      if (params?.courseId && rawCourse.id !== params.courseId) continue
+      const isExamBank = rawCourse.template === 'examPreparation'
+      if (params?.source === 'examBank' && !isExamBank) continue
+      if (params?.source === 'course' && isExamBank) continue
+
+      const course = applyCoursePersonaAndStress(rawCourse)
+      const outline = db.outlines[rawCourse.id]
+      if (!outline) continue
+
+      for (const ch of outline.chapters) {
+        for (const lsSummary of ch.lessons) {
+          if (lsSummary.status !== 'published') continue
+          const lesson = db.lessons[lsSummary.id]
+          if (!lesson) continue
+          const runId = resolveEffectiveRunId(db, rawCourse.id, lesson.runId)
+          for (const act of lesson.activities) {
+            if (act.type !== 'ACT07' && act.type !== 'ACT14') continue
+            if (qNeedle) {
+              const hay = `${act.title} ${course.title} ${ch.title} ${lesson.title}`.toLowerCase()
+              if (!hay.includes(qNeedle)) continue
+            }
+            items.push({
+              courseId: course.id,
+              lessonId: lesson.id,
+              activityId: act.id,
+              runId,
+              courseTitle: course.title,
+              courseTemplate: course.template ?? 'standard',
+              chapterTitle: ch.title,
+              lessonTitle: lesson.title,
+              activityTitle: act.title,
+              type: act.type,
+              estimatedSeconds: act.estimatedSeconds,
+            })
+          }
+        }
+      }
+    }
+
+    return deepClone(items)
+  },
+
+  async listDecks(params?: ListDecksParams): Promise<DeckSummary[]> {
+    await delay(110)
+    maybeThrowNetworkOrForbidden(false)
+    const db = getMockDb()
+    const scenarios = getMockScenarios()
+    if (scenarios.emptyCourses) return []
+
+    const qNeedle = params?.q?.trim().toLowerCase() ?? ''
+    const now = Date.now()
+    const reviewByCardId = new Map(
+      db.reviews.filter((r) => r.kind === 'card').map((r) => [r.targetId, r]),
+    )
+    const items: DeckSummary[] = []
+
+    for (const rawCourse of db.courses) {
+      if (params?.courseId && rawCourse.id !== params.courseId) continue
+      const course = applyCoursePersonaAndStress(rawCourse)
+      const outline = db.outlines[rawCourse.id]
+      if (!outline) continue
+
+      for (const ch of outline.chapters) {
+        for (const lsSummary of ch.lessons) {
+          if (lsSummary.status !== 'published') continue
+          const lesson = db.lessons[lsSummary.id]
+          if (!lesson) continue
+          const runId = resolveEffectiveRunId(db, rawCourse.id, lesson.runId)
+          for (const act of lesson.activities) {
+            if (act.type !== 'ACT08') continue
+            if (qNeedle) {
+              const hay = `${act.title} ${ch.title} ${course.title} ${lesson.title}`.toLowerCase()
+              if (!hay.includes(qNeedle)) continue
+            }
+            const cards = db.decks[act.id] ?? []
+            let dueCount = 0
+            let newCount = 0
+            for (const c of cards) {
+              const rev = reviewByCardId.get(c.id)
+              if (!rev) {
+                newCount += 1
+              } else if (new Date(rev.dueAt).getTime() <= now) {
+                dueCount += 1
+              }
+            }
+            items.push({
+              courseId: course.id,
+              lessonId: lesson.id,
+              activityId: act.id,
+              runId,
+              courseTitle: course.title,
+              chapterTitle: ch.title,
+              title: act.title,
+              cardCount: cards.length,
+              dueCount,
+              newCount,
+            })
+          }
+        }
+      }
+    }
+
+    return deepClone(items)
+  },
+
+  async listCardsBatch(activityIds: string[]): Promise<DeckGroup[]> {
+    await delay(110)
+    maybeThrowNetworkOrForbidden(true)
+    const dedup = Array.from(new Set(activityIds.map((id) => id.trim()).filter(Boolean)))
+    if (dedup.length === 0) {
+      throw new ApiError(422, {
+        code: 'VALIDATION_ERROR',
+        message: 'Cần truyền ít nhất 1 mã bộ thẻ (activityIds).',
+        errors: [{ field: 'activityIds', message: 'Không được rỗng.' }],
+      })
+    }
+    if (dedup.length > 50) {
+      throw new ApiError(422, {
+        code: 'TOO_MANY_IDS',
+        message: 'Tối đa 50 bộ thẻ trong một lần gọi listCardsBatch.',
+        errors: [{ field: 'activityIds', message: 'Vượt quá 50 ID.' }],
+      })
+    }
+
+    const db = getMockDb()
+    const accessibleCourseIds = new Set(db.courses.map((c) => c.id))
+    const groups: DeckGroup[] = []
+
+    for (const id of dedup) {
+      const found = findActivityById(id)
+      if (
+        !found ||
+        found.activity.type !== 'ACT08' ||
+        found.lesson.status !== 'published' ||
+        !accessibleCourseIds.has(found.lesson.courseId)
+      ) {
+        throw new ApiError(403, {
+          code: 'FORBIDDEN',
+          message: 'Bạn không còn quyền truy cập một hoặc nhiều bộ thẻ trong danh sách đã chọn.',
+          traceId: 'mock-batch-403',
+          errors: [],
+        })
+      }
+      groups.push({
+        courseId: found.lesson.courseId,
+        lessonId: found.lesson.id,
+        activityId: found.activity.id,
+        runId: resolveEffectiveRunId(db, found.lesson.courseId, found.lesson.runId),
+        cards: deepClone(db.decks[id] ?? []),
+      })
+    }
+
+    return groups
   },
 
   // ================= PHASE 2: PRACTICE & ATTEMPTS =================
@@ -1582,12 +2014,42 @@ export const mockLearningService = {
     if (!lesson) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy bài học.' })
     const activity: Activity = {
       ...input,
+      resources: materializeResources(input.resources),
       id: crypto.randomUUID(),
       completed: false,
       actualSeconds: 0,
+      lastResourceId: null,
+      resourceProgress: [],
+      lastDeckScorePercent: null,
     }
     lesson.activities.push(activity)
     recalculateProgress(lessonId)
+    return deepClone(activity)
+  },
+
+  async editActivity(activityId: string, input: ActivityInput): Promise<Activity> {
+    await delay(120)
+    const found = findActivityById(activityId)
+    if (!found) throw new ApiError(404, { code: 'NOT_FOUND', message: 'Không tìm thấy hoạt động.' })
+    const { lesson, activity } = found
+    const nextResources = materializeResources(input.resources, activity.resources)
+    const validIds = new Set(nextResources.map((r) => r.resourceId))
+    const nextProgress = (activity.resourceProgress ?? []).filter((rp) => validIds.has(rp.resourceId))
+    const nextLastResourceId =
+      activity.lastResourceId && validIds.has(activity.lastResourceId)
+        ? activity.lastResourceId
+        : pickLatestResourceId(nextProgress)
+
+    Object.assign(activity, {
+      ...input,
+      resources: nextResources,
+      resourceProgress: nextProgress,
+      lastResourceId: nextLastResourceId,
+    })
+    if (input.minScorePercent === undefined) {
+      delete activity.minScorePercent
+    }
+    recalculateProgress(lesson.id)
     return deepClone(activity)
   },
 
@@ -1606,9 +2068,13 @@ export const mockLearningService = {
   async savePaper(activityId: string, input: Paper): Promise<Paper> {
     await delay(140)
     const db = getMockDb()
-    db.papers[activityId] = deepClone(input)
+    const synced: Paper = {
+      ...deepClone(input),
+      questions: input.questions.map(syncPaperQuestionCompat),
+    }
+    db.papers[activityId] = synced
     persistMockDb()
-    return deepClone(input)
+    return deepClone(synced)
   },
 
   async saveDeck(activityId: string, input: Deck): Promise<Card[]> {

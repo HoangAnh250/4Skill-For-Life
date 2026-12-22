@@ -1,6 +1,7 @@
 import rawFixtures from './fixtures.json'
 import { ALL_WIDGETS } from '@/lib/format'
 import type {
+  Activity,
   AdminUser,
   Asset,
   Attempt,
@@ -28,7 +29,7 @@ import type {
 } from '@/api/types'
 import { DEFAULT_MOCK_SCENARIOS, type MockScenarios } from './scenarios'
 
-const STORAGE_KEY = '4sfl_mock_state_v7'
+const STORAGE_KEY = '4sfl_mock_state_v8'
 const SCENARIO_KEY = '4sfl_mock_scenarios_v1'
 
 export const OWNER_USER_ID = '00000000-0000-4000-8000-000000000002'
@@ -93,6 +94,28 @@ export interface MockDbState {
   invites: Invite[]
   adminUsers: AdminUser[]
   incidents: Incident[]
+  processedEvents: Record<string, Activity>
+}
+
+function makeDeterministicUuid(seedHex: string, index: number): string {
+  const tail = index.toString(16).padStart(12, '0').slice(-12)
+  const mid = seedHex.replace(/[^0-9a-f]/gi, '').padStart(4, '9').slice(0, 4).toLowerCase()
+  return `00000000-0000-4000-9${mid.slice(1, 4)}-${tail}`
+}
+
+function assignStableResourceIds(lessons: Record<string, Lesson>): void {
+  let seq = 1
+  for (const lesson of Object.values(lessons)) {
+    for (const act of lesson.activities) {
+      act.resources = (act.resources ?? []).map((res) => {
+        const rid = res.resourceId ?? makeDeterministicUuid(act.id.slice(-4), seq++)
+        return { ...res, resourceId: rid }
+      })
+      if (act.lastResourceId === undefined) act.lastResourceId = null
+      if (!act.resourceProgress) act.resourceProgress = []
+      if (act.lastDeckScorePercent === undefined) act.lastDeckScorePercent = null
+    }
+  }
 }
 
 function deepClone<T>(value: T): T {
@@ -381,6 +404,8 @@ export function createInitialMockDb(): MockDbState {
         type: 'speaking',
         prompt: 'Speaking Q1 · Read a Text Aloud (Chuẩn bị 45s · Đọc 45s): Đọc to đoạn thông báo bên trái rõ phát âm và ngữ điệu.',
         passage: 'Welcome to the Downtown Science Museum! Today, our special robotics exhibition opens at 10:30 A.M. on the third floor. Please remember that flash photography is not permitted inside the main gallery.',
+        prepSeconds: 45,
+        responseSeconds: 45,
         resources: [],
         tags: ['speaking', 'q1-2', 'prep:45', 'resp:45'],
       },
@@ -389,11 +414,14 @@ export function createInitialMockDb(): MockDbState {
         type: 'speaking',
         prompt: 'Speaking Q3 · Describe a Picture (Chuẩn bị 45s · Nói 30s): Mô tả chi tiết khung cảnh bức ảnh bên trái.',
         passage: 'Gợi ý mô tả tranh:\n• Tổng quan: Một nhà ga tàu điện đông đúc vào giờ cao điểm.\n• Trung tâm: Hành khách mang vali đang xem bảng lịch tàu chạy.\n• Hậu cảnh: Nhân viên mặc đồng phục đang hỗ trợ khách gần cổng soát vé.',
+        prepSeconds: 45,
+        responseSeconds: 30,
         resources: [
           {
             kind: 'image',
             title: 'Ảnh mô tả Q3 · A busy train station during rush hour',
             assetId: '00000000-0000-4000-8000-000000004901',
+            resourceId: '00000000-0000-4000-9401-000000004901',
           },
         ],
         tags: ['speaking', 'q3-4', 'prep:45', 'resp:30'],
@@ -402,6 +430,8 @@ export function createInitialMockDb(): MockDbState {
         id: '00000000-0000-4000-8000-000000004103',
         type: 'speaking',
         prompt: 'Speaking Q11 · Express an Opinion (Chuẩn bị 45s · Nói 60s): Do you prefer working in a large international corporation or a small startup? Give specific reasons.',
+        prepSeconds: 45,
+        responseSeconds: 60,
         resources: [],
         tags: ['speaking', 'q11', 'prep:45', 'resp:60'],
       },
@@ -410,11 +440,13 @@ export function createInitialMockDb(): MockDbState {
         type: 'writing',
         prompt: 'Writing Q1 · Write a Sentence Based on a Picture (8 phút cho 5 câu): Viết 1 câu hoàn chỉnh đúng ngữ pháp sử dụng cả 2 từ khóa: "laptop" và "review".',
         passage: 'Từ khóa bắt buộc: laptop / review\n(Bạn có thể chia thì hoặc thay đổi thứ tự hai từ khóa này.)',
+        minWords: 10,
         resources: [
           {
             kind: 'image',
             title: 'Ảnh Writing Q1 · Two colleagues reviewing slides on a laptop',
             assetId: '00000000-0000-4000-8000-000000004902',
+            resourceId: '00000000-0000-4000-9402-000000004902',
           },
         ],
         tags: ['writing', 'q1-5', 'minWords:10'],
@@ -424,6 +456,7 @@ export function createInitialMockDb(): MockDbState {
         type: 'writing',
         prompt: 'Writing Q6 · Respond to a Written Request (10 phút): Trả lời email khách hàng bên trái — xác nhận đổi lịch và đề xuất 2 khung giờ phù hợp.',
         passage: 'From: Hannah Kim <hannah.kim@clientcorp.com>\nTo: Project Team\nSubject: Rescheduling Friday Meeting\n\nHello,\nI am sorry for the short notice, but I have an urgent flight on Friday morning and cannot attend our 10:00 AM review meeting. Could we move it to early next week? Please suggest two available time slots and let me know if we need to prepare any extra documents.\nBest regards,\nHannah',
+        minWords: 80,
         resources: [],
         tags: ['writing', 'q6-7', 'minWords:80'],
       },
@@ -644,12 +677,16 @@ export function createInitialMockDb(): MockDbState {
         resources: [],
         tags: ['part6', 'sentence-insertion'],
       },
-      // PART 7: Double Passage (separated by --- so UI renders Văn bản 1 + Văn bản 2 cleanly!)
+      // PART 7: Double Passage (v1.1 explicit passages[] + v1.0 passage fallback)
       {
         id: '00000000-0000-4000-8000-000000005109',
         type: 'single',
         part: 7,
         group: 'p7-double-1',
+        passages: [
+          'NOTICE: Annual Tech Workshop\nDate: Friday, May 15\nTime: 9:00 AM – 4:00 PM (Check-in begins at 8:45 AM)\nLocation: Room 4, West Wing',
+          'EMAIL: Re: Workshop Registration\nFrom: Minh Tran <minh@company.com>\nTo: Events Team\nHi team, I registered for the May 15 workshop, but my train arrives at 9:10 AM. May I still join the first session in Room 4?',
+        ],
         passage: 'NOTICE: Annual Tech Workshop\nDate: Friday, May 15\nTime: 9:00 AM – 4:00 PM (Check-in begins at 8:45 AM)\nLocation: Room 4, West Wing\n---\nEMAIL: Re: Workshop Registration\nFrom: Minh Tran <minh@company.com>\nTo: Events Team\nHi team, I registered for the May 15 workshop, but my train arrives at 9:10 AM. May I still join the first session in Room 4?',
         prompt: 'According to the notice, what happens at 8:45 AM?',
         options: [
@@ -666,6 +703,10 @@ export function createInitialMockDb(): MockDbState {
         type: 'single',
         part: 7,
         group: 'p7-double-1',
+        passages: [
+          'NOTICE: Annual Tech Workshop\nDate: Friday, May 15\nTime: 9:00 AM – 4:00 PM (Check-in begins at 8:45 AM)\nLocation: Room 4, West Wing',
+          'EMAIL: Re: Workshop Registration\nFrom: Minh Tran <minh@company.com>\nTo: Events Team\nHi team, I registered for the May 15 workshop, but my train arrives at 9:10 AM. May I still join the first session in Room 4?',
+        ],
         passage: 'NOTICE: Annual Tech Workshop\nDate: Friday, May 15\nTime: 9:00 AM – 4:00 PM (Check-in begins at 8:45 AM)\nLocation: Room 4, West Wing\n---\nEMAIL: Re: Workshop Registration\nFrom: Minh Tran <minh@company.com>\nTo: Events Team\nHi team, I registered for the May 15 workshop, but my train arrives at 9:10 AM. May I still join the first session in Room 4?',
         prompt: 'Why did Minh Tran write the e-mail?',
         options: [
@@ -789,9 +830,10 @@ export function createInitialMockDb(): MockDbState {
       {
         id: VOCAB_DAY04_DECK_ID,
         type: 'ACT08',
-        title: 'Day 04 · Contracts & Negotiations',
+        title: 'Day 04 · Contracts & Negotiations (Ngưỡng 80%)',
         required: true,
-        estimatedSeconds: 300,
+        estimatedSeconds: 420,
+        minScorePercent: 80,
         resources: [],
         completed: false,
         actualSeconds: 0,
@@ -857,28 +899,67 @@ export function createInitialMockDb(): MockDbState {
     {
       id: '00000000-0000-4000-8000-000000006401',
       front: 'clause',
-      back: 'điều khoản (trong hợp đồng)',
+      back: 'điều khoản',
       example: 'Please review the confidentiality clause carefully before signing.',
     },
     {
       id: '00000000-0000-4000-8000-000000006402',
       front: 'mutual',
-      back: 'lẫn nhau, song phương',
+      back: 'lẫn nhau',
       example: 'Both parties reached a mutual agreement on the delivery schedule.',
     },
     {
       id: '00000000-0000-4000-8000-000000006403',
       front: 'amendment',
-      back: 'bản sửa đổi, phụ lục điều chỉnh',
+      back: 'bản sửa đổi',
       example: 'Any amendment to the contract must be approved in writing.',
     },
     {
       id: '00000000-0000-4000-8000-000000006404',
       front: 'terminate',
-      back: 'chấm dứt (hợp đồng/dịch vụ)',
+      back: 'chấm dứt',
       example: 'Either side may terminate the lease with thirty days notice.',
     },
+    {
+      id: '00000000-0000-4000-8000-000000006405',
+      front: 'comply',
+      back: 'tuân thủ',
+      example: 'All suppliers must comply with international safety standards.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006406',
+      front: 'renewal',
+      back: 'gia hạn',
+      example: 'The software license renewal is due at the end of June.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006407',
+      front: 'warranty',
+      back: 'bảo hành',
+      example: 'Each printer includes a two-year hardware warranty.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006408',
+      front: 'liability',
+      back: 'trách nhiệm pháp lý',
+      example: 'The contract limits the vendor liability for shipping delays.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006409',
+      front: 'signature',
+      back: 'chữ ký',
+      example: 'A director signature is required for purchases above five thousand dollars.',
+    },
+    {
+      id: '00000000-0000-4000-8000-000000006410',
+      front: 'consensus',
+      back: 'sự đồng thuận',
+      example: 'The board finally reached a consensus on the merger terms.',
+    },
   ]
+
+  // Assign deterministic resourceId & v1.1 fields to all lesson resources and activities
+  assignStableResourceIds(lessons)
 
   const now = Date.now()
   const dayMs = 86_400_000
@@ -1199,6 +1280,7 @@ export function createInitialMockDb(): MockDbState {
         expiresAt: new Date(now - 2 * dayMs).toISOString(),
       },
     ],
+    processedEvents: {},
   }
 }
 
@@ -1208,9 +1290,11 @@ let cachedScenarios: MockScenarios | null = null
 export function getMockDb(): MockDbState {
   if (cachedDb) return cachedDb
   try {
-    const saved = sessionStorage.getItem(STORAGE_KEY)
+    const saved = localStorage.getItem(STORAGE_KEY) ?? sessionStorage.getItem(STORAGE_KEY)
     if (saved) {
       cachedDb = JSON.parse(saved) as MockDbState
+      if (!cachedDb.processedEvents) cachedDb.processedEvents = {}
+      assignStableResourceIds(cachedDb.lessons)
       return cachedDb
     }
   } catch {
@@ -1224,9 +1308,13 @@ export function getMockDb(): MockDbState {
 export function persistMockDb(): void {
   if (!cachedDb) return
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cachedDb))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedDb))
   } catch {
-    // ignore
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cachedDb))
+    } catch {
+      // ignore
+    }
   }
 }
 

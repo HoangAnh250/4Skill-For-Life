@@ -22,6 +22,8 @@ import type {
   Course,
   CourseInput,
   Deck,
+  DeckGroup,
+  DeckSummary,
   Flags,
   Folder,
   FolderInput,
@@ -39,6 +41,8 @@ import type {
   LessonInput,
   Library,
   ListCoursesParams,
+  ListDecksParams,
+  ListPracticeActivitiesParams,
   Login,
   Mark,
   MarkInput,
@@ -48,6 +52,7 @@ import type {
   PersonalCard,
   Plan,
   PlanInput,
+  PracticeItem,
   Preferences,
   Preview,
   Profile,
@@ -97,7 +102,10 @@ export interface LearningService {
   deleteMark(markId: string): Promise<void>
   moveItem(courseId: string, move: Move): Promise<void>
 
-  // Phase 2
+  // Phase 2 + API v1.1.0 Catalogs (C01, C02, C05)
+  listPracticeActivities(params?: ListPracticeActivitiesParams): Promise<PracticeItem[]>
+  listDecks(params?: ListDecksParams): Promise<DeckSummary[]>
+  listCardsBatch(activityIds: string[]): Promise<DeckGroup[]>
   listAttempts(): Promise<AttemptSummary[]>
   startAttempt(activityId: string, body: Start): Promise<Attempt>
   getAttempt(attemptId: string): Promise<Attempt>
@@ -131,6 +139,7 @@ export interface LearningService {
   createLesson(chapterId: string, input: LessonInput): Promise<Lesson>
   editLesson(lessonId: string, input: LessonInput): Promise<Lesson>
   createActivity(lessonId: string, input: ActivityInput): Promise<Activity>
+  editActivity(activityId: string, input: ActivityInput): Promise<Activity>
   getAuthorPaper(activityId: string): Promise<Paper>
   savePaper(activityId: string, input: Paper): Promise<Paper>
   saveDeck(activityId: string, input: Deck): Promise<Card[]>
@@ -266,6 +275,55 @@ const httpLearningService: LearningService = {
   async moveItem(courseId, body) {
     await httpClient.PUT('/courses/{courseId}/order', { params: { path: { courseId } }, body })
   },
+  async listPracticeActivities(params) {
+    return unwrapResponse(
+      await httpClient.GET('/me/practice-activities', {
+        params: {
+          query: params
+            ? {
+                source: params.source,
+                courseId: params.courseId || undefined,
+                q: params.q?.trim() || undefined,
+              }
+            : undefined,
+        },
+      }),
+    )
+  },
+  async listDecks(params) {
+    return unwrapResponse(
+      await httpClient.GET('/me/decks', {
+        params: {
+          query: params
+            ? {
+                courseId: params.courseId || undefined,
+                q: params.q?.trim() || undefined,
+              }
+            : undefined,
+        },
+      }),
+    )
+  },
+  async listCardsBatch(activityIds) {
+    const dedup = Array.from(new Set(activityIds.map((id) => id.trim()).filter(Boolean)))
+    if (dedup.length === 0) return []
+    const CHUNK_SIZE = 50
+    const results: DeckGroup[] = []
+    for (let i = 0; i < dedup.length; i += CHUNK_SIZE) {
+      const chunk = dedup.slice(i, i + CHUNK_SIZE)
+      const groups = unwrapResponse(
+        await httpClient.GET('/cards', {
+          params: { query: { activityIds: chunk } },
+          querySerializer: (q) => {
+            const ids = Array.isArray(q.activityIds) ? q.activityIds : []
+            return `activityIds=${ids.map((id) => encodeURIComponent(String(id))).join(',')}`
+          },
+        }),
+      )
+      results.push(...groups)
+    }
+    return results
+  },
   async listAttempts() {
     return unwrapResponse(await httpClient.GET('/me/attempts'))
   },
@@ -383,6 +441,11 @@ const httpLearningService: LearningService = {
   async createActivity(id, body) {
     return unwrapResponse(
       await httpClient.POST('/lessons/{id}/activities', { params: { path: { id } }, body }),
+    )
+  },
+  async editActivity(id, body) {
+    return unwrapResponse(
+      await httpClient.PUT('/activities/{id}', { params: { path: { id } }, body }),
     )
   },
   async getAuthorPaper(id) {

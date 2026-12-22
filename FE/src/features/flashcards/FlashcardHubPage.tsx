@@ -18,66 +18,11 @@ import {
   X,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
+import type { DeckSummary } from '@/api/types'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
-
-interface DeckActivityItem {
-  courseId: string
-  courseTitle: string
-  chapterTitle: string
-  lessonId: string
-  activityId: string
-  title: string
-  cardCount: number
-}
-
-async function discoverDecks(): Promise<DeckActivityItem[]> {
-  const courses = await learningService.listCourses({ tab: 'all' })
-  const perCourse = await Promise.all(
-    courses.map(async (course) => {
-      try {
-        const outline = await learningService.getOutline(course.id)
-        const lessonRefs = outline.chapters.flatMap((ch) =>
-          ch.lessons.map((ls) => ({ chapterTitle: ch.title, lessonId: ls.id })),
-        )
-        const lessons = await Promise.all(
-          lessonRefs.map(async (ref) => {
-            try {
-              const lesson = await learningService.getLesson(ref.lessonId)
-              return { chapterTitle: ref.chapterTitle, lesson }
-            } catch {
-              return null
-            }
-          }),
-        )
-        const deckActs = lessons.flatMap((entry) => {
-          if (!entry) return []
-          return entry.lesson.activities
-            .filter((act) => act.type === 'ACT08')
-            .map((act) => ({
-              courseId: course.id,
-              courseTitle: course.title,
-              chapterTitle: entry.chapterTitle,
-              lessonId: entry.lesson.id,
-              activityId: act.id,
-              title: act.title,
-            }))
-        })
-        return await Promise.all(
-          deckActs.map(async (item) => {
-            const cards = await learningService.listCards(item.activityId)
-            return { ...item, cardCount: cards.length }
-          }),
-        )
-      } catch {
-        return [] as DeckActivityItem[]
-      }
-    }),
-  )
-  return perCourse.flat()
-}
 
 function speakEnglish(text: string) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
@@ -111,7 +56,7 @@ export function FlashcardHubPage() {
 
   const decksQuery = useQuery({
     queryKey: ['flashcard-decks'],
-    queryFn: discoverDecks,
+    queryFn: () => learningService.listDecks(),
   })
 
   const personalQuery = useQuery({
@@ -189,7 +134,7 @@ export function FlashcardHubPage() {
   const groupedByCourse = useMemo(() => {
     const map = new Map<
       string,
-      { courseId: string; courseTitle: string; items: DeckActivityItem[] }
+      { courseId: string; courseTitle: string; items: DeckSummary[] }
     >()
     for (const d of filteredDecks) {
       const existing = map.get(d.courseId)
@@ -368,6 +313,22 @@ export function FlashcardHubPage() {
                             <p className="mt-1 font-mono-num text-[13px] font-normal text-[var(--text-muted)]">
                               {deck.cardCount} thẻ từ vựng
                             </p>
+                            {/* C02: Keep dueCount (rated & due) strictly separate from newCount (never rated) */}
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {deck.dueCount > 0 && (
+                                <Badge tone="warning" className="font-mono-num">
+                                  {deck.dueCount} đến hạn
+                                </Badge>
+                              )}
+                              {(deck.newCount ?? 0) > 0 && (
+                                <Badge tone="info" className="font-mono-num">
+                                  {deck.newCount} thẻ mới
+                                </Badge>
+                              )}
+                              {deck.dueCount === 0 && (deck.newCount ?? 0) === 0 && deck.cardCount > 0 && (
+                                <Badge tone="success">Đã ôn theo lịch</Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
 

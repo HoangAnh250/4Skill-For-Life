@@ -303,12 +303,16 @@ export function ExamAttemptPage() {
   const stimulusAudio = currentQuestion?.resources.filter((r) => r.kind === 'audio') ?? []
   const stimulusImages = currentQuestion?.resources.filter((r) => r.kind === 'image') ?? []
   const passageBlocks = useMemo(() => {
+    // C04: Prefer explicit passages[] from v1.1; fallback to --- delimiter in passage
+    if (currentQuestion?.passages && currentQuestion.passages.length > 0) {
+      return currentQuestion.passages.map((b) => b.trim()).filter(Boolean)
+    }
     if (!currentQuestion?.passage) return []
     return currentQuestion.passage
       .split(/\n---\n/)
       .map((block) => block.trim())
       .filter(Boolean)
-  }, [currentQuestion?.passage])
+  }, [currentQuestion?.passages, currentQuestion?.passage])
 
   const currentSection = currentQuestion ? getQuestionSection(currentQuestion) : undefined
   const isPart2 = currentQuestion?.part === 2

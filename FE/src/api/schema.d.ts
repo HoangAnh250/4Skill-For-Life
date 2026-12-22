@@ -1218,7 +1218,7 @@ export interface paths {
         get?: never;
         /**
          * Save progress
-         * @description Access — self
+         * @description Current learner only. See README.md for ACT08 completion and per-resource progress.
          */
         put: operations["saveProgress"];
         post?: never;
@@ -1460,6 +1460,66 @@ export interface paths {
          * @description Access — self
          */
         get: operations["courseStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/practice-activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List accessible practice activities
+         * @description Published quizzes and exams visible to this user. examBank selects examPreparation courses. Filters combine with AND.
+         */
+        get: operations["listPracticeActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/decks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List accessible decks
+         * @description Published ACT08 decks visible to this user. Counts are personal. A null runId requires startRun before saving progress.
+         */
+        get: operations["listDecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Load ordered groups of cards
+         * @description Comma-separated activity IDs. Preserve first occurrence order. Reject the entire request with 403 on inaccessible decks. 422 over 50 IDs.
+         */
+        get: operations["listCardsBatch"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1723,6 +1783,20 @@ export interface components {
             /** Format: uuid */
             id: string;
             progress: components["schemas"]["Progress"];
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: uuid */
+            runId?: string | null;
+            activityTypes?: components["schemas"]["ActivityType"][];
+            deckIds?: string[];
+            cardCount?: number;
+            primaryExamActivity?: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                /** @enum {string} */
+                type: "ACT07" | "ACT14";
+            };
         };
         Chapter: {
             title: string;
@@ -1733,6 +1807,8 @@ export interface components {
         Outline: {
             course: components["schemas"]["Course"];
             chapters: components["schemas"]["Chapter"][];
+            /** Format: uuid */
+            runId?: string | null;
         };
         Move: {
             /** @enum {string} */
@@ -1753,6 +1829,11 @@ export interface components {
             /** Format: uri */
             url?: string;
             durationSeconds?: number;
+            /**
+             * Format: uuid
+             * @description Stable across rename and reorder. Required for per-resource resume.
+             */
+            resourceId?: string;
         } & ({
             /** @enum {unknown} */
             kind?: "pdf" | "image" | "audio";
@@ -1773,7 +1854,7 @@ export interface components {
             type: components["schemas"]["ActivityType"];
             required: boolean;
             estimatedSeconds: number;
-            resources: components["schemas"]["Resource"][];
+            resources: components["schemas"]["ResourceInput"][];
             text?: string;
             cues?: components["schemas"]["Cue"][];
             minWatchPercent?: number;
@@ -1800,6 +1881,10 @@ export interface components {
             actualSeconds: number;
             positionMs?: number;
             page?: number;
+            /** Format: uuid */
+            lastResourceId?: string | null;
+            resourceProgress?: components["schemas"]["ResourceProgress"][];
+            lastDeckScorePercent?: number | null;
         };
         Lesson: {
             title: string;
@@ -1814,8 +1899,19 @@ export interface components {
             chapterId: string;
             /** Format: uuid */
             courseId: string;
+            /** Format: uuid */
             runId: string | null;
             activities: components["schemas"]["Activity"][];
+            activityTypes?: components["schemas"]["ActivityType"][];
+            deckIds?: string[];
+            cardCount?: number;
+            primaryExamActivity?: {
+                /** Format: uuid */
+                id: string;
+                title: string;
+                /** @enum {string} */
+                type: "ACT07" | "ACT14";
+            };
         };
         FolderInput: {
             name: string;
@@ -1930,10 +2026,14 @@ export interface components {
             passage?: string;
             part?: number;
             options?: components["schemas"]["Option"][];
-            resources: components["schemas"]["Resource"][];
+            resources: components["schemas"]["ResourceInput"][];
             tags: string[];
             answer?: string[];
             explanation?: string;
+            prepSeconds?: number;
+            responseSeconds?: number;
+            minWords?: number;
+            passages?: string[];
         };
         Question: {
             /** @enum {string} */
@@ -1947,6 +2047,10 @@ export interface components {
             tags: string[];
             /** Format: uuid */
             id: string;
+            prepSeconds?: number;
+            responseSeconds?: number;
+            minWords?: number;
+            passages?: string[];
         };
         Paper: {
             title: string;
@@ -2073,6 +2177,7 @@ export interface components {
             progress: components["schemas"]["Progress"];
             seconds: number;
         };
+        /** @description Use resourceId for individual media. ACT08 complete requires deckCompletion. Reject empty, duplicate or incomplete coverage. Replay an identical eventId once only. A below-threshold round returns 200 with its score and does not newly complete the activity. */
         Checkpoint: {
             /** Format: uuid */
             runId: string;
@@ -2084,6 +2189,9 @@ export interface components {
             watched?: components["schemas"]["Span"][];
             /** @enum {string} */
             action: "save" | "complete" | "reopen";
+            /** Format: uuid */
+            resourceId?: string;
+            deckCompletion?: components["schemas"]["DeckCompletion"];
         };
         Span: {
             startMs: number;
@@ -2241,6 +2349,100 @@ export interface components {
             imageId?: string;
             /** Format: uuid */
             courseId: string;
+        };
+        PracticeItem: {
+            /** Format: uuid */
+            courseId: string;
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: uuid */
+            activityId: string;
+            /** Format: uuid */
+            runId: string | null;
+            courseTitle: string;
+            /** @enum {string} */
+            courseTemplate: "standard" | "dayBased" | "skillBased" | "practice" | "examPreparation" | "vocabulary" | "custom";
+            chapterTitle: string;
+            lessonTitle: string;
+            activityTitle: string;
+            /** @enum {string} */
+            type: "ACT07" | "ACT14";
+            estimatedSeconds: number;
+        };
+        DeckSummary: {
+            /** Format: uuid */
+            courseId: string;
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: uuid */
+            activityId: string;
+            /** Format: uuid */
+            runId: string | null;
+            courseTitle: string;
+            chapterTitle: string;
+            title: string;
+            cardCount: number;
+            dueCount: number;
+            /** @description Cards with no previous rating. Excluded from dueCount. */
+            newCount?: number;
+        };
+        DeckGroup: {
+            /** Format: uuid */
+            courseId: string;
+            /** Format: uuid */
+            lessonId: string;
+            /** Format: uuid */
+            activityId: string;
+            /** Format: uuid */
+            runId: string | null;
+            cards: components["schemas"]["Card"][];
+        };
+        ResourceInput: {
+            /** @enum {string} */
+            kind: "youtube" | "driveVideo" | "external" | "audio" | "pdf" | "image";
+            title: string;
+            /** Format: uuid */
+            assetId?: string;
+            youtubeId?: string;
+            /** Format: uri */
+            url?: string;
+            durationSeconds?: number;
+            /**
+             * Format: uuid
+             * @description Omit when creating. Preserve on edits only for the same parent and source.
+             */
+            resourceId?: string;
+        } & ({
+            /** @enum {unknown} */
+            kind?: "pdf" | "image" | "audio";
+        } | {
+            /** @constant */
+            kind?: "youtube";
+        } | {
+            /** @enum {unknown} */
+            kind?: "driveVideo" | "external";
+        });
+        ResourceProgress: {
+            /** Format: uuid */
+            resourceId: string;
+            positionMs?: number;
+            page?: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CardOutcome: {
+            /** Format: uuid */
+            cardId: string;
+            response?: string;
+        };
+        /** @description One outcome per distinct card in the whole deck. Flip records revealed cards including again, even without SRS. For mc/write send selected or typed text in response. Server scores against the opposite face and applies minScorePercent when present. */
+        DeckCompletion: {
+            /** @enum {string} */
+            mode: "flip" | "mc" | "write";
+            /** @enum {string} */
+            direction: "frontToBack" | "backToFront";
+            srsEnabled: boolean;
+            outcomes: components["schemas"]["CardOutcome"][];
         };
     };
     responses: {
@@ -5577,6 +5779,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stats"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            410: components["responses"]["Error410"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listPracticeActivities: {
+        parameters: {
+            query?: {
+                source?: "examBank" | "course";
+                courseId?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example [] */
+                    "application/json": components["schemas"]["PracticeItem"][];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            410: components["responses"]["Error410"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listDecks: {
+        parameters: {
+            query?: {
+                courseId?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example [] */
+                    "application/json": components["schemas"]["DeckSummary"][];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            410: components["responses"]["Error410"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    listCardsBatch: {
+        parameters: {
+            query: {
+                activityIds: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example [] */
+                    "application/json": components["schemas"]["DeckGroup"][];
                 };
             };
             400: components["responses"]["Error400"];

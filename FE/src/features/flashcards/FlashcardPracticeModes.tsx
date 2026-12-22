@@ -7,9 +7,16 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react'
-import type { Card as FlashCard, ReviewInput } from '@/api/types'
+import type { Card as FlashCard, CardOutcome, ReviewInput } from '@/api/types'
 import { Badge, Button, Card, ProgressBar } from '@/components/ui/Primitives'
 import { cn } from '@/lib/cn'
+
+export interface DeckRoundStatus {
+  activityId: string
+  completed: boolean
+  lastDeckScorePercent: number | null
+  minScorePercent?: number
+}
 
 const FALLBACK_DISTRACTORS: Array<{ front: string; back: string }> = [
   { front: 'invoice', back: 'hóa đơn thanh toán' },
@@ -48,13 +55,24 @@ function maskWordInExample(example: string, word: string): { masked: string; has
 export function FlashcardMultipleChoiceMode({
   cards,
   swapSides,
+  srsEnabled,
+  isPartialSubset,
+  roundStatuses,
   onRateCard,
+  onRecordOutcome,
+  onResetRound,
 }: {
   cards: FlashCard[]
   swapSides: boolean
+  srsEnabled: boolean
+  isPartialSubset: boolean
+  roundStatuses?: DeckRoundStatus[]
   onRateCard: (cardId: string, rating: ReviewInput['rating']) => void
+  onRecordOutcome: (cardId: string, outcome: CardOutcome, mode: 'mc' | 'write', direction: 'frontToBack' | 'backToFront') => void
+  onResetRound: () => void
 }) {
   const [queue, setQueue] = useState<FlashCard[]>(cards)
+  const [isWrongRetryRound, setIsWrongRetryRound] = useState(false)
   const [idx, setIdx] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
@@ -62,6 +80,7 @@ export function FlashcardMultipleChoiceMode({
 
   useEffect(() => {
     setQueue(cards)
+    setIsWrongRetryRound(false)
     setIdx(0)
     setPicked(null)
     setCorrectCount(0)
@@ -70,6 +89,7 @@ export function FlashcardMultipleChoiceMode({
 
   const finished = queue.length > 0 && idx >= queue.length
   const current = !finished ? queue[idx] : undefined
+  const direction: 'frontToBack' | 'backToFront' = swapSides ? 'backToFront' : 'frontToBack'
 
   const options = useMemo(() => {
     if (!current) return []
@@ -97,10 +117,13 @@ export function FlashcardMultipleChoiceMode({
     const isCorrect = optText === correctAnswer
     if (isCorrect) {
       setCorrectCount((c) => c + 1)
-      onRateCard(current.id, 'good')
+      if (srsEnabled) onRateCard(current.id, 'good')
     } else {
       setWrongCards((prev) => (prev.some((w) => w.id === current.id) ? prev : [...prev, current]))
-      onRateCard(current.id, 'again')
+      if (srsEnabled) onRateCard(current.id, 'again')
+    }
+    if (!isWrongRetryRound && !isPartialSubset) {
+      onRecordOutcome(current.id, { cardId: current.id, response: optText }, 'mc', direction)
     }
   }
 
@@ -140,13 +163,34 @@ export function FlashcardMultipleChoiceMode({
           Hoàn thành vòng Trắc nghiệm!
         </h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Trả lời đúng <strong className="font-mono-num text-[var(--status-success)]">{correctCount}/{queue.length}</strong> câu ({pct}%). Kết quả đã được cập nhật vào lịch ôn SRS.
+          Trả lời đúng <strong className="font-mono-num text-[var(--status-success)]">{correctCount}/{queue.length}</strong> câu ({pct}%).{' '}
+          {srsEnabled ? 'Kết quả đã được cập nhật vào lịch ôn SRS.' : 'Đang tắt SRS (không cập nhật lịch ôn).'}
         </p>
+        {roundStatuses && roundStatuses.length > 0 && !isWrongRetryRound && !isPartialSubset && (
+          <div className="mx-auto max-w-md space-y-1.5 text-xs">
+            {roundStatuses.map((st) => (
+              <div
+                key={st.activityId}
+                className={cn(
+                  'rounded-lg border px-3 py-2 font-medium',
+                  st.completed
+                    ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                    : 'border-[var(--status-warning)]/40 bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+                )}
+              >
+                {st.completed
+                  ? `Đã đạt hoàn thành bộ thẻ${st.lastDeckScorePercent !== null ? ` (${st.lastDeckScorePercent}%)` : ''}`
+                  : `Chưa đạt ngưỡng hoàn thành (${st.lastDeckScorePercent ?? pct}%${st.minScorePercent != null ? ` / yêu cầu ${st.minScorePercent}%` : ''})`}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
           {wrongCards.length > 0 && (
             <Button
               onClick={() => {
                 setQueue(wrongCards)
+                setIsWrongRetryRound(true)
                 setWrongCards([])
                 setCorrectCount(0)
                 setIdx(0)
@@ -159,7 +203,9 @@ export function FlashcardMultipleChoiceMode({
           <Button
             variant="secondary"
             onClick={() => {
+              onResetRound()
               setQueue(cards)
+              setIsWrongRetryRound(false)
               setWrongCards([])
               setCorrectCount(0)
               setIdx(0)
@@ -283,13 +329,24 @@ export function FlashcardMultipleChoiceMode({
 /** QUIZLET WRITE & FILL-IN-THE-BLANK MODE */
 export function FlashcardWriteMode({
   cards,
+  srsEnabled,
+  isPartialSubset,
+  roundStatuses,
   onRateCard,
+  onRecordOutcome,
+  onResetRound,
 }: {
   cards: FlashCard[]
+  srsEnabled: boolean
+  isPartialSubset: boolean
+  roundStatuses?: DeckRoundStatus[]
   onRateCard: (cardId: string, rating: ReviewInput['rating']) => void
+  onRecordOutcome: (cardId: string, outcome: CardOutcome, mode: 'mc' | 'write', direction: 'frontToBack' | 'backToFront') => void
+  onResetRound: () => void
 }) {
   const [subMode, setSubMode] = useState<'meaning' | 'blank'>('meaning')
   const [queue, setQueue] = useState<FlashCard[]>(cards)
+  const [isWrongRetryRound, setIsWrongRetryRound] = useState(false)
   const [idx, setIdx] = useState(0)
   const [answer, setAnswer] = useState('')
   const [hintLevel, setHintLevel] = useState(0)
@@ -302,6 +359,7 @@ export function FlashcardWriteMode({
 
   useEffect(() => {
     setQueue(cards)
+    setIsWrongRetryRound(false)
     setIdx(0)
     setAnswer('')
     setHintLevel(0)
@@ -336,18 +394,22 @@ export function FlashcardWriteMode({
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault()
     if (!current) return
-    const normalizedUser = answer.trim().toLowerCase()
-    const normalizedTarget = current.front.trim().toLowerCase()
+    const rawUser = answer.trim()
+    const normalizedUser = rawUser.normalize('NFC').replace(/\s+/g, ' ').toLowerCase()
+    const normalizedTarget = current.front.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
 
     if (!normalizedUser) return
     if (normalizedUser === normalizedTarget) {
       setStatus('correct')
       setCorrectCount((c) => c + 1)
-      onRateCard(current.id, hintLevel > 0 ? 'hard' : 'good')
+      if (srsEnabled) onRateCard(current.id, hintLevel > 0 ? 'hard' : 'good')
     } else {
       setStatus('wrong')
       setWrongCards((prev) => (prev.some((w) => w.id === current.id) ? prev : [...prev, current]))
-      onRateCard(current.id, 'again')
+      if (srsEnabled) onRateCard(current.id, 'again')
+    }
+    if (!isWrongRetryRound && !isPartialSubset) {
+      onRecordOutcome(current.id, { cardId: current.id, response: rawUser }, 'write', 'backToFront')
     }
   }
 
@@ -355,7 +417,10 @@ export function FlashcardWriteMode({
     if (!current) return
     setCorrectCount((c) => c + 1)
     setWrongCards((prev) => prev.filter((w) => w.id !== current.id))
-    onRateCard(current.id, 'good')
+    if (srsEnabled) onRateCard(current.id, 'good')
+    if (!isWrongRetryRound && !isPartialSubset) {
+      onRecordOutcome(current.id, { cardId: current.id, response: current.front }, 'write', 'backToFront')
+    }
     advance()
   }
 
@@ -370,13 +435,34 @@ export function FlashcardWriteMode({
           Hoàn thành phiên luyện Gõ chữ!
         </h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Gõ chính xác <strong className="font-mono-num text-[var(--status-success)]">{correctCount}/{queue.length}</strong> từ ({pct}%).
+          Gõ chính xác <strong className="font-mono-num text-[var(--status-success)]">{correctCount}/{queue.length}</strong> từ ({pct}%).{' '}
+          {srsEnabled ? 'Đã cập nhật lịch ôn SRS.' : 'Đang tắt SRS (không gọi rateCard).'}
         </p>
+        {roundStatuses && roundStatuses.length > 0 && !isWrongRetryRound && !isPartialSubset && (
+          <div className="mx-auto max-w-md space-y-1.5 text-xs">
+            {roundStatuses.map((st) => (
+              <div
+                key={st.activityId}
+                className={cn(
+                  'rounded-lg border px-3 py-2 font-medium',
+                  st.completed
+                    ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                    : 'border-[var(--status-warning)]/40 bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+                )}
+              >
+                {st.completed
+                  ? `Đã đạt hoàn thành bộ thẻ${st.lastDeckScorePercent !== null ? ` (${st.lastDeckScorePercent}%)` : ''}`
+                  : `Chưa đạt ngưỡng hoàn thành (${st.lastDeckScorePercent ?? pct}%${st.minScorePercent != null ? ` / yêu cầu ${st.minScorePercent}%` : ''})`}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
           {wrongCards.length > 0 && (
             <Button
               onClick={() => {
                 setQueue(wrongCards)
+                setIsWrongRetryRound(true)
                 setWrongCards([])
                 setCorrectCount(0)
                 setIdx(0)
@@ -389,7 +475,9 @@ export function FlashcardWriteMode({
           <Button
             variant="secondary"
             onClick={() => {
+              onResetRound()
               setQueue(cards)
+              setIsWrongRetryRound(false)
               setWrongCards([])
               setCorrectCount(0)
               setIdx(0)
@@ -525,7 +613,15 @@ export function FlashcardWriteMode({
                     setWrongCards((prev) =>
                       prev.some((w) => w.id === current.id) ? prev : [...prev, current],
                     )
-                    onRateCard(current.id, 'again')
+                    if (srsEnabled) onRateCard(current.id, 'again')
+                    if (!isWrongRetryRound && !isPartialSubset) {
+                      onRecordOutcome(
+                        current.id,
+                        { cardId: current.id, response: '(không biết)' },
+                        'write',
+                        'backToFront',
+                      )
+                    }
                   }}
                 >
                   Không biết

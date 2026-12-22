@@ -15,78 +15,14 @@ import {
 } from 'lucide-react'
 import { learningService } from '@/api/service'
 import { SAMPLE_SUBMITTED_ATTEMPT_ID } from '@/api/mock/mockStore'
-import type { Course } from '@/api/types'
+import type { ListPracticeActivitiesParams, PracticeItem } from '@/api/types'
 import { formatDuration, formatScore } from '@/lib/format'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
 import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
 
-interface PracticeActivityItem {
-  courseId: string
-  courseTitle: string
-  courseTemplate: Course['template']
-  chapterTitle: string
-  lessonId: string
-  lessonTitle: string
-  activityId: string
-  activityTitle: string
-  type: 'ACT14' | 'ACT07'
-  estimatedSeconds: number
-  runId: string | null
-}
-
 type SourceTab = 'all' | 'exam_bank' | 'from_courses'
-
-async function discoverPracticeActivities(): Promise<PracticeActivityItem[]> {
-  const courses = await learningService.listCourses({ tab: 'all' })
-  const perCourse = await Promise.all(
-    courses.map(async (course) => {
-      try {
-        const outline = await learningService.getOutline(course.id)
-        const lessonRefs = outline.chapters.flatMap((ch) =>
-          ch.lessons.map((ls) => ({ chapterTitle: ch.title, lessonId: ls.id })),
-        )
-        const lessons = await Promise.all(
-          lessonRefs.map(async (ref) => {
-            try {
-              const lesson = await learningService.getLesson(ref.lessonId)
-              return { chapterTitle: ref.chapterTitle, lesson }
-            } catch {
-              return null
-            }
-          }),
-        )
-        const items: PracticeActivityItem[] = []
-        for (const entry of lessons) {
-          if (!entry) continue
-          const { chapterTitle, lesson } = entry
-          for (const act of lesson.activities) {
-            if (act.type === 'ACT14' || act.type === 'ACT07') {
-              items.push({
-                courseId: course.id,
-                courseTitle: course.title,
-                courseTemplate: course.template,
-                chapterTitle,
-                lessonId: lesson.id,
-                lessonTitle: lesson.title,
-                activityId: act.id,
-                activityTitle: act.title,
-                type: act.type,
-                estimatedSeconds: act.estimatedSeconds,
-                runId: lesson.runId,
-              })
-            }
-          }
-        }
-        return items
-      } catch {
-        return [] as PracticeActivityItem[]
-      }
-    }),
-  )
-  return perCourse.flat()
-}
 
 export function PracticeHubPage() {
   const navigate = useNavigate()
@@ -95,10 +31,31 @@ export function PracticeHubPage() {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('all')
   const [search, setSearch] = useState('')
 
-  const examsQuery = useQuery({
-    queryKey: ['practice-activities'],
-    queryFn: discoverPracticeActivities,
+  const apiFilters = useMemo<ListPracticeActivitiesParams | undefined>(() => {
+    const source =
+      sourceTab === 'exam_bank'
+        ? 'examBank'
+        : sourceTab === 'from_courses'
+          ? 'course'
+          : undefined
+    const courseId = selectedCourseId !== 'all' ? selectedCourseId : undefined
+    const q = search.trim() || undefined
+    if (!source && !courseId && !q) return undefined
+    return { source, courseId, q }
+  }, [sourceTab, selectedCourseId, search])
+
+  const allExamsQuery = useQuery({
+    queryKey: ['practice-activities', 'catalog'],
+    queryFn: () => learningService.listPracticeActivities(),
   })
+
+  const filteredExamsQuery = useQuery({
+    queryKey: ['practice-activities', apiFilters],
+    queryFn: () => learningService.listPracticeActivities(apiFilters),
+    enabled: Boolean(apiFilters),
+  })
+
+  const examsQuery = apiFilters ? filteredExamsQuery : allExamsQuery
 
   const attemptsQuery = useQuery({
     queryKey: ['attempts'],
@@ -106,7 +63,7 @@ export function PracticeHubPage() {
   })
 
   const startMutation = useMutation({
-    mutationFn: async (item: PracticeActivityItem) => {
+    mutationFn: async (item: PracticeItem) => {
       let runId = item.runId
       if (!runId) {
         const run = await learningService.startRun(item.courseId, {
@@ -129,7 +86,8 @@ export function PracticeHubPage() {
     },
   })
 
-  const allExams = examsQuery.data ?? []
+  const allExams = allExamsQuery.data ?? []
+  const filteredExams = (apiFilters ? filteredExamsQuery.data : allExamsQuery.data) ?? []
   const attempts = attemptsQuery.data ?? []
 
   const examBankCount = useMemo(
@@ -149,31 +107,18 @@ export function PracticeHubPage() {
     return Array.from(map.entries()).map(([id, title]) => ({ id, title }))
   }, [allExams])
 
-  const filteredExams = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return allExams.filter((item) => {
-      if (sourceTab === 'exam_bank' && item.courseTemplate !== 'examPreparation') return false
-      if (sourceTab === 'from_courses' && item.courseTemplate === 'examPreparation') return false
-      if (selectedCourseId !== 'all' && item.courseId !== selectedCourseId) return false
-      if (q) {
-        const haystack = `${item.activityTitle} ${item.courseTitle} ${item.chapterTitle} ${item.lessonTitle}`.toLowerCase()
-        if (!haystack.includes(q)) return false
-      }
-      return true
-    })
-  }, [allExams, sourceTab, selectedCourseId, search])
-
-  if (examsQuery.isLoading || attemptsQuery.isLoading) {
+  if (allExamsQuery.isLoading || attemptsQuery.isLoading) {
     return <PageSkeleton cards={3} />
   }
 
-  if (examsQuery.isError || attemptsQuery.isError) {
-    const err = examsQuery.error ?? attemptsQuery.error
+  if (examsQuery.isError || allExamsQuery.isError || attemptsQuery.isError) {
+    const err = examsQuery.error ?? allExamsQuery.error ?? attemptsQuery.error
     return (
       <ErrorState
         message={err instanceof Error ? err.message : 'Không thể tải danh sách đề luyện tập.'}
         onRetry={() => {
-          void examsQuery.refetch()
+          void allExamsQuery.refetch()
+          if (apiFilters) void filteredExamsQuery.refetch()
           void attemptsQuery.refetch()
         }}
       />

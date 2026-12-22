@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -16,6 +16,7 @@ import {
 import { learningService } from '@/api/service'
 import { isApiError, type Activity, type Mark, type MarkInput, type Preferences } from '@/api/types'
 import { canReorderCourse, isCourseOwner } from '@/lib/permissions'
+import { useActiveStudyTimer } from '@/lib/studyTimer'
 import { useUiStore } from '@/stores/useUiStore'
 import { useMediaStore } from '@/stores/useMediaStore'
 import { DevMockToolbar } from '@/components/dev/DevMockToolbar'
@@ -26,7 +27,7 @@ import {
   ToastViewport,
 } from '@/components/feedback/StateViews'
 import { Badge, Button } from '@/components/ui/Primitives'
-import { ResourceViewer } from './ResourceViewer'
+import { getResourceKey, ResourceViewer } from './ResourceViewer'
 import { LessonSidePanel } from './LessonSidePanel'
 import { cn } from '@/lib/cn'
 
@@ -59,6 +60,10 @@ export function LessonPlayerPage() {
   )
   const [runtimeForbidden, setRuntimeForbidden] = useState<string | null>(null)
   const autoSplitAppliedForLessonRef = useRef<string>('')
+  const hydratedLessonRef = useRef<string>('')
+  const runIdPromiseRef = useRef<Promise<string> | null>(null)
+  const resolvedRunIdRef = useRef<string | null>(null)
+  const isAudioPlaying = useMediaStore((s) => s.isPlaying)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -117,7 +122,11 @@ export function LessonPlayerPage() {
     setSplitEnabled(false)
     setSidePanelVisible(true)
     setResIndexByActivity({})
+    setPdfPages({})
     autoSplitAppliedForLessonRef.current = ''
+    hydratedLessonRef.current = ''
+    runIdPromiseRef.current = null
+    resolvedRunIdRef.current = null
     stopAllMedia()
   }, [lessonId, stopAllMedia])
 
@@ -132,6 +141,70 @@ export function LessonPlayerPage() {
   }, [runtimeForbidden, lessonQuery.isError, lessonQuery.error, stopAllMedia])
 
   const activities = lessonQuery.data?.activities ?? []
+
+  // Keep resolvedRunIdRef synced with latest lessonQuery runId
+  useEffect(() => {
+    if (lessonQuery.data?.runId) {
+      resolvedRunIdRef.current = lessonQuery.data.runId
+    }
+  }, [lessonQuery.data?.runId])
+
+  // C07: Hydrate per-resource selected track/PDF and saved positionMs/page on lesson load / F5 / device switch
+  useEffect(() => {
+    const lesson = lessonQuery.data
+    if (!lesson || lesson.id !== lessonId || hydratedLessonRef.current === lessonId) return
+    hydratedLessonRef.current = lessonId
+
+    const nextResIdx: Record<string, number> = {}
+    const nextPdfPages: Record<string, number> = {}
+    const mediaStore = useMediaStore.getState()
+
+    for (const act of lesson.activities) {
+      const resources = act.resources ?? []
+      if (resources.length === 0) continue
+
+      const progressByRid = new Map(
+        (act.resourceProgress ?? []).map((rp) => [rp.resourceId, rp]),
+      )
+
+      // Determine active resource index: use lastResourceId if still valid; if removed, pick first valid (0)
+      let chosenIdx = 0
+      if (act.lastResourceId) {
+        const matchIdx = resources.findIndex((r) => r.resourceId === act.lastResourceId)
+        chosenIdx = matchIdx >= 0 ? matchIdx : 0
+      }
+      nextResIdx[act.id] = chosenIdx
+
+      // Seed each valid resource's own saved positionMs / page (never carry over a deleted resource's position!)
+      resources.forEach((res, idx) => {
+        const resKey = getResourceKey(act.id, res, idx)
+        const rp = res.resourceId ? progressByRid.get(res.resourceId) : undefined
+        if (res.kind === 'pdf') {
+          if (rp?.page && rp.page >= 1) {
+            nextPdfPages[resKey] = rp.page
+          } else if (!act.resourceProgress?.length && idx === chosenIdx && act.page && act.page >= 1) {
+            nextPdfPages[resKey] = act.page
+          }
+        } else if (res.kind === 'audio') {
+          if (rp?.positionMs !== undefined && rp.positionMs >= 0) {
+            mediaStore.setTrackPosition(resKey, rp.positionMs / 1000, res.durationSeconds)
+          } else if (
+            !act.resourceProgress?.length &&
+            idx === chosenIdx &&
+            act.positionMs !== undefined &&
+            act.positionMs >= 0
+          ) {
+            mediaStore.setTrackPosition(resKey, act.positionMs / 1000, res.durationSeconds)
+          }
+        }
+      })
+    }
+
+    setResIndexByActivity((prev) => ({ ...nextResIdx, ...prev }))
+    if (Object.keys(nextPdfPages).length > 0) {
+      setPdfPages((prev) => ({ ...nextPdfPages, ...prev }))
+    }
+  }, [lessonQuery.data, lessonId])
 
   // Smart default Split View:
   // 1) Listening (ACT02 Audio + ACT03 PDF): Audio on LEFT (36%), PDF on RIGHT (64%)
@@ -174,8 +247,9 @@ export function LessonPlayerPage() {
       const resIdx = Number.isFinite(paramResIdx) && paramResIdx >= 0 ? paramResIdx : 0
       if (Number.isFinite(paramPage) && paramPage > 0) {
         const res = targetAct.resources[resIdx]
-        if (res?.assetId) {
-          setPdfPages((prev) => ({ ...prev, [res.assetId!]: paramPage }))
+        if (res) {
+          const rKey = getResourceKey(targetAct.id, res, resIdx)
+          setPdfPages((prev) => ({ ...prev, [rKey]: paramPage }))
         }
       }
     }
@@ -206,37 +280,104 @@ export function LessonPlayerPage() {
     },
   })
 
+  const ensureActiveRunId = useCallback(async (): Promise<string> => {
+    const existing = resolvedRunIdRef.current ?? lessonQuery.data?.runId
+    if (existing) return existing
+    if (!courseId) return crypto.randomUUID()
+    if (!runIdPromiseRef.current) {
+      runIdPromiseRef.current = learningService
+        .startRun(courseId, { kind: 'course', targetId: courseId })
+        .then((run) => {
+          resolvedRunIdRef.current = run.id
+          return run.id
+        })
+        .finally(() => {
+          runIdPromiseRef.current = null
+        })
+    }
+    return runIdPromiseRef.current
+  }, [courseId, lessonQuery.data?.runId])
+
+  // Single active study timer per LessonPlayerPage so Split View NEVER double-counts elapsedSeconds (C07)
+  const studyTimer = useActiveStudyTimer({
+    enabled: Boolean(lessonQuery.data) && !runtimeForbidden,
+    allowBackgroundMedia: isAudioPlaying,
+    flushIntervalSeconds: 60,
+    onPeriodicFlush: async (elapsedSeconds, eventId) => {
+      const targetAct = activities.find((a) => a.id === primaryActivityId) ?? activities[0]
+      if (!targetAct) return
+      const runId = await ensureActiveRunId()
+      const resIdx = getResIndex(targetAct.id)
+      const res = targetAct.resources[resIdx]
+      const resKey = res ? getResourceKey(targetAct.id, res, resIdx) : undefined
+      const page = res?.kind === 'pdf' && resKey ? (pdfPages[resKey] ?? 1) : undefined
+      const posSec =
+        res?.kind === 'audio' && resKey
+          ? useMediaStore.getState().positionsByAssetId[resKey]
+          : undefined
+      await learningService.saveProgress(targetAct.id, {
+        runId,
+        eventId,
+        elapsedSeconds,
+        ...(res?.resourceId ? { resourceId: res.resourceId } : {}),
+        ...(page !== undefined ? { page } : {}),
+        ...(posSec !== undefined ? { positionMs: Math.round(posSec * 1000) } : {}),
+        action: 'save',
+      })
+    },
+  })
+
   const saveProgressMutation = useMutation({
     mutationFn: async ({
       activity,
       action,
       page,
+      positionMs,
+      resourceId,
     }: {
       activity: Activity
       action: 'save' | 'complete' | 'reopen'
       page?: number
+      positionMs?: number
+      resourceId?: string
     }) => {
-      let activeRunId = lessonQuery.data?.runId
-      if (!activeRunId && courseId) {
-        const run = await learningService.startRun(courseId, {
-          kind: 'course',
-          targetId: courseId,
+      const activeRunId = await ensureActiveRunId()
+      const elapsedSeconds = studyTimer.consumeSeconds()
+      const eventId = crypto.randomUUID()
+      try {
+        return await learningService.saveProgress(activity.id, {
+          runId: activeRunId,
+          eventId,
+          elapsedSeconds,
+          ...(resourceId ? { resourceId } : {}),
+          ...(page !== undefined ? { page } : {}),
+          ...(positionMs !== undefined ? { positionMs } : {}),
+          action,
         })
-        activeRunId = run.id
+      } catch (err) {
+        studyTimer.restoreSeconds(elapsedSeconds)
+        throw err
       }
-      return learningService.saveProgress(activity.id, {
-        runId: activeRunId ?? crypto.randomUUID(),
-        eventId: crypto.randomUUID(),
-        elapsedSeconds: action === 'complete' ? 30 : 5,
-        page,
-        action,
-      })
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] })
-      if (courseId) void queryClient.invalidateQueries({ queryKey: ['outline', courseId] })
-      void queryClient.invalidateQueries({ queryKey: ['courses'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    onSuccess: (updated, vars) => {
+      // Patch lesson cache directly for 'save' so audio/PDF UI doesn't flash/remount
+      queryClient.setQueryData(
+        ['lesson', lessonId],
+        (prev: typeof lessonQuery.data) =>
+          prev
+            ? {
+                ...prev,
+                runId: resolvedRunIdRef.current ?? prev.runId,
+                activities: prev.activities.map((a) => (a.id === updated.id ? updated : a)),
+              }
+            : prev,
+      )
+      if (vars.action !== 'save') {
+        void queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] })
+        if (courseId) void queryClient.invalidateQueries({ queryKey: ['outline', courseId] })
+        void queryClient.invalidateQueries({ queryKey: ['courses'] })
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      }
     },
   })
 
@@ -357,9 +498,11 @@ export function LessonPlayerPage() {
         setResIndexFor(mark.activityId, mark.resourceIndex)
       }
       const act = activities.find((a) => a.id === mark.activityId)
-      const res = act?.resources[mark.resourceIndex ?? 0]
-      if (mark.page && res?.assetId) {
-        setPdfPages((prev) => ({ ...prev, [res.assetId!]: mark.page! }))
+      const resIdx = mark.resourceIndex ?? 0
+      const res = act?.resources[resIdx]
+      if (mark.page && act && res) {
+        const rKey = getResourceKey(act.id, res, resIdx)
+        setPdfPages((prev) => ({ ...prev, [rKey]: mark.page! }))
       }
     }
     setMobilePane('content')
@@ -377,9 +520,13 @@ export function LessonPlayerPage() {
   const primaryResIndex = getResIndex(primaryActivity?.id)
   const secondaryResIndex = getResIndex(secondaryActivity?.id)
   const currentPrimaryResource = primaryActivity?.resources[primaryResIndex]
+  const currentPrimaryResKey =
+    primaryActivity && currentPrimaryResource
+      ? getResourceKey(primaryActivity.id, currentPrimaryResource, primaryResIndex)
+      : undefined
   const currentPdfPage =
-    currentPrimaryResource?.kind === 'pdf' && currentPrimaryResource.assetId
-      ? (pdfPages[currentPrimaryResource.assetId] ?? 1)
+    currentPrimaryResource?.kind === 'pdf' && currentPrimaryResKey
+      ? (pdfPages[currentPrimaryResKey] ?? 1)
       : undefined
 
   return (
@@ -675,7 +822,24 @@ export function LessonPlayerPage() {
                     resourceIndex={primaryResIndex}
                     onSelectResourceIndex={(idx) => setResIndexFor(primaryActivity.id, idx)}
                     pdfPages={pdfPages}
-                    onChangePdfPage={(key, p) => setPdfPages((prev) => ({ ...prev, [key]: p }))}
+                    onChangePdfPage={(key, p, resourceId) => {
+                      setPdfPages((prev) => ({ ...prev, [key]: p }))
+                      saveProgressMutation.mutate({
+                        activity: primaryActivity,
+                        action: 'save',
+                        page: p,
+                        resourceId,
+                      })
+                    }}
+                    onSaveResourceProgress={(payload) => {
+                      saveProgressMutation.mutate({
+                        activity: primaryActivity,
+                        action: 'save',
+                        resourceId: payload.resourceId,
+                        positionMs: payload.positionMs,
+                        page: payload.page,
+                      })
+                    }}
                     canDownload={canDownload}
                     onForbidden={(msg) => setRuntimeForbidden(msg)}
                     onStartActivity={() => {
@@ -687,6 +851,7 @@ export function LessonPlayerPage() {
                       saveProgressMutation.mutate({
                         activity: primaryActivity,
                         action: primaryActivity.completed ? 'reopen' : 'complete',
+                        resourceId: currentPrimaryResource?.resourceId,
                         page: currentPdfPage,
                       })
                     }
@@ -721,7 +886,24 @@ export function LessonPlayerPage() {
                       resourceIndex={secondaryResIndex}
                       onSelectResourceIndex={(idx) => setResIndexFor(secondaryActivity.id, idx)}
                       pdfPages={pdfPages}
-                      onChangePdfPage={(key, p) => setPdfPages((prev) => ({ ...prev, [key]: p }))}
+                      onChangePdfPage={(key, p, resourceId) => {
+                        setPdfPages((prev) => ({ ...prev, [key]: p }))
+                        saveProgressMutation.mutate({
+                          activity: secondaryActivity,
+                          action: 'save',
+                          page: p,
+                          resourceId,
+                        })
+                      }}
+                      onSaveResourceProgress={(payload) => {
+                        saveProgressMutation.mutate({
+                          activity: secondaryActivity,
+                          action: 'save',
+                          resourceId: payload.resourceId,
+                          positionMs: payload.positionMs,
+                          page: payload.page,
+                        })
+                      }}
                       canDownload={canDownload}
                       onForbidden={(msg) => setRuntimeForbidden(msg)}
                       onStartActivity={() => {

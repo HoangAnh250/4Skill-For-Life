@@ -26,6 +26,8 @@ export type ActivityInput = Schemas['ActivityInput']
 export type Activity = Schemas['Activity']
 export type ActivityType = Schemas['ActivityType']
 export type Resource = Schemas['Resource']
+export type ResourceInput = Schemas['ResourceInput']
+export type ResourceProgress = Schemas['ResourceProgress']
 export type Permission = Schemas['Permission']
 export type Visibility = Schemas['Visibility']
 export type Skill = Schemas['Skill']
@@ -52,6 +54,8 @@ export type Deck = Schemas['Deck']
 export type RunInput = Schemas['RunInput']
 export type Run = Schemas['Run']
 export type Checkpoint = Schemas['Checkpoint']
+export type CardOutcome = Schemas['CardOutcome']
+export type DeckCompletion = Schemas['DeckCompletion']
 export type LessonAction = Schemas['LessonAction']
 export type MarkInput = Schemas['MarkInput']
 export type Mark = Schemas['Mark']
@@ -82,6 +86,22 @@ export type PersonalCard = Schemas['PersonalCard']
 export type ReviewInput = Schemas['ReviewInput']
 export type Review = Schemas['Review']
 export type Schedule = Schemas['Schedule']
+
+// API v1.1.0 Catalog & Batch schemas (C01, C02, C05)
+export type PracticeItem = Schemas['PracticeItem']
+export type DeckSummary = Schemas['DeckSummary']
+export type DeckGroup = Schemas['DeckGroup']
+
+export interface ListPracticeActivitiesParams {
+  source?: 'examBank' | 'course'
+  courseId?: string
+  q?: string
+}
+
+export interface ListDecksParams {
+  courseId?: string
+  q?: string
+}
 
 // Phase 3 Admin schemas
 export type InviteInput = Schemas['InviteInput']

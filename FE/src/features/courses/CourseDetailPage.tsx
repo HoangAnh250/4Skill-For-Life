@@ -131,15 +131,22 @@ export function CourseDetailPage() {
     },
   })
 
-  const outlineLessonIds = useMemo(
-    () => (outlineQuery.data?.chapters ?? []).flatMap((ch) => ch.lessons.map((l) => l.id)),
+  const outlineLessons = useMemo(
+    () => (outlineQuery.data?.chapters ?? []).flatMap((ch) => ch.lessons),
     [outlineQuery.data],
   )
+  const outlineLessonIds = useMemo(() => outlineLessons.map((l) => l.id), [outlineLessons])
   const isVocabCourseTemplate = outlineQuery.data?.course.template === 'vocabulary'
+
+  // C03: Skip N+1 getLesson/listCards fallback when LessonSummary already provides v1.1 metadata
+  const hasV11LessonMeta = useMemo(
+    () => outlineLessons.length > 0 && outlineLessons.every((ls) => ls.activityTypes !== undefined),
+    [outlineLessons],
+  )
 
   const lessonMetaQuery = useQuery({
     queryKey: ['course-lesson-meta', courseId, outlineLessonIds.join(',')],
-    enabled: Boolean(courseId) && outlineLessonIds.length > 0,
+    enabled: Boolean(courseId) && outlineLessonIds.length > 0 && !hasV11LessonMeta,
     queryFn: async () => {
       const map: Record<string, LessonMeta> = {}
       await Promise.all(
@@ -249,7 +256,22 @@ export function CourseDetailPage() {
   const isDayBased = course.template === 'dayBased'
   const isVocabCourse = course.template === 'vocabulary'
   const isExamCourse = course.template === 'examPreparation'
-  const lessonMetaMap = lessonMetaQuery.data ?? {}
+
+  // C03: Build lesson metadata directly from v1.1 LessonSummary (zero extra getLesson calls),
+  // preferring lesson.runId then outline.runId, falling back to lessonMetaQuery only for v1.0 servers.
+  const lessonMetaMap: Record<string, LessonMeta> = hasV11LessonMeta
+    ? Object.fromEntries(
+        allLessons.map(({ lesson }) => [
+          lesson.id,
+          {
+            deckIds: lesson.deckIds ?? [],
+            deckCardCount: lesson.cardCount ?? 0,
+            examActivity: lesson.primaryExamActivity,
+            runId: lesson.runId ?? outline.runId ?? null,
+          } satisfies LessonMeta,
+        ]),
+      )
+    : (lessonMetaQuery.data ?? {})
 
   const allVocabLessonIds = allLessons
     .filter(({ lesson }) => (lessonMetaMap[lesson.id]?.deckIds.length ?? 0) > 0)

@@ -23,13 +23,22 @@ import {
   Volume2,
 } from 'lucide-react'
 import { learningService } from '@/api/service'
-import type { Card as FlashCard, ReviewInput } from '@/api/types'
+import {
+  isApiError,
+  type Card as FlashCard,
+  type CardOutcome,
+  type DeckCompletion,
+  type DeckGroup,
+  type ReviewInput,
+} from '@/api/types'
 import { Badge, Button, Card, ProgressBar } from '@/components/ui/Primitives'
-import { EmptyState, ErrorState, PageSkeleton } from '@/components/feedback/StateViews'
+import { EmptyState, ErrorState, ForbiddenState, PageSkeleton } from '@/components/feedback/StateViews'
 import {
   FlashcardMultipleChoiceMode,
   FlashcardWriteMode,
+  type DeckRoundStatus,
 } from './FlashcardPracticeModes'
+import { useActiveStudyTimer } from '@/lib/studyTimer'
 import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
 
@@ -115,30 +124,66 @@ export function FlashcardStudyPage() {
   const [focusMode, setFocusMode] = useState(false)
   const [showTermsList, setShowTermsList] = useState(true)
   const [ratedMap, setRatedMap] = useState<Record<string, ReviewInput['rating']>>({})
+  const [revealedMap, setRevealedMap] = useState<Record<string, boolean>>({})
+  const [roundStatusesMap, setRoundStatusesMap] = useState<Record<string, DeckRoundStatus>>({})
   const [lastScheduledText, setLastScheduledText] = useState<string | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 
-  const cardsQuery = useQuery({
+  // C06 round tracking refs (per-deck idempotent eventId & outcome coverage)
+  const roundVersionRef = useRef(1)
+  const completedDecksInRoundRef = useRef<Set<string>>(new Set())
+  const pendingEventIdsRef = useRef<Map<string, string>>(new Map())
+  const quizOutcomesRef = useRef<Record<string, CardOutcome>>({})
+  const resolvedCourseRunsRef = useRef<Record<string, string>>({})
+
+  const targetDeckIds = useMemo(
+    () => (isPersonal ? [] : isMulti ? multiDeckIds : activityId ? [activityId] : []),
+    [isPersonal, isMulti, multiDeckIds, activityId],
+  )
+
+  const cardsQuery = useQuery<{ groups: DeckGroup[]; cards: FlashCard[] }>({
     queryKey: ['flashcards', activityId, decksParam],
+    retry: false,
     queryFn: async () => {
-      if (isPersonal) return learningService.personalCards()
-      if (isMulti) {
-        if (multiDeckIds.length === 0) return []
-        const lists = await Promise.all(multiDeckIds.map((id) => learningService.listCards(id)))
-        const dedup = new Map<string, FlashCard>()
-        for (const list of lists) {
-          for (const card of list) {
-            if (!dedup.has(card.id)) dedup.set(card.id, card)
-          }
-        }
-        return Array.from(dedup.values())
+      if (isPersonal) {
+        const cards = await learningService.personalCards()
+        return { groups: [], cards }
       }
-      return learningService.listCards(activityId)
+      if (targetDeckIds.length === 0) return { groups: [], cards: [] }
+      // C05: Use listCardsBatch for both single and merged decks so direct links & F5 have full runId/courseId context
+      const groups = await learningService.listCardsBatch(targetDeckIds)
+      const dedup = new Map<string, FlashCard>()
+      for (const g of groups) {
+        for (const card of g.cards) {
+          if (!dedup.has(card.id)) dedup.set(card.id, card)
+        }
+      }
+      return { groups, cards: Array.from(dedup.values()) }
     },
     enabled: Boolean(activityId),
   })
 
-  const rawCards = cardsQuery.data ?? []
+  // C05: Clear related caches immediately when 403 occurs on a batch
+  useEffect(() => {
+    if (cardsQuery.isError && isApiError(cardsQuery.error) && cardsQuery.error.status === 403) {
+      queryClient.removeQueries({ queryKey: ['flashcard-decks'] })
+      void queryClient.invalidateQueries({ queryKey: ['courses'] })
+      void queryClient.invalidateQueries({ queryKey: ['outline'] })
+    }
+  }, [cardsQuery.isError, cardsQuery.error, queryClient])
+
+  const deckGroups = cardsQuery.data?.groups ?? []
+  const rawCards = cardsQuery.data?.cards ?? []
+
+  const cardToGroupMap = useMemo(() => {
+    const map = new Map<string, DeckGroup>()
+    for (const g of deckGroups) {
+      for (const c of g.cards) {
+        if (!map.has(c.id)) map.set(c.id, g)
+      }
+    }
+    return map
+  }, [deckGroups])
 
   const studyCards: FlashCard[] = useMemo(() => {
     let list = [...rawCards]
@@ -156,17 +201,209 @@ export function FlashcardStudyPage() {
   const currentCard = !finished ? studyCards[index] : undefined
   const starredCount = Object.values(starredIds).filter(Boolean).length
 
+  const ensureRunIdForGroup = useCallback(async (group: DeckGroup): Promise<string> => {
+    if (group.runId) return group.runId
+    const cached = resolvedCourseRunsRef.current[group.courseId]
+    if (cached) return cached
+    const run = await learningService.startRun(group.courseId, {
+      kind: 'course',
+      targetId: group.courseId,
+    })
+    resolvedCourseRunsRef.current[group.courseId] = run.id
+    return run.id
+  }, [])
+
+  // Real active study timer (C06): pauses on hidden tab or >60s idle, periodic save <= 120s
+  const activeGroupForTimer =
+    (currentCard ? cardToGroupMap.get(currentCard.id) : undefined) ?? deckGroups[0]
+
+  const studyTimer = useActiveStudyTimer({
+    enabled: !isPersonal && deckGroups.length > 0 && !cardsQuery.isLoading && !cardsQuery.isError,
+    allowBackgroundMedia: false,
+    flushIntervalSeconds: 60,
+    onPeriodicFlush: async (elapsedSeconds, eventId) => {
+      if (!activeGroupForTimer) return
+      const runId = await ensureRunIdForGroup(activeGroupForTimer)
+      await learningService.saveProgress(activeGroupForTimer.activityId, {
+        runId,
+        eventId,
+        elapsedSeconds,
+        action: 'save',
+      })
+    },
+  })
+
+  const completeDeckGroup = useCallback(
+    async (group: DeckGroup, deckCompletion: DeckCompletion) => {
+      if (isPersonal || starredOnly || group.cards.length === 0) return
+      const roundKey = `${roundVersionRef.current}:${group.activityId}`
+      if (completedDecksInRoundRef.current.has(roundKey)) return
+      completedDecksInRoundRef.current.add(roundKey)
+
+      const eventId = pendingEventIdsRef.current.get(roundKey) ?? crypto.randomUUID()
+      pendingEventIdsRef.current.set(roundKey, eventId)
+      const elapsedSeconds = studyTimer.consumeSeconds()
+
+      try {
+        const runId = await ensureRunIdForGroup(group)
+        const updated = await learningService.saveProgress(group.activityId, {
+          runId,
+          eventId,
+          elapsedSeconds,
+          action: 'complete',
+          deckCompletion,
+        })
+        pendingEventIdsRef.current.delete(roundKey)
+        setRoundStatusesMap((prev) => ({
+          ...prev,
+          [group.activityId]: {
+            activityId: group.activityId,
+            completed: updated.completed,
+            lastDeckScorePercent: updated.lastDeckScorePercent ?? null,
+            minScorePercent: updated.minScorePercent,
+          },
+        }))
+
+        if (deckCompletion.mode !== 'flip' && updated.minScorePercent != null && !updated.completed) {
+          pushToast({
+            tone: 'warning',
+            title: `Chưa đạt ngưỡng ${updated.minScorePercent}%`,
+            description: `Điểm lượt này: ${updated.lastDeckScorePercent ?? 0}%. Bạn có thể ôn lại để đạt ngưỡng hoàn thành.`,
+          })
+        } else {
+          pushToast({
+            tone: 'success',
+            title: 'Đã ghi nhận hoàn thành bộ thẻ',
+            description:
+              updated.lastDeckScorePercent != null
+                ? `Điểm lượt này: ${updated.lastDeckScorePercent}% · Tiến độ khóa học đã cập nhật.`
+                : 'Tiến độ khóa học đã được cập nhật.',
+          })
+        }
+
+        void queryClient.invalidateQueries({ queryKey: ['flashcard-decks'] })
+        void queryClient.invalidateQueries({ queryKey: ['outline', group.courseId] })
+        void queryClient.invalidateQueries({ queryKey: ['lesson', group.lessonId] })
+        void queryClient.invalidateQueries({ queryKey: ['courses'] })
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      } catch (err) {
+        completedDecksInRoundRef.current.delete(roundKey)
+        studyTimer.restoreSeconds(elapsedSeconds)
+        if (isApiError(err) && err.status === 422) {
+          pendingEventIdsRef.current.delete(roundKey)
+          pushToast({
+            tone: 'warning',
+            title: 'Cấu trúc bộ thẻ đã thay đổi',
+            description: 'Đang tải lại danh sách thẻ mới nhất...',
+          })
+          void cardsQuery.refetch()
+          return
+        }
+        pushToast({
+          tone: 'danger',
+          title: 'Không thể lưu tiến độ hoàn thành bộ thẻ',
+          description: err instanceof Error ? err.message : 'Vui lòng thử lại.',
+        })
+      }
+    },
+    [isPersonal, starredOnly, studyTimer, ensureRunIdForGroup, pushToast, queryClient, cardsQuery],
+  )
+
+  const resetC06Round = useCallback(() => {
+    roundVersionRef.current += 1
+    completedDecksInRoundRef.current.clear()
+    pendingEventIdsRef.current.clear()
+    quizOutcomesRef.current = {}
+    setRatedMap({})
+    setRevealedMap({})
+    setRoundStatusesMap({})
+  }, [])
+
+  // Record reveal when answer face is opened in Flip mode (Rule 2A)
+  const handleToggleFlip = useCallback(() => {
+    setFlipped((prev) => {
+      const next = !prev
+      if (next && currentCard) {
+        setRevealedMap((rm) => (rm[currentCard.id] ? rm : { ...rm, [currentCard.id]: true }))
+      }
+      return next
+    })
+  }, [currentCard])
+
+  // C06 Flip completion watcher (Rule 1A: SRS ON -> all cards rated incl. again; Rule 2A: SRS OFF -> all cards revealed)
+  useEffect(() => {
+    if (studyMode !== 'flip' || isPersonal || starredOnly || deckGroups.length === 0) return
+    const direction: DeckCompletion['direction'] = swapSides ? 'backToFront' : 'frontToBack'
+    for (const group of deckGroups) {
+      if (group.cards.length === 0) continue
+      const roundKey = `${roundVersionRef.current}:${group.activityId}`
+      if (completedDecksInRoundRef.current.has(roundKey)) continue
+
+      const allEligible = trackSrsMode
+        ? group.cards.every((c) => Boolean(ratedMap[c.id]))
+        : group.cards.every((c) => Boolean(revealedMap[c.id]))
+
+      if (allEligible) {
+        void completeDeckGroup(group, {
+          mode: 'flip',
+          direction,
+          srsEnabled: trackSrsMode,
+          outcomes: group.cards.map((c) => ({ cardId: c.id })),
+        })
+      }
+    }
+  }, [
+    studyMode,
+    isPersonal,
+    starredOnly,
+    deckGroups,
+    trackSrsMode,
+    ratedMap,
+    revealedMap,
+    swapSides,
+    completeDeckGroup,
+  ])
+
+  // C06 MC & Write outcome recorder (Rule 3C: full-deck coverage -> server scores & applies minScorePercent)
+  const handleRecordQuizOutcome = useCallback(
+    (
+      cardId: string,
+      outcome: CardOutcome,
+      mode: 'mc' | 'write',
+      direction: 'frontToBack' | 'backToFront',
+    ) => {
+      if (isPersonal || starredOnly) return
+      quizOutcomesRef.current[cardId] = outcome
+      const group = cardToGroupMap.get(cardId)
+      if (!group || group.cards.length === 0) return
+      const allAnswered = group.cards.every((c) => Boolean(quizOutcomesRef.current[c.id]))
+      if (allAnswered) {
+        void completeDeckGroup(group, {
+          mode,
+          direction,
+          srsEnabled: trackSrsMode,
+          outcomes: group.cards.map((c) => quizOutcomesRef.current[c.id]),
+        })
+      }
+    },
+    [isPersonal, starredOnly, cardToGroupMap, trackSrsMode, completeDeckGroup],
+  )
+
   const rateMutation = useMutation({
     mutationFn: ({ cardId, rating }: { cardId: string; rating: ReviewInput['rating'] }) =>
       learningService.rateCard(cardId, { rating }),
     onSuccess: (review, vars) => {
       const nextDate = new Date(review.dueAt).toLocaleString('vi-VN')
       setRatedMap((prev) => ({ ...prev, [vars.cardId]: vars.rating }))
+      setRevealedMap((prev) => ({ ...prev, [vars.cardId]: true }))
       setLastScheduledText(`Đã lên lịch ôn lại "${review.title}" vào ${nextDate}`)
-      setFlipped(false)
-      setShowHint(false)
-      setIndex((i) => i + 1)
+      if (studyMode === 'flip') {
+        setFlipped(false)
+        setShowHint(false)
+        setIndex((i) => i + 1)
+      }
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
+      void queryClient.invalidateQueries({ queryKey: ['flashcard-decks'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
     onError: (err) => {
@@ -180,10 +417,10 @@ export function FlashcardStudyPage() {
 
   const handleRate = useCallback(
     (rating: ReviewInput['rating']) => {
-      if (!currentCard || rateMutation.isPending) return
+      if (!currentCard || rateMutation.isPending || !trackSrsMode) return
       rateMutation.mutate({ cardId: currentCard.id, rating })
     },
-    [currentCard, rateMutation],
+    [currentCard, rateMutation, trackSrsMode],
   )
 
   const goPrev = useCallback(() => {
@@ -230,7 +467,7 @@ export function FlashcardStudyPage() {
 
       if (e.code === 'Space') {
         e.preventDefault()
-        if (!finished && currentCard) setFlipped((f) => !f)
+        if (!finished && currentCard) handleToggleFlip()
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault()
         goPrev()
@@ -246,10 +483,23 @@ export function FlashcardStudyPage() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [studyMode, flipped, finished, currentCard, trackSrsMode, handleRate, goPrev, goNext])
+  }, [studyMode, flipped, finished, currentCard, trackSrsMode, handleRate, goPrev, goNext, handleToggleFlip])
 
   if (cardsQuery.isLoading) return <PageSkeleton cards={1} />
   if (cardsQuery.isError) {
+    if (isApiError(cardsQuery.error) && cardsQuery.error.status === 403) {
+      return (
+        <ForbiddenState
+          title="Không có quyền truy cập bộ thẻ này (403)"
+          description={cardsQuery.error.message}
+          action={
+            <Link to="/flashcards">
+              <Button variant="outline">Quay về danh sách Flashcard</Button>
+            </Link>
+          }
+        />
+      )
+    }
     return (
       <ErrorState
         message={
@@ -263,6 +513,8 @@ export function FlashcardStudyPage() {
   }
 
   const reviewedCount = Object.keys(ratedMap).length
+  const revealedCount = Object.keys(revealedMap).length
+  const roundStatuses = Object.values(roundStatusesMap)
   const progressPercent =
     studyCards.length === 0
       ? 100
@@ -360,6 +612,9 @@ export function FlashcardStudyPage() {
                 type="button"
                 onClick={() => {
                   setStudyMode(m.id)
+                  resetC06Round()
+                  setIndex(0)
+                  setFlipped(false)
                   // Auto-hide terms list in quiz modes (MC & Write) so answers aren't spoiled below!
                   if (m.id !== 'flip') {
                     setShowTermsList(false)
@@ -379,31 +634,58 @@ export function FlashcardStudyPage() {
           })}
         </div>
 
-        {studyMode !== 'write' && (
-          <Button
-            size="sm"
-            variant={swapSides ? 'secondary' : 'outline'}
-            onClick={() => {
-              setSwapSides((s) => !s)
-              setFlipped(false)
-            }}
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
-            {swapSides ? 'Việt → Anh' : 'Anh → Việt'}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={trackSrsMode}
+              onChange={(e) => setTrackSrsMode(e.target.checked)}
+              aria-label="Bật hoặc tắt theo dõi SRS"
+              className="h-3.5 w-3.5 accent-[var(--brand-primary)] cursor-pointer"
+            />
+            SRS {trackSrsMode ? 'Bật' : 'Tắt'}
+          </label>
+
+          {studyMode !== 'write' && (
+            <Button
+              size="sm"
+              variant={swapSides ? 'secondary' : 'outline'}
+              onClick={() => {
+                setSwapSides((s) => !s)
+                setFlipped(false)
+              }}
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              {swapSides ? 'Việt → Anh' : 'Anh → Việt'}
+            </Button>
+          )}
+        </div>
       </div>
 
       {studyMode === 'mc' && studyCards.length > 0 ? (
         <FlashcardMultipleChoiceMode
           cards={studyCards}
           swapSides={swapSides}
-          onRateCard={(cardId, rating) => rateMutation.mutate({ cardId, rating })}
+          srsEnabled={trackSrsMode}
+          isPartialSubset={starredOnly || isPersonal}
+          roundStatuses={roundStatuses}
+          onRateCard={(cardId, rating) => {
+            if (trackSrsMode) rateMutation.mutate({ cardId, rating })
+          }}
+          onRecordOutcome={handleRecordQuizOutcome}
+          onResetRound={resetC06Round}
         />
       ) : studyMode === 'write' && studyCards.length > 0 ? (
         <FlashcardWriteMode
           cards={studyCards}
-          onRateCard={(cardId, rating) => rateMutation.mutate({ cardId, rating })}
+          srsEnabled={trackSrsMode}
+          isPartialSubset={starredOnly || isPersonal}
+          roundStatuses={roundStatuses}
+          onRateCard={(cardId, rating) => {
+            if (trackSrsMode) rateMutation.mutate({ cardId, rating })
+          }}
+          onRecordOutcome={handleRecordQuizOutcome}
+          onResetRound={resetC06Round}
         />
       ) : (
         <>
@@ -440,13 +722,27 @@ export function FlashcardStudyPage() {
               Tuyệt vời! Bạn đã ôn hết bộ thẻ
             </h2>
             <p className="text-sm text-[var(--text-secondary)]">
-              Hoàn thành {studyCards.length} thẻ · Đã đánh giá SRS {reviewedCount} thẻ · Gắn sao {starredCount} thẻ.
+              Hoàn thành {studyCards.length} thẻ ·{' '}
+              {trackSrsMode
+                ? `Đã đánh giá SRS ${reviewedCount} thẻ`
+                : `Đã lật đáp án ${revealedCount} thẻ (tắt SRS)`}{' '}
+              · Gắn sao {starredCount} thẻ.
             </p>
+            {roundStatuses.length > 0 && !starredOnly && !isPersonal && (
+              <div className="pt-1 flex flex-wrap justify-center gap-1.5">
+                {roundStatuses.map((st) => (
+                  <Badge key={st.activityId} tone={st.completed ? 'success' : 'warning'}>
+                    {st.completed ? 'Đã lưu hoàn thành bộ thẻ' : 'Chưa đủ điều kiện hoàn thành'}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             <Button
               variant="secondary"
               onClick={() => {
+                resetC06Round()
                 setIndex(0)
                 setFlipped(false)
                 setShowHint(false)
@@ -502,9 +798,9 @@ export function FlashcardStudyPage() {
                   ? 'Đang xem mặt sau, nhấn hoặc bấm Space để lật lại mặt trước'
                   : 'Đang xem mặt trước, nhấn hoặc bấm Space để lật xem đáp án'
               }
-              onClick={() => setFlipped((f) => !f)}
+              onClick={handleToggleFlip}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') setFlipped((f) => !f)
+                if (e.key === 'Enter') handleToggleFlip()
               }}
               className={cn('flashcard-inner cursor-pointer select-none', flipped && 'is-flipped')}
             >
@@ -674,7 +970,7 @@ export function FlashcardStudyPage() {
               <Button
                 size="lg"
                 className="flex-[1.5] sm:flex-none sm:min-w-[168px] justify-center"
-                onClick={() => setFlipped((f) => !f)}
+                onClick={handleToggleFlip}
               >
                 {flipped ? 'Lật lại' : 'Lật xem đáp án'}
               </Button>
