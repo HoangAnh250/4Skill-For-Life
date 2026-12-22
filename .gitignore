@@ -32,3 +32,6 @@ obj/
 *.log
 .DS_Store
 Thumbs.db
+
+# Track PostgreSQL design and migrations
+!/BE/database/
