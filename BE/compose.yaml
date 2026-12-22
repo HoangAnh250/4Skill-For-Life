@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fourskill_dev
+      POSTGRES_USER: fourskill
+      POSTGRES_PASSWORD: ${FOURSKILL_DB_PASSWORD:?Set FOURSKILL_DB_PASSWORD in BE/.env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fourskill -d fourskill_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  database:

@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "local": {
+      "commandName": "Project",
+      "applicationUrl": "https://localhost:7248;http://localhost:5086",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}
