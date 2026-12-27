@@ -10,7 +10,8 @@ import {
   Upload,
   Youtube,
 } from 'lucide-react'
-import { learningService } from '@/api/service'
+import { sendUpload } from '@/api/upload'
+import { API_MODE, learningService } from '@/api/service'
 import type { ImportInput, ImportRow } from '@/api/types'
 import { Badge, Button, Card } from '@/components/ui/Primitives'
 import { PageSkeleton } from '@/components/feedback/StateViews'
@@ -22,6 +23,7 @@ export function CourseImportPage() {
   const navigate = useNavigate()
   const pushToast = useUiStore((s) => s.pushToast)
 
+  const [file, setFile] = useState<File>()
   const [kind, setKind] = useState<ImportInput['kind']>('youtubeList')
   const [lessonId, setLessonId] = useState('')
   const [linksText, setLinksText] = useState(
@@ -37,7 +39,7 @@ export function CourseImportPage() {
   })
 
   const previewMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const targetLesson =
         lessonId || outlineQuery.data?.chapters[0]?.lessons[0]?.id || ''
       const links =
@@ -47,7 +49,25 @@ export function CourseImportPage() {
               .map((l) => l.trim())
               .filter(Boolean)
           : undefined
+      let assetId: string | undefined
+      if (!links && API_MODE === 'http') {
+        if (!file) throw new Error('Vui lòng chọn tệp để nhập.')
+        const upload = await learningService.prepareUpload(courseId, {
+          displayName: file.name,
+          originalName: file.name,
+          relativePath: file.name,
+          folderId: null,
+          mimeType: ({
+            csv: 'text/csv',
+            pdf: 'application/pdf',
+            xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          }[kind as 'csv' | 'pdf' | 'xlsx']) || file.type,
+          bytes: file.size,
+        })
+        assetId = (await sendUpload(upload, file)).id
+      }
       return learningService.previewImport(courseId, {
+        assetId,
         kind,
         lessonId: targetLesson,
         links,
@@ -119,7 +139,10 @@ export function CourseImportPage() {
             Nguồn nhập liệu
             <select
               value={kind}
-              onChange={(e) => setKind(e.target.value as ImportInput['kind'])}
+              onChange={(e) => {
+                setKind(e.target.value as ImportInput['kind'])
+                setFile(undefined)
+              }}
               className="mt-1 h-10 w-full rounded-2xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)]"
             >
               <option value="youtubeList">Danh sách link YouTube</option>
@@ -162,7 +185,11 @@ export function CourseImportPage() {
         ) : (
           <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-5 text-center text-xs text-[var(--text-secondary)]">
             <FileSpreadsheet className="mx-auto mb-2 h-6 w-6 text-[var(--brand-primary)]" />
-            Chế độ mô phỏng: Bấm <strong>Phân tích & Xem trước</strong> để tạo mẫu câu hỏi trích từ PDF/Excel kèm dòng lỗi cần kiểm tra.
+            {API_MODE === 'http' ? (
+              <input key={kind} type="file" accept={`.${kind}`} onChange={(e) => setFile(e.target.files?.[0])} />
+            ) : (
+              <span>Chế độ mô phỏng: Bấm <strong>Phân tích & Xem trước</strong> để tạo mẫu câu hỏi trích từ PDF/Excel kèm dòng lỗi cần kiểm tra.</span>
+            )}
           </div>
         )}
 

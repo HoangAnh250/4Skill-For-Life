@@ -16,6 +16,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react'
+import { sendUpload } from '@/api/upload'
 import { API_MODE, learningService } from '@/api/service'
 import type { Asset } from '@/api/types'
 import { formatBytes, formatQuotaPercent } from '@/lib/format'
@@ -25,6 +26,7 @@ import { useUiStore } from '@/stores/useUiStore'
 import { cn } from '@/lib/cn'
 
 interface QueuedUploadItem {
+  file?: File
   localId: string
   originalName: string
   displayName: string
@@ -113,11 +115,12 @@ export function LibraryPage() {
       const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name
       return {
         localId: crypto.randomUUID(),
+        file: f,
         originalName: f.name,
         displayName: f.name.replace(/\.[^.]+$/, ''),
         relativePath: rel,
-        mimeType: f.type || 'application/octet-stream',
-        bytes: f.size || 250_000,
+        mimeType: /\.csv$/i.test(f.name) ? 'text/csv' : f.type || 'application/octet-stream',
+        bytes: API_MODE === 'http' ? f.size : f.size || 250_000,
         status: 'pending',
       }
     })
@@ -177,7 +180,7 @@ export function LibraryPage() {
         mimeType: item.mimeType,
         bytes: item.bytes,
       })
-      await learningService.finishUpload(upload.id)
+      await sendUpload(upload, item.file)
       setUploadQueue((prev) =>
         prev.map((q) => (q.localId === item.localId ? { ...q, status: 'done' } : q)),
       )

@@ -158,7 +158,13 @@ export function CourseEditorPage() {
         required: actRequired,
         estimatedSeconds: 300,
         resources: actUrl.trim()
-          ? [{ kind: 'external', title: actTitle.trim(), url: actUrl.trim() }]
+          ? [{
+              kind: actType === 'ACT01' && /^https:\/\/drive\.google\.com\//i.test(actUrl.trim())
+                ? 'driveVideo'
+                : 'external',
+              title: actTitle.trim(),
+              url: actUrl.trim(),
+            }]
           : [],
       }),
     onSuccess: () => {
