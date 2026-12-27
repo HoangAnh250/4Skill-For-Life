@@ -1,8 +1,12 @@
+using Microsoft.Extensions.Configuration;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace FourSkill.Api;
+using FourSkill.Application;
+namespace FourSkill.Infrastructure;
+
+
 
 internal sealed class FourSkillDb(DbContextOptions<FourSkillDb> options) : DbContext(options);
 
@@ -32,7 +36,7 @@ internal static class Sql
     }
 }
 
-internal static class SchemaMigrator
+public static class SchemaMigrator
 {
     public static async Task ApplyAsync(string connectionString, CancellationToken ct)
     {

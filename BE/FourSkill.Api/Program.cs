@@ -1,3 +1,5 @@
+using FourSkill.Application;
+using FourSkill.Infrastructure;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using FourSkill.Api;
@@ -23,7 +25,8 @@ if (args is ["seed-dev"])
 }
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 64 * 1024);
-builder.Services.AddDbContext<FourSkillDb>(options => options.UseNpgsql(connectionString));
+builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddScoped<Catalog>();
 builder.Services.AddScoped<Accounts>();
 builder.Services.AddScoped<IPasswordHasher<Account>, PasswordHasher<Account>>();
 builder.Services.AddRateLimiter(options =>
@@ -35,7 +38,18 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
+builder.Services.AddScoped<Files>();
+builder.Services.AddDataProtection();
+var origins = builder.Configuration.GetSection("BrowserOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(cors => cors.AddPolicy("Media", policy => policy
+    .WithOrigins(origins)
+    .WithMethods("GET", "HEAD", "PUT")
+    .WithHeaders("Content-Type", "Range")
+    .WithExposedHeaders("Content-Range", "Accept-Ranges", "Content-Length")));
+
 var app = builder.Build();
+app.UseRouting();
+app.UseCors();
 app.Use(async (context, next) =>
 {
     try
@@ -44,9 +58,14 @@ app.Use(async (context, next) =>
     }
     catch (Exception ex) when (!context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested)
     {
-        if (ex is ApiProblem problem)
+        if (ex is Failure problem)
         {
-            await problem.ToResult(context).ExecuteAsync(context);
+            await ApiProblem.Response(context, problem.Status, problem.Code, problem.Message, problem.Field).ExecuteAsync(context);
+            return;
+        }
+        if (ex is KeyNotFoundException or InvalidOperationException && ex.Source=="System.Text.Json" || ex is FormatException or System.Text.Json.JsonException or OverflowException)
+        {
+            await ApiProblem.Response(context,422,"VALIDATION_FAILED","Dữ liệu không hợp lệ.","body").ExecuteAsync(context);
             return;
         }
         if (ex is BadHttpRequestException)
@@ -68,8 +87,8 @@ app.UseStatusCodePages(async status =>
     await ApiProblem.Response(context, code, code == 404 ? "NOT_FOUND" : "BAD_REQUEST",
         code == 404 ? "Không tìm thấy nội dung." : "Yêu cầu không hợp lệ.").ExecuteAsync(context);
 });
-app.MapGet("/health/ready", async (FourSkillDb db, CancellationToken ct) =>
-    await db.Database.CanConnectAsync(ct)
+app.MapGet("/health/ready", async (IReadiness db, CancellationToken ct) =>
+    await db.ReadyAsync(ct)
         ? Results.Ok(new { status = "ready" }) : Results.StatusCode(503));
 var api = app.MapGroup("/api/v1");
 api.AddEndpointFilter(async (invocation, next) =>
@@ -83,35 +102,36 @@ api.AddEndpointFilter(async (invocation, next) =>
         var ownOrigin = $"{context.Request.Scheme}://{context.Request.Host}";
         if (context.Request.Headers["Sec-Fetch-Site"] == "cross-site" ||
             (origin.Length > 0 && origin != ownOrigin && !allowed.Contains(origin, StringComparer.OrdinalIgnoreCase)))
-            throw new ApiProblem(403, "ACCESS_DENIED", "Nguồn yêu cầu không được phép.");
+            throw new Failure(403, "ACCESS_DENIED", "Nguồn yêu cầu không được phép.");
     }
     if (context.GetEndpoint()?.Metadata.GetMetadata<AnonymousAccountRoute>() is null)
     {
         var accounts = context.RequestServices.GetRequiredService<Accounts>();
-        var userId = await accounts.AuthenticateAsync(context, context.RequestAborted);
-        if (userId is null) throw new ApiProblem(401, "SESSION_REQUIRED", "Bạn cần đăng nhập.");
+        var userId = await accounts.AuthenticateAsync(context.Request.Cookies[AccountEndpoints.Cookie], context.RequestAborted);
+        if (userId is null) throw new Failure(401, "SESSION_REQUIRED", "Bạn cần đăng nhập.");
         context.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString())], "Session"));
     }
     return await next(invocation);
 });
 AccountEndpoints.Map(api);
+FileEndpoints.Map(app,api);
+AuthoringEndpoints.Map(api);
 CatalogEndpoints.Map(api);
 
 app.Run();
 
 internal sealed class AnonymousAccountRoute;
 
-internal sealed class ApiProblem(int status, string code, string message, string? field = null) : Exception(message)
+internal static class ApiProblem
 {
-    public IResult ToResult(HttpContext context) => Response(context, status, code, Message, field);
+
     public static IResult Response(HttpContext context, int status, string code, string message, string? field = null) =>
         Results.Json(new { code, message, traceId = context.TraceIdentifier,
             errors = field is null ? [] : new[] { new { field, message } } }, statusCode: status);
 
-    public static ApiProblem Invalid(string field) => new(422, "VALIDATION_FAILED", "Giá trị không hợp lệ.", field);
     public static Guid User(HttpContext context) => Guid.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     public static IResult Json(string? json) => json is null
-        ? throw new ApiProblem(404, "NOT_FOUND", "Không tìm thấy nội dung.")
+        ? throw new Failure(404, "NOT_FOUND", "Không tìm thấy nội dung.")
         : Results.Content(json, "application/json", System.Text.Encoding.UTF8);
 }

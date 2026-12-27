@@ -1,11 +1,15 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
-namespace FourSkill.Api;
+using FourSkill.Application;
+namespace FourSkill.Infrastructure;
 
-internal static class DevelopmentSeed
+
+
+public static class DevelopmentSeed
 {
     private static readonly Guid Owner = Guid.Parse("e0000000-0000-4000-8000-000000000001");
     private static readonly Guid Course = Guid.Parse("e0000000-0000-4000-8000-000000000100");

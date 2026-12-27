@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('init', 'migrate', 'seed', 'serve', 'stop')]
     [string]$Action = 'serve'
 )
@@ -51,6 +51,12 @@ try {
         if ($LASTEXITCODE) { throw 'Seed failed.' }
     }
     if ($Action -eq 'serve') {
+        if ($values.R2__AccountId) {
+            foreach ($key in 'R2__AccountId','R2__Bucket','R2__AccessKeyId','R2__SecretAccessKey') {
+                if (-not $values[$key]) { throw "Missing $key in BE/.env" }
+                [Environment]::SetEnvironmentVariable($key, $values[$key], 'Process')
+            }
+        }
         dotnet run --project FourSkill.Api
         if ($LASTEXITCODE) { throw 'API failed.' }
     }

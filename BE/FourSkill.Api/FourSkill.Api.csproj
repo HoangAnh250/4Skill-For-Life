@@ -6,7 +6,8 @@
     <UserSecretsId>4skill-for-life-api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <ProjectReference Include="../FourSkill.Application/FourSkill.Application.csproj" />
+    <ProjectReference Include="../FourSkill.Infrastructure/FourSkill.Infrastructure.csproj" />
     <Content Include="../database/*.sql" Link="database/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

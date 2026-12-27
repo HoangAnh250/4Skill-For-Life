@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="FourSkill.Api/FourSkill.Api.csproj" />
+  <Project Path="FourSkill.Application/FourSkill.Application.csproj" />
+  <Project Path="FourSkill.Infrastructure/FourSkill.Infrastructure.csproj" />
 </Solution>
